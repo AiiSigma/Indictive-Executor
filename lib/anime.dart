@@ -58,14 +58,14 @@ Widget _buildGlassHeader({required String title, VoidCallback? onProfileTap}) {
           child: Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: AC.border)),
-            child: const Icon(FontAwesomeIcons.circleUser, color: AC.accent, size: 22),
+            child: const FaIcon(FontAwesomeIcons.circleUser, color: AC.accent, size: 22),
           ),
         ),
     ]),
   );
 }
 
-Widget _buildSectionTitle(String title, {IconData? icon}) {
+Widget _buildSectionTitle(String title, {dynamic icon}) {
   return Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Row(children: [
@@ -73,7 +73,7 @@ Widget _buildSectionTitle(String title, {IconData? icon}) {
         Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(color: AC.accent.withOpacity(0.15), borderRadius: BorderRadius.circular(8)),
-          child: Icon(icon, color: AC.accent, size: 16),
+          child: FaIcon(icon, color: AC.accent, size: 16),
         ),
         const SizedBox(width: 10),
       ],
@@ -84,7 +84,7 @@ Widget _buildSectionTitle(String title, {IconData? icon}) {
   );
 }
 
-Widget _buildQuickAccessCard(String title, IconData icon, VoidCallback onTap, {required LinearGradient gradient}) {
+Widget _buildQuickAccessCard(String title, dynamic icon, VoidCallback onTap, {required LinearGradient gradient}) {
   return GestureDetector(
     onTap: onTap,
     child: Container(
@@ -95,12 +95,12 @@ Widget _buildQuickAccessCard(String title, IconData icon, VoidCallback onTap, {r
       ),
       child: Stack(children: [
         Positioned(top: -15, right: -15,
-          child: Opacity(opacity: 0.15, child: Icon(icon, color: Colors.white, size: 80))),
+          child: Opacity(opacity: 0.15, child: FaIcon(icon, color: Colors.white, size: 80))),
         Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, color: Colors.white, size: 20),
+            child: FaIcon(icon, color: Colors.white, size: 20),
           ),
           const SizedBox(height: 12),
           Text(title.toUpperCase(), style: const TextStyle(fontFamily: 'MADEEvolveSansEVO', fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white, letterSpacing: 1.5)),
@@ -197,9 +197,9 @@ class _HomeAnimePageState extends State<HomeAnimePage> {
               decoration: InputDecoration(
                 hintText: "SEARCH ANIME...",
                 hintStyle: const TextStyle(color: AC.muted2, fontFamily: 'ShareTechMono', fontSize: 13),
-                prefixIcon: const Icon(FontAwesomeIcons.magnifyingGlass, color: AC.accent, size: 18),
+                prefixIcon: const FaIcon(FontAwesomeIcons.magnifyingGlass, color: AC.accent, size: 18),
                 suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(icon: const Icon(FontAwesomeIcons.xmark, color: AC.accent, size: 16), onPressed: _clearSearch)
+                    ? IconButton(icon: const FaIcon(FontAwesomeIcons.xmark, color: AC.accent, size: 16), onPressed: _clearSearch)
                     : null,
                 filled: true, fillColor: AC.surface,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -287,11 +287,11 @@ class _HomeAnimePageState extends State<HomeAnimePage> {
             ClipRRect(borderRadius: BorderRadius.circular(12),
               child: Image.network(anime['poster'], height: 160, width: 120, fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Container(height: 160, width: 120, color: AC.card,
-                  alignment: Alignment.center, child: const Icon(FontAwesomeIcons.image, color: AC.muted2, size: 24)))),
+                  alignment: Alignment.center, child: const FaIcon(FontAwesomeIcons.image, color: AC.muted2, size: 24)))),
             Positioned(top: 8, right: 8, child: Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(color: Colors.black.withOpacity(0.7), shape: BoxShape.circle, border: Border.all(color: AC.accent, width: 1)),
-              child: const Icon(FontAwesomeIcons.play, color: AC.accent, size: 12))),
+              child: const FaIcon(FontAwesomeIcons.play, color: AC.accent, size: 12))),
             Positioned(bottom: 0, left: 0, right: 0, child: Container(
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
               decoration: BoxDecoration(
@@ -310,7 +310,7 @@ class _HomeAnimePageState extends State<HomeAnimePage> {
   Widget _buildSearchResults() {
     if (searchResults.isEmpty) {
       return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const Icon(FontAwesomeIcons.magnifyingGlass, color: AC.muted2, size: 48),
+        const FaIcon(FontAwesomeIcons.magnifyingGlass, color: AC.muted2, size: 48),
         const SizedBox(height: 16),
         const Text("No results found", style: TextStyle(color: AC.muted, fontSize: 16, fontFamily: 'ShareTechMono')),
         const SizedBox(height: 8),
@@ -339,14 +339,14 @@ class _HomeAnimePageState extends State<HomeAnimePage> {
           ClipRRect(borderRadius: BorderRadius.circular(10),
             child: Image.network(poster, width: 80, height: 120, fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(width: 80, height: 120, color: AC.surface,
-                alignment: Alignment.center, child: const Icon(FontAwesomeIcons.image, color: AC.muted2, size: 20)))),
+                alignment: Alignment.center, child: const FaIcon(FontAwesomeIcons.image, color: AC.muted2, size: 20)))),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AC.text), maxLines: 2, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 8),
             Row(children: [
               if (score != null && score.isNotEmpty) ...[
-                const Icon(FontAwesomeIcons.star, color: AC.gold, size: 12), const SizedBox(width: 4),
+                const FaIcon(FontAwesomeIcons.star, color: AC.gold, size: 12), const SizedBox(width: 4),
                 Text(score, style: const TextStyle(color: AC.gold, fontSize: 12, fontWeight: FontWeight.bold, fontFamily: 'ShareTechMono')),
                 const SizedBox(width: 12),
               ],
@@ -389,7 +389,7 @@ class _HomeAnimePageState extends State<HomeAnimePage> {
                 ClipRRect(borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
                   child: Image.network(poster, height: 170, width: double.infinity, fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => Container(height: 170, color: AC.surface, alignment: Alignment.center,
-                      child: const Icon(FontAwesomeIcons.image, color: AC.muted2, size: 24)))),
+                      child: const FaIcon(FontAwesomeIcons.image, color: AC.muted2, size: 24)))),
                 Positioned(bottom: 0, left: 0, right: 0,
                   child: Container(padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
                     decoration: BoxDecoration(borderRadius: const BorderRadius.vertical(bottom: Radius.circular(14)),
@@ -403,7 +403,7 @@ class _HomeAnimePageState extends State<HomeAnimePage> {
                 child: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AC.text), maxLines: 2, overflow: TextOverflow.ellipsis)),
               Padding(padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Row(children: [
-                  const Icon(FontAwesomeIcons.film, color: AC.muted2, size: 10), const SizedBox(width: 4),
+                  const FaIcon(FontAwesomeIcons.film, color: AC.muted2, size: 10), const SizedBox(width: 4),
                   Text(episode != null ? "$episode Eps" : "-", style: const TextStyle(fontSize: 11, color: AC.muted, fontFamily: 'ShareTechMono')),
                 ])),
               Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -425,7 +425,7 @@ class _HomeAnimePageState extends State<HomeAnimePage> {
 
   Widget _buildErrorWidget() {
     return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      const Icon(FontAwesomeIcons.triangleExclamation, color: AC.accent, size: 48),
+      const FaIcon(FontAwesomeIcons.triangleExclamation, color: AC.accent, size: 48),
       const SizedBox(height: 16),
       const Text("Failed to load data", style: TextStyle(color: AC.muted, fontSize: 16)),
       const SizedBox(height: 16),
@@ -479,7 +479,7 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
       body: isLoading ? _buildLoadingShimmer()
           : isError || animeDetail == null
               ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Icon(FontAwesomeIcons.triangleExclamation, color: AC.accent, size: 48),
+                  const FaIcon(FontAwesomeIcons.triangleExclamation, color: AC.accent, size: 48),
                   const SizedBox(height: 16),
                   const Text("Failed to load anime details", style: TextStyle(color: AC.muted)),
                   const SizedBox(height: 16),
@@ -513,10 +513,9 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
         pinned: true,
         elevation: 0,
         iconTheme: const IconThemeData(color: AC.accent),
-        // FIX: title wajib ada di SliverAppBar
         title: const Text("ANIME DETAILS", style: TextStyle(fontFamily: 'MADEEvolveSansEVO', fontSize: 13, fontWeight: FontWeight.bold, color: AC.accent, letterSpacing: 2)),
         flexibleSpace: Container(decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AC.border)))),
-        actions: [IconButton(icon: const Icon(FontAwesomeIcons.shareNodes, color: AC.accent, size: 18), onPressed: () {})],
+        actions: [IconButton(icon: const FaIcon(FontAwesomeIcons.shareNodes, color: AC.accent, size: 18), onPressed: () {})],
       ),
       SliverToBoxAdapter(child: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -528,7 +527,7 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
               ClipRRect(borderRadius: BorderRadius.circular(12),
                 child: Image.network(anime['poster'], height: 220, width: 150, fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Container(height: 220, width: 150, color: AC.surface,
-                    alignment: Alignment.center, child: const Icon(FontAwesomeIcons.image, color: AC.muted2, size: 32)))),
+                    alignment: Alignment.center, child: const FaIcon(FontAwesomeIcons.image, color: AC.muted2, size: 32)))),
               const SizedBox(width: 14),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(anime['title'], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AC.text, fontFamily: 'MADEEvolveSansEVO'), maxLines: 3, overflow: TextOverflow.ellipsis),
@@ -536,7 +535,7 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
                 Text(anime['japanese'] ?? '-', style: const TextStyle(fontSize: 13, color: AC.muted, fontStyle: FontStyle.italic)),
                 const SizedBox(height: 10),
                 Row(children: [
-                  const Icon(FontAwesomeIcons.star, color: AC.gold, size: 14), const SizedBox(width: 6),
+                  const FaIcon(FontAwesomeIcons.star, color: AC.gold, size: 14), const SizedBox(width: 6),
                   Text(anime['score'] ?? '-', style: const TextStyle(color: AC.gold, fontWeight: FontWeight.bold, fontFamily: 'ShareTechMono')),
                 ]),
                 const SizedBox(height: 10),
@@ -589,7 +588,7 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
                         animePoster: anime['poster'], episodes: episodes, recommendations: recommendations, onHistoryUpdate: widget.onHistoryUpdate,
                       ))).then((_) { if (widget.onHistoryUpdate != null) widget.onHistoryUpdate!(); });
                     },
-                    trailing: const Icon(FontAwesomeIcons.circlePlay, color: AC.accent, size: 22),
+                    trailing: const FaIcon(FontAwesomeIcons.circlePlay, color: AC.accent, size: 22),
                   ),
                 );
               }),
@@ -602,11 +601,11 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
                 contentPadding: const EdgeInsets.all(16),
                 leading: Container(padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(color: AC.accent.withOpacity(0.15), borderRadius: BorderRadius.circular(12)),
-                  child: const Icon(FontAwesomeIcons.download, color: AC.accent, size: 20)),
+                  child: const FaIcon(FontAwesomeIcons.download, color: AC.accent, size: 20)),
                 title: const Text("BATCH DOWNLOAD", style: TextStyle(color: AC.text, fontWeight: FontWeight.bold, fontFamily: 'MADEEvolveSansEVO', fontSize: 12, letterSpacing: 1)),
                 subtitle: Text(anime['batch']['title'], style: const TextStyle(color: AC.muted)),
                 onTap: () => _launchURL(anime['batch']['otakudesuUrl']),
-                trailing: const Icon(FontAwesomeIcons.arrowUpRightFromSquare, color: AC.accent, size: 16)),
+                trailing: const FaIcon(FontAwesomeIcons.arrowUpRightFromSquare, color: AC.accent, size: 16)),
             ),
             const SizedBox(height: 20),
           ],
@@ -621,7 +620,7 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
                     ClipRRect(borderRadius: BorderRadius.circular(12),
                       child: Image.network(rec['poster'], height: 160, width: 120, fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Container(height: 160, width: 120, color: AC.card,
-                          alignment: Alignment.center, child: const Icon(FontAwesomeIcons.image, color: AC.muted2, size: 20)))),
+                          alignment: Alignment.center, child: const FaIcon(FontAwesomeIcons.image, color: AC.muted2, size: 20)))),
                     const SizedBox(height: 6),
                     Text(rec['title'], style: const TextStyle(color: AC.text, fontSize: 11, fontWeight: FontWeight.w500), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
                   ])),
@@ -677,7 +676,6 @@ class _AnimeGenrePageState extends State<AnimeGenrePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AC.bg,
-      // FIX: hapus 'pinned: true' dari AppBar biasa
       appBar: AppBar(
         backgroundColor: AC.bg2.withOpacity(0.9),
         iconTheme: const IconThemeData(color: AC.accent),
@@ -686,7 +684,7 @@ class _AnimeGenrePageState extends State<AnimeGenrePage> {
       ),
       body: isLoading ? _buildLoadingShimmer()
           : isError ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(FontAwesomeIcons.triangleExclamation, color: AC.accent, size: 48), const SizedBox(height: 16),
+              const FaIcon(FontAwesomeIcons.triangleExclamation, color: AC.accent, size: 48), const SizedBox(height: 16),
               const Text("Failed to load genre data", style: TextStyle(color: AC.muted)), const SizedBox(height: 16),
               ElevatedButton(onPressed: () => fetchGenreAnime(), style: ElevatedButton.styleFrom(backgroundColor: AC.accent, foregroundColor: Colors.white), child: const Text("RETRY")),
             ]))
@@ -723,11 +721,11 @@ class _AnimeGenrePageState extends State<AnimeGenrePage> {
     return Container(padding: const EdgeInsets.all(16), child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       if (hasPrev) ElevatedButton(onPressed: () => fetchGenreAnime(page: currentPage - 1),
         style: ElevatedButton.styleFrom(backgroundColor: AC.accent, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-        child: const Row(mainAxisSize: MainAxisSize.min, children: [Icon(FontAwesomeIcons.arrowLeft, size: 14), SizedBox(width: 8), Text("PREV", style: TextStyle(fontFamily: 'MADEEvolveSansEVO', fontSize: 11))])),
+        child: const Row(mainAxisSize: MainAxisSize.min, children: [FaIcon(FontAwesomeIcons.arrowLeft, size: 14), SizedBox(width: 8), Text("PREV", style: TextStyle(fontFamily: 'MADEEvolveSansEVO', fontSize: 11))])),
       const SizedBox(width: 16),
       if (hasNext) ElevatedButton(onPressed: () => fetchGenreAnime(page: currentPage + 1),
         style: ElevatedButton.styleFrom(backgroundColor: AC.accent, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-        child: const Row(mainAxisSize: MainAxisSize.min, children: [Text("NEXT", style: TextStyle(fontFamily: 'MADEEvolveSansEVO', fontSize: 11)), SizedBox(width: 8), Icon(FontAwesomeIcons.arrowRight, size: 14)])),
+        child: const Row(mainAxisSize: MainAxisSize.min, children: [Text("NEXT", style: TextStyle(fontFamily: 'MADEEvolveSansEVO', fontSize: 11)), SizedBox(width: 8), FaIcon(FontAwesomeIcons.arrowRight, size: 14)])),
     ]));
   }
 
@@ -750,16 +748,16 @@ class _AnimeGenrePageState extends State<AnimeGenrePage> {
           ClipRRect(borderRadius: BorderRadius.circular(12),
             child: Image.network(poster, width: 100, height: 140, fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(width: 100, height: 140, color: AC.surface,
-                alignment: Alignment.center, child: const Icon(FontAwesomeIcons.image, color: AC.muted2, size: 20)))),
+                alignment: Alignment.center, child: const FaIcon(FontAwesomeIcons.image, color: AC.muted2, size: 20)))),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AC.text), maxLines: 2, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 6),
             Row(children: [
-              const Icon(FontAwesomeIcons.star, color: AC.gold, size: 12), const SizedBox(width: 4),
+              const FaIcon(FontAwesomeIcons.star, color: AC.gold, size: 12), const SizedBox(width: 4),
               Text(score, style: const TextStyle(color: AC.gold, fontSize: 12, fontFamily: 'ShareTechMono')),
               const SizedBox(width: 12),
-              const Icon(FontAwesomeIcons.film, color: AC.muted2, size: 10), const SizedBox(width: 4),
+              const FaIcon(FontAwesomeIcons.film, color: AC.muted2, size: 10), const SizedBox(width: 4),
               Text("$episodeCount Eps", style: const TextStyle(color: AC.muted, fontSize: 11, fontFamily: 'ShareTechMono')),
             ]),
             const SizedBox(height: 4),
@@ -808,7 +806,6 @@ class _AnimeSchedulePageState extends State<AnimeSchedulePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AC.bg,
-      // FIX: hapus 'pinned: true' dari AppBar biasa
       appBar: AppBar(
         backgroundColor: AC.bg2.withOpacity(0.9),
         iconTheme: const IconThemeData(color: AC.accent),
@@ -827,7 +824,7 @@ class _AnimeSchedulePageState extends State<AnimeSchedulePage> {
 
   Widget _buildErrorWidget() {
     return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      const Icon(FontAwesomeIcons.triangleExclamation, color: AC.accent, size: 48), const SizedBox(height: 16),
+      const FaIcon(FontAwesomeIcons.triangleExclamation, color: AC.accent, size: 48), const SizedBox(height: 16),
       const Text("Failed to load release schedule", style: TextStyle(color: AC.muted)), const SizedBox(height: 16),
       ElevatedButton(onPressed: fetchSchedule, style: ElevatedButton.styleFrom(backgroundColor: AC.accent, foregroundColor: Colors.white), child: const Text("RETRY")),
     ]));
@@ -859,7 +856,7 @@ class _AnimeSchedulePageState extends State<AnimeSchedulePage> {
                       ClipRRect(borderRadius: BorderRadius.circular(12),
                         child: Image.network(anime['poster'], width: 120, height: 160, fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Container(width: 120, height: 160, color: AC.surface,
-                            alignment: Alignment.center, child: const Icon(FontAwesomeIcons.image, color: AC.muted2, size: 20)))),
+                            alignment: Alignment.center, child: const FaIcon(FontAwesomeIcons.image, color: AC.muted2, size: 20)))),
                       const SizedBox(height: 6),
                       Expanded(child: Text(anime['title'], style: const TextStyle(color: AC.text, fontSize: 11, fontWeight: FontWeight.w500), maxLines: 2, overflow: TextOverflow.ellipsis)),
                     ])));
@@ -919,7 +916,7 @@ class _AnimeGenreListPageState extends State<AnimeGenreListPage> {
 
   Widget _buildErrorWidget() {
     return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      const Icon(FontAwesomeIcons.triangleExclamation, color: AC.accent, size: 48), const SizedBox(height: 16),
+      const FaIcon(FontAwesomeIcons.triangleExclamation, color: AC.accent, size: 48), const SizedBox(height: 16),
       const Text("Failed to load genre list", style: TextStyle(color: AC.muted)), const SizedBox(height: 16),
       ElevatedButton(onPressed: fetchGenreList, style: ElevatedButton.styleFrom(backgroundColor: AC.accent, foregroundColor: Colors.white), child: const Text("RETRY")),
     ]));
@@ -1038,7 +1035,6 @@ class _AnimeEpisodePageState extends State<AnimeEpisodePage> with WidgetsBinding
     super.dispose();
   }
 
-  // FIX: didChangeMetrics — tidak pakai .window yang deprecated
   @override
   void didChangeMetrics() {
     super.didChangeMetrics();
@@ -1312,16 +1308,16 @@ class _AnimeEpisodePageState extends State<AnimeEpisodePage> with WidgetsBinding
           maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           if (episodeData != null) ...[
-            IconButton(icon: const Icon(FontAwesomeIcons.arrowsRotate, color: AC.accent, size: 16), onPressed: _refreshWebView, tooltip: 'Refresh'),
-            IconButton(icon: const Icon(FontAwesomeIcons.arrowUpRightFromSquare, color: AC.accent, size: 16), onPressed: _openInExternalBrowser, tooltip: 'Browser'),
-            IconButton(icon: const Icon(FontAwesomeIcons.download, color: AC.accent, size: 16), onPressed: _showDownloadOptions, tooltip: 'Download'),
+            IconButton(icon: const FaIcon(FontAwesomeIcons.arrowsRotate, color: AC.accent, size: 16), onPressed: _refreshWebView, tooltip: 'Refresh'),
+            IconButton(icon: const FaIcon(FontAwesomeIcons.arrowUpRightFromSquare, color: AC.accent, size: 16), onPressed: _openInExternalBrowser, tooltip: 'Browser'),
+            IconButton(icon: const FaIcon(FontAwesomeIcons.download, color: AC.accent, size: 16), onPressed: _showDownloadOptions, tooltip: 'Download'),
           ],
         ],
       ),
       body: isLoading ? _buildLoadingShimmer()
           : isError || episodeData == null
               ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Icon(FontAwesomeIcons.triangleExclamation, color: AC.accent, size: 48), const SizedBox(height: 16),
+                  const FaIcon(FontAwesomeIcons.triangleExclamation, color: AC.accent, size: 48), const SizedBox(height: 16),
                   const Text("Failed to load episode", style: TextStyle(color: AC.muted)), const SizedBox(height: 16),
                   ElevatedButton(onPressed: fetchEpisodeData,
                     style: ElevatedButton.styleFrom(backgroundColor: AC.accent, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
@@ -1358,28 +1354,28 @@ class _AnimeEpisodePageState extends State<AnimeEpisodePage> with WidgetsBinding
           if (!_isFullScreen && _qualities.isNotEmpty)
             Positioned(top: 10, right: 10, child: Container(
               decoration: BoxDecoration(color: Colors.black.withOpacity(0.7), borderRadius: BorderRadius.circular(8)),
-              child: IconButton(icon: const Icon(FontAwesomeIcons.gear, color: AC.accent, size: 18),
+              child: IconButton(icon: const FaIcon(FontAwesomeIcons.gear, color: AC.accent, size: 18),
                 onPressed: () { setState(() { _showQualitySelector = !_showQualitySelector; }); }))),
           Positioned(bottom: 12, right: 12, child: GestureDetector(
             onTap: _toggleFullScreen,
             child: Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: Colors.black.withOpacity(0.7), borderRadius: BorderRadius.circular(10), border: Border.all(color: AC.border)),
-              child: Icon(_isFullScreen ? FontAwesomeIcons.compress : FontAwesomeIcons.expand, color: AC.accent, size: 20)))),
+              child: FaIcon(_isFullScreen ? FontAwesomeIcons.compress : FontAwesomeIcons.expand, color: AC.accent, size: 20)))),
           if (_isFullScreen)
             Positioned(top: 40, left: 16, child: GestureDetector(
               onTap: _exitFullScreen,
               child: Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(color: Colors.black.withOpacity(0.7), borderRadius: BorderRadius.circular(10), border: Border.all(color: AC.border)),
-                child: const Icon(FontAwesomeIcons.compress, color: AC.accent, size: 20)))),
+                child: const FaIcon(FontAwesomeIcons.compress, color: AC.accent, size: 20)))),
         ]),
       ),
       if (_showQualitySelector && !_isFullScreen && _qualities.isNotEmpty)
         Container(padding: const EdgeInsets.all(16), color: AC.card, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             const Text("QUALITY SETTINGS", style: TextStyle(color: AC.accent, fontSize: 13, fontWeight: FontWeight.bold, fontFamily: 'MADEEvolveSansEVO', letterSpacing: 1)),
-            IconButton(icon: const Icon(FontAwesomeIcons.xmark, color: AC.accent, size: 16), onPressed: () { setState(() { _showQualitySelector = false; }); }),
+            IconButton(icon: const FaIcon(FontAwesomeIcons.xmark, color: AC.accent, size: 16), onPressed: () { setState(() { _showQualitySelector = false; }); }),
           ]),
           const SizedBox(height: 12),
           ListView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: _qualities.length,
@@ -1399,7 +1395,7 @@ class _AnimeEpisodePageState extends State<AnimeEpisodePage> with WidgetsBinding
                   final isSelected = _selectedQualityIndex == qualityIndex && _selectedServerIndex == serverIndex;
                   return ListTile(
                     title: Text(serverTitle, style: TextStyle(color: isSelected ? AC.accent : AC.text, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-                    trailing: isSelected ? const Icon(FontAwesomeIcons.circleCheck, color: AC.accent, size: 18) : null,
+                    trailing: isSelected ? const FaIcon(FontAwesomeIcons.circleCheck, color: AC.accent, size: 18) : null,
                     onTap: () { _changeQuality(qualityIndex, serverIndex); setState(() { _showQualitySelector = false; }); },
                   );
                 }).toList(),
@@ -1421,13 +1417,13 @@ class _AnimeEpisodePageState extends State<AnimeEpisodePage> with WidgetsBinding
     ]);
   }
 
-  Widget _buildTabButton(int index, IconData icon, String label) {
+  Widget _buildTabButton(int index, dynamic icon, String label) {
     final isSelected = _currentTabIndex == index;
     return Expanded(child: Material(
       color: isSelected ? AC.accent.withOpacity(0.15) : Colors.transparent,
       child: InkWell(onTap: () { setState(() { _currentTabIndex = index; }); },
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, color: isSelected ? AC.accent : AC.muted2, size: 16),
+          FaIcon(icon, color: isSelected ? AC.accent : AC.muted2, size: 16),
           const SizedBox(height: 4),
           Text(label, style: TextStyle(color: isSelected ? AC.accent : AC.muted2, fontSize: 10, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, fontFamily: 'MADEEvolveSansEVO', letterSpacing: 0.5)),
         ])),
@@ -1436,9 +1432,8 @@ class _AnimeEpisodePageState extends State<AnimeEpisodePage> with WidgetsBinding
 
   Widget _buildEpisodeList(List<dynamic> episodes) {
     if (episodes.isEmpty) {
-      // FIX: FontAwesomeIcons.playlist → FontAwesomeIcons.listUl
       return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const Icon(FontAwesomeIcons.listUl, color: AC.muted2, size: 48),
+        const FaIcon(FontAwesomeIcons.listUl, color: AC.muted2, size: 48),
         const SizedBox(height: 16),
         const Text("No episodes available", style: TextStyle(color: AC.muted)),
       ]));
@@ -1447,7 +1442,7 @@ class _AnimeEpisodePageState extends State<AnimeEpisodePage> with WidgetsBinding
       if (_currentEpisodeIndex < episodes.length - 1)
         Container(margin: const EdgeInsets.all(12), child: ElevatedButton.icon(
           onPressed: _goToNextEpisode,
-          icon: const Icon(FontAwesomeIcons.forward, size: 14),
+          icon: const FaIcon(FontAwesomeIcons.forward, size: 14),
           label: const Text("NEXT EPISODE"),
           style: ElevatedButton.styleFrom(backgroundColor: AC.accent, foregroundColor: Colors.white, minimumSize: const Size(double.infinity, 40), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))))),
       Expanded(child: ListView.builder(padding: const EdgeInsets.all(8), itemCount: episodes.length, itemBuilder: (context, index) {
@@ -1475,7 +1470,7 @@ class _AnimeEpisodePageState extends State<AnimeEpisodePage> with WidgetsBinding
                 )));
               }
             },
-            trailing: Icon(isCurrentEpisode ? FontAwesomeIcons.circlePlay : FontAwesomeIcons.play, color: isCurrentEpisode ? AC.accent : AC.muted2, size: 18),
+            trailing: FaIcon(isCurrentEpisode ? FontAwesomeIcons.circlePlay : FontAwesomeIcons.play, color: isCurrentEpisode ? AC.accent : AC.muted2, size: 18),
           ),
         );
       })),
@@ -1485,7 +1480,7 @@ class _AnimeEpisodePageState extends State<AnimeEpisodePage> with WidgetsBinding
   Widget _buildRecommendations(List<dynamic> recommendations) {
     if (recommendations.isEmpty) {
       return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const Icon(FontAwesomeIcons.film, color: AC.muted2, size: 48), const SizedBox(height: 16),
+        const FaIcon(FontAwesomeIcons.film, color: AC.muted2, size: 48), const SizedBox(height: 16),
         const Text("No recommendations available", style: TextStyle(color: AC.muted)),
       ]));
     }
@@ -1503,12 +1498,12 @@ class _AnimeEpisodePageState extends State<AnimeEpisodePage> with WidgetsBinding
               Expanded(child: ClipRRect(borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
                 child: Image.network(rec['poster'], width: double.infinity, fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => Container(width: double.infinity, color: AC.surface,
-                    alignment: Alignment.center, child: const Icon(FontAwesomeIcons.image, color: AC.muted2, size: 20))))),
+                    alignment: Alignment.center, child: const FaIcon(FontAwesomeIcons.image, color: AC.muted2, size: 20))))),
               Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(rec['title'], style: const TextStyle(color: AC.text, fontSize: 11, fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 4),
                 if (rec['score'] != null && rec['score'].toString().isNotEmpty)
-                  Row(children: [const Icon(FontAwesomeIcons.star, color: AC.gold, size: 10), const SizedBox(width: 4), Text(rec['score'], style: const TextStyle(color: AC.gold, fontSize: 10, fontFamily: 'ShareTechMono'))]),
+                  Row(children: [const FaIcon(FontAwesomeIcons.star, color: AC.gold, size: 10), const SizedBox(width: 4), Text(rec['score'], style: const TextStyle(color: AC.gold, fontSize: 10, fontFamily: 'ShareTechMono'))]),
               ])),
             ]),
           ),
@@ -1520,7 +1515,7 @@ class _AnimeEpisodePageState extends State<AnimeEpisodePage> with WidgetsBinding
   Widget _buildGenresList(List<dynamic> genres) {
     if (genres.isEmpty) {
       return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const Icon(FontAwesomeIcons.tags, color: AC.muted2, size: 48), const SizedBox(height: 16),
+        const FaIcon(FontAwesomeIcons.tags, color: AC.muted2, size: 48), const SizedBox(height: 16),
         const Text("No genres available", style: TextStyle(color: AC.muted)),
       ]));
     }
@@ -1547,7 +1542,7 @@ class _AnimeEpisodePageState extends State<AnimeEpisodePage> with WidgetsBinding
             ClipRRect(borderRadius: BorderRadius.circular(8),
               child: Image.network(widget.animePoster ?? '', height: 70, width: 50, fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Container(height: 70, width: 50, color: AC.surface,
-                  alignment: Alignment.center, child: const Icon(FontAwesomeIcons.image, color: AC.muted2, size: 16)))),
+                  alignment: Alignment.center, child: const FaIcon(FontAwesomeIcons.image, color: AC.muted2, size: 16)))),
             const SizedBox(width: 12),
             Expanded(child: Text(widget.animeTitle ?? '', style: const TextStyle(color: AC.text, fontSize: 13, fontWeight: FontWeight.bold), maxLines: 2, overflow: TextOverflow.ellipsis)),
           ])),

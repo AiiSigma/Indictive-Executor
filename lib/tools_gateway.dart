@@ -19,6 +19,7 @@ import 'encoder_tools.dart';
 import 'phone_lookup.dart';
 import 'snake_game.dart';
 import 'game_2048.dart';
+import 'anime.dart';
 import 'text_tools.dart';
 import 'fake_identity.dart';
 import 'plat_nomor.dart';
@@ -810,6 +811,8 @@ class ToolsPage extends StatelessWidget {
             onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const SnakeGamePage())); }),
         _buildToolOption(icon: Icons.grid_4x4, label: "2048 Game", color: const Color(0xFFFFD700),
             onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const Game2048Page())); }),
+        _buildToolOption(icon: Icons.video_library, label: "Anime Stream", color: lightSilver,
+            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const HomeAnimePage())); }),
       ]),
     );
   }

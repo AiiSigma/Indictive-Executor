@@ -225,37 +225,31 @@ class _DashboardPageState extends State<DashboardPage>
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          if (mounted)
-            setState(() {
-              _weatherTemp = '--';
-              _weatherCity = 'Izin Ditolak';
-              _weatherDesc = 'Izinkan lokasi';
-              _weatherLoading = false;
-            });
-          return;
-        }
       }
-      if (permission == LocationPermission.deniedForever) {
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
         if (mounted)
           setState(() {
             _weatherTemp = '--';
-            _weatherCity = 'Izin Diblokir';
+            _weatherCity = 'Izin Ditolak';
             _weatherDesc = 'Buka Settings';
             _weatherLoading = false;
           });
         return;
       }
 
+      // Ganti ke LocationAccuracy.low agar GPS tidak kelamaan nyari sinyal
       final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.medium,
-      ).timeout(const Duration(seconds: 15));
+        desiredAccuracy: LocationAccuracy.low,
+      ).timeout(const Duration(seconds: 10));
 
       final lat = position.latitude;
       final lon = position.longitude;
 
       final response = await http.get(
         Uri.parse('https://wttr.in/$lat,$lon?format=j1'),
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        },
       ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
@@ -267,8 +261,7 @@ class _DashboardPageState extends State<DashboardPage>
         final humidity = current['humidity'] ?? '--';
         final windKmph = current['windspeedKmph'] ?? '--';
         final desc = current['weatherDesc'][0]['value'] ?? '';
-        final weatherCode =
-            int.tryParse(current['weatherCode'].toString()) ?? 113;
+        final weatherCode = int.tryParse(current['weatherCode'].toString()) ?? 113;
 
         IconData icon;
         if (weatherCode == 113) {
@@ -300,6 +293,7 @@ class _DashboardPageState extends State<DashboardPage>
         throw Exception('HTTP ${response.statusCode}');
       }
     } catch (e) {
+      debugPrint("Weather Fetch Error: $e");
       if (mounted) {
         setState(() {
           _weatherTemp = '--';
@@ -313,11 +307,16 @@ class _DashboardPageState extends State<DashboardPage>
 
   // ===== FETCH ANIME =====
   Future<void> _fetchLatestAnime() async {
+    if (!mounted) return;
     setState(() => _animeLoading = true);
     try {
       final response = await http.get(
         Uri.parse('https://www.sankavollerei.com/anime/home'),
-      ).timeout(const Duration(seconds: 10));
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 15));
       
       if (response.statusCode == 200) {
         final jsonData = jsonDecode(response.body);
@@ -335,9 +334,10 @@ class _DashboardPageState extends State<DashboardPage>
           });
         }
       } else {
-        throw Exception('status ${response.statusCode}');
+        throw Exception('Failed to load anime: ${response.statusCode}');
       }
     } catch (e) {
+      debugPrint("Anime Fetch Error: $e");
       if (mounted) {
         setState(() => _animeLoading = false);
       }

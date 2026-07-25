@@ -91,7 +91,6 @@ class _DashboardPageState extends State<DashboardPage>
   File? _profileImage;
 
   int _bottomNavIndex = 0;
-  late final List<Widget> _pages;
 
   int onlineUsers = 0;
   int activeConnections = 0;
@@ -102,15 +101,12 @@ class _DashboardPageState extends State<DashboardPage>
   String _weatherDesc = '';
   String _weatherHumidity = '--';
   String _weatherWind = '--';
-  String _weatherPressure = '1013 hPa';
   bool _weatherLoading = true;
-  bool _weatherError = false;
   IconData _weatherIcon = Icons.wb_sunny_rounded;
 
   // ===== ANIME LATEST DATA =====
   List<dynamic> _latestAnime = [];
   bool _animeLoading = true;
-  bool _animeError = false;
 
   // ===== COLOR PALETTE (INDICTIVE CORE - RED THEME) =====
   final Color primary = const Color(0xFFFF3B3B);
@@ -149,30 +145,10 @@ class _DashboardPageState extends State<DashboardPage>
         CurvedAnimation(parent: _controller, curve: Curves.easeOutQuart);
     _controller.forward();
 
-    _pages = [
-      _buildNewsPage(),
-      _buildOtherPageWrapper(HoxtenRatPage(onBack: () => _onBottomNavTapped(0))),
-      _buildOtherPageWrapper(HomePage(
-        username: username, password: password,
-        listBug: listBug, role: role,
-        expiredDate: expiredDate, sessionKey: sessionKey,
-      )),
-      _buildOtherPageWrapper(InfoPage(sessionKey: sessionKey)),
-      _buildOtherPageWrapper(ToolsPage(
-          sessionKey: sessionKey, userRole: role, listDoos: listDoos)),
-    ];
-
     _initAndroidIdAndConnect();
     _loadProfileImage();
     _fetchWeather();
     _fetchLatestAnime();
-  }
-
-  Widget _buildOtherPageWrapper(Widget child) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 100),
-      child: child,
-    );
   }
 
   Future<void> _loadProfileImage() async {
@@ -210,184 +186,85 @@ class _DashboardPageState extends State<DashboardPage>
 
   Future<void> _fetchWeather() async {
     if (!mounted) return;
-    setState(() {
-      _weatherLoading = true;
-      _weatherError = false;
-    });
+    setState(() => _weatherLoading = true);
 
-    double lat = -6.2088;  // Default Jakarta
+    double lat = -6.2088; // Default Jakarta
     double lon = 106.8456;
-    bool usedFallbackLocation = false;
 
     try {
-      // Step 1: Coba ambil GPS, tapi jangan block cuaca kalau GPS gagal
-      try {
-        bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-        if (serviceEnabled) {
-          LocationPermission permission = await Geolocator.checkPermission();
-          if (permission == LocationPermission.denied) {
-            permission = await Geolocator.requestPermission();
-          }
-          if (permission != LocationPermission.denied &&
-              permission != LocationPermission.deniedForever) {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled().timeout(const Duration(seconds: 3));
+      if (serviceEnabled) {
+        LocationPermission permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+        if (permission != LocationPermission.denied && permission != LocationPermission.deniedForever) {
+          try {
             final position = await Geolocator.getCurrentPosition(
               desiredAccuracy: LocationAccuracy.low,
-            ).timeout(const Duration(seconds: 8));
+            ).timeout(const Duration(seconds: 5));
             lat = position.latitude;
             lon = position.longitude;
-          } else {
-            usedFallbackLocation = true;
-          }
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+
+    try {
+      final response = await http.get(
+        Uri.parse('https://wttr.in/$lat,$lon?format=j1'),
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final current = data['current_condition'][0];
+        final nearest = data['nearest_area'][0];
+        final cityName = nearest['areaName'][0]['value'] ?? 'Lokasimu';
+        final tempC = current['temp_C'] ?? '--';
+        final humidity = current['humidity'] ?? '--';
+        final windKmph = current['windspeedKmph'] ?? '--';
+        final desc = current['weatherDesc'][0]['value'] ?? '';
+        final weatherCode = int.tryParse(current['weatherCode'].toString()) ?? 113;
+
+        IconData icon;
+        if (weatherCode == 113) {
+          icon = Icons.wb_sunny_rounded;
+        } else if (weatherCode <= 119) {
+          icon = Icons.wb_cloudy_rounded;
+        } else if (weatherCode <= 176) {
+          icon = Icons.cloud_rounded;
+        } else if (weatherCode <= 263) {
+          icon = Icons.grain_rounded;
+        } else if (weatherCode <= 389) {
+          icon = Icons.thunderstorm_rounded;
         } else {
-          usedFallbackLocation = true;
+          icon = Icons.ac_unit_rounded;
         }
-      } catch (gpsErr) {
-        debugPrint("GPS error (akan pakai fallback Jakarta): $gpsErr");
-        usedFallbackLocation = true;
-      }
 
-      // Step 2: Coba wttr.in dulu
-      bool weatherOk = false;
-      try {
-        final response = await http.get(
-          Uri.parse('https://wttr.in/$lat,$lon?format=j1'),
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          },
-        ).timeout(const Duration(seconds: 8));
-
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body);
-          final current = data['current_condition']?[0];
-          final nearest = data['nearest_area']?[0];
-          if (current != null) {
-            final cityName = (nearest != null
-                ? (nearest['areaName']?[0]?['value'] ?? 'Lokasimu')
-                : 'Lokasimu');
-            final tempC = current['temp_C'] ?? '--';
-            final humidity = current['humidity'] ?? '--';
-            final windKmph = current['windspeedKmph'] ?? '--';
-            final pressure = current['pressure'] ?? '1013';
-            final desc = current['weatherDesc']?[0]?['value'] ?? '';
-            final weatherCode = int.tryParse(current['weatherCode'].toString()) ?? 113;
-
-            IconData icon;
-            if (weatherCode == 113) {
-              icon = Icons.wb_sunny_rounded;
-            } else if (weatherCode <= 119) {
-              icon = Icons.wb_cloudy_rounded;
-            } else if (weatherCode <= 176) {
-              icon = Icons.cloud_rounded;
-            } else if (weatherCode <= 263) {
-              icon = Icons.grain_rounded;
-            } else if (weatherCode <= 389) {
-              icon = Icons.thunderstorm_rounded;
-            } else {
-              icon = Icons.ac_unit_rounded;
-            }
-
-            if (mounted) {
-              setState(() {
-                _weatherTemp = '$tempC°C';
-                _weatherCity = (usedFallbackLocation ? 'Jakarta (default)' : cityName.toString().toUpperCase());
-                _weatherDesc = desc;
-                _weatherHumidity = '$humidity%';
-                _weatherWind = '$windKmph m/s';
-                _weatherPressure = '$pressure hPa';
-                _weatherIcon = icon;
-                _weatherLoading = false;
-                _weatherError = false;
-              });
-              weatherOk = true;
-            }
-          }
+        if (mounted) {
+          setState(() {
+            _weatherTemp = '$tempC°C';
+            _weatherCity = cityName.toUpperCase();
+            _weatherDesc = desc;
+            _weatherHumidity = '$humidity%';
+            _weatherWind = '$windKmph m/s';
+            _weatherIcon = icon;
+            _weatherLoading = false;
+          });
         }
-      } catch (wttrErr) {
-        debugPrint("wttr.in gagal, coba fallback Open-Meteo: $wttrErr");
-      }
-
-      // Step 3: Fallback ke Open-Meteo kalau wttr.in gagal
-      if (!weatherOk) {
-        final response = await http.get(
-          Uri.parse('https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code,surface_pressure&timezone=auto'),
-        ).timeout(const Duration(seconds: 8));
-
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body);
-          final current = data['current'];
-          if (current != null) {
-            final tempC = current['temperature_2m']?.toString() ?? '--';
-            final humidity = current['relative_humidity_2m']?.toString() ?? '--';
-            final windKmh = current['wind_speed_10m']?.toString() ?? '--';
-            final pressure = current['surface_pressure']?.toStringAsFixed(0) ?? '1013';
-            final wmoCode = current['weather_code'] ?? 0;
-
-            // WMO weather code mapping
-            IconData icon;
-            String desc;
-            int code = (wmoCode is int) ? wmoCode : int.tryParse(wmoCode.toString()) ?? 0;
-            if (code == 0) {
-              icon = Icons.wb_sunny_rounded;
-              desc = 'Cerah';
-            } else if (code <= 3) {
-              icon = Icons.wb_cloudy_rounded;
-              desc = 'Berawan';
-            } else if (code <= 48) {
-              icon = Icons.blur_on_rounded;
-              desc = 'Berkabut';
-            } else if (code <= 67) {
-              icon = Icons.grain_rounded;
-              desc = 'Hujan';
-            } else if (code <= 77) {
-              icon = Icons.ac_unit_rounded;
-              desc = 'Salju';
-            } else if (code <= 82) {
-              icon = Icons.grain_rounded;
-              desc = 'Hujan gerimis';
-            } else if (code <= 99) {
-              icon = Icons.thunderstorm_rounded;
-              desc = 'Badai';
-            } else {
-              icon = Icons.wb_sunny_rounded;
-              desc = 'Cerah';
-            }
-
-            if (mounted) {
-              setState(() {
-                _weatherTemp = '$tempC°C';
-                _weatherCity = usedFallbackLocation ? 'JAKARTA (default)' : 'LOKASI ANDA';
-                _weatherDesc = desc;
-                _weatherHumidity = '$humidity%';
-                _weatherWind = '$windKmh m/s';
-                _weatherPressure = '$pressure hPa';
-                _weatherIcon = icon;
-                _weatherLoading = false;
-                _weatherError = false;
-              });
-              weatherOk = true;
-            }
-          }
-        }
-      }
-
-      if (!weatherOk && mounted) {
-        setState(() {
-          _weatherTemp = '--';
-          _weatherCity = 'Gagal memuat';
-          _weatherDesc = 'Coba lagi';
-          _weatherLoading = false;
-          _weatherError = true;
-        });
+      } else {
+        throw Exception('HTTP ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint("Weather Fetch Error: $e");
       if (mounted) {
         setState(() {
           _weatherTemp = '--';
           _weatherCity = 'Gagal memuat';
-          _weatherDesc = 'Coba lagi';
+          _weatherDesc = 'Cek koneksi';
           _weatherLoading = false;
-          _weatherError = true;
         });
       }
     }
@@ -396,66 +273,37 @@ class _DashboardPageState extends State<DashboardPage>
   // ===== FETCH ANIME =====
   Future<void> _fetchLatestAnime() async {
     if (!mounted) return;
-    setState(() {
-      _animeLoading = true;
-      _animeError = false;
-    });
+    setState(() => _animeLoading = true);
     try {
-      // FIX: Domain .com ke-301 redirect ke .web.id (Cloudflare).
-      // Pakai langsung domain .web.id supaya gak ada masalah cross-domain redirect.
-      // Kalau gagal, coba fallback ke .com yang akan otomatis di-redirect.
-      final urls = [
-        'https://www.sankavollerei.web.id/anime/home',
-        'https://sankavollerei.web.id/anime/home',
-        'https://www.sankavollerei.com/anime/home',
-      ];
-
-      http.Response? response;
-      for (final url in urls) {
-        try {
-          response = await http.get(
-            Uri.parse(url),
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-              'Accept': 'application/json',
-            },
-          ).timeout(const Duration(seconds: 12));
-          if (response.statusCode == 200) break;
-        } catch (e) {
-          debugPrint("Anime fetch attempt gagal ($url): $e");
+      final response = await http.get(
+        Uri.parse('https://www.sankavollerei.com/anime/home'),
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'application/json',
+        },
+      ).timeout(const Duration(seconds: 10));
+      
+      if (response.statusCode == 200) {
+        final jsonData = jsonDecode(response.body);
+        final ongoingList = jsonData['data']?['ongoing']?['animeList'] ?? [];
+        final completedList = jsonData['data']?['completed']?['animeList'] ?? [];
+        
+        final List<dynamic> combined = [];
+        combined.addAll(ongoingList.take(10));
+        combined.addAll(completedList.take(5));
+        
+        if (mounted) {
+          setState(() {
+            _latestAnime = combined;
+            _animeLoading = false;
+          });
         }
-      }
-
-      if (response == null || response.statusCode != 200) {
-        throw Exception('Failed to load anime: ${response?.statusCode ?? "no response"}');
-      }
-
-      final jsonData = jsonDecode(response.body);
-      final ongoingList = jsonData['data']?['ongoing']?['animeList'] ?? [];
-      final completedList = jsonData['data']?['completed']?['animeList'] ?? [];
-
-      final List<dynamic> combined = [];
-      combined.addAll(ongoingList.take(10));
-      combined.addAll(completedList.take(5));
-
-      if (combined.isEmpty) {
-        throw Exception('Anime list kosong');
-      }
-
-      if (mounted) {
-        setState(() {
-          _latestAnime = combined;
-          _animeLoading = false;
-          _animeError = false;
-        });
+      } else {
+        throw Exception('Failed to load anime: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint("Anime Fetch Error: $e");
       if (mounted) {
-        setState(() {
-          _animeLoading = false;
-          _animeError = true;
-        });
+        setState(() => _animeLoading = false);
       }
     }
   }
@@ -473,28 +321,26 @@ class _DashboardPageState extends State<DashboardPage>
   }
 
   void _onSidebarTabSelected(int index) {
-    setState(() {
-      Widget selected;
-      if (index == 1)
-        selected = SellerPage(keyToken: sessionKey);
-      else if (index == 3)
-        selected = AdminPage(sessionKey: sessionKey, username: username);
-      else if (index == 4)
-        selected = OwnerPage(sessionKey: sessionKey, username: username);
-      else if (index == 5)
-        selected = PartnerPage(sessionKey: sessionKey, username: username);
-      else if (index == 6)
-        selected = TkPage(sessionKey: sessionKey, username: username);
-      else if (index == 7)
-        selected = ModeratorPage(sessionKey: sessionKey, username: username);
-      else if (index == 8)
-        selected = DeveloperPage(sessionKey: sessionKey, username: username);
-      else
-        selected = Container(); 
-      
-      _pages[_bottomNavIndex] = _buildOtherPageWrapper(selected);
-    });
     Navigator.pop(context);
+    Widget selected;
+    if (index == 1)
+      selected = SellerPage(keyToken: sessionKey);
+    else if (index == 3)
+      selected = AdminPage(sessionKey: sessionKey, username: username);
+    else if (index == 4)
+      selected = OwnerPage(sessionKey: sessionKey, username: username);
+    else if (index == 5)
+      selected = PartnerPage(sessionKey: sessionKey, username: username);
+    else if (index == 6)
+      selected = TkPage(sessionKey: sessionKey, username: username);
+    else if (index == 7)
+      selected = ModeratorPage(sessionKey: sessionKey, username: username);
+    else if (index == 8)
+      selected = DeveloperPage(sessionKey: sessionKey, username: username);
+    else
+      return; 
+
+    Navigator.push(context, MaterialPageRoute(builder: (_) => selected));
   }
 
   Widget _buildNewsPage() {
@@ -641,7 +487,7 @@ class _DashboardPageState extends State<DashboardPage>
                                               child: Row(
                                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                                 children: [
-                                                  Expanded(child: _statBox(icon: Icons.group, value: "$onlineUsers", label: "Users", color: primary)),
+                                                  Expanded(child: _statBox(icon: Icons.group, value: "$onlineUsers/1500", label: "Users", color: primary)),
                                                   const SizedBox(width: 8),
                                                   Expanded(child: _statBox(icon: Icons.power, value: "$activeConnections", label: "Active", color: primary)),
                                                 ],
@@ -757,39 +603,14 @@ class _DashboardPageState extends State<DashboardPage>
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      const Text(
-                                        "LOKASI & LANGGANAN",
-                                        style: TextStyle(
-                                          color: Color(0xFF71717A),
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 1,
-                                        ),
-                                      ),
-                                      if (_weatherError)
-                                        GestureDetector(
-                                          onTap: () => _fetchWeather(),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                            decoration: BoxDecoration(
-                                              color: primary.withOpacity(0.15),
-                                              borderRadius: BorderRadius.circular(12),
-                                              border: Border.all(color: primary.withOpacity(0.4)),
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(Icons.refresh, color: primary, size: 11),
-                                                const SizedBox(width: 4),
-                                                Text("Retry", style: TextStyle(color: primary, fontSize: 10, fontWeight: FontWeight.w700)),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                    ],
+                                  const Text(
+                                    "LOKASI & LANGGANAN",
+                                    style: TextStyle(
+                                      color: Color(0xFF71717A),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 1,
+                                    ),
                                   ),
                                   const SizedBox(height: 10),
 
@@ -838,7 +659,7 @@ class _DashboardPageState extends State<DashboardPage>
                                             const SizedBox(height: 6),
                                             _wstat("HUMID", Icons.opacity, _weatherHumidity),
                                             const SizedBox(height: 6),
-                                            _wstat("PRESS", Icons.compress, _weatherPressure),
+                                            _wstat("PRESS", Icons.compress, "1013 hPa"),
                                           ],
                                         ),
 
@@ -1178,38 +999,11 @@ class _DashboardPageState extends State<DashboardPage>
                                       ),
                                     ),
                                   )
-                                else if (_animeError || _latestAnime.isEmpty)
+                                else if (_latestAnime.isEmpty)
                                   SizedBox(
-                                    height: 120,
+                                    height: 100,
                                     child: Center(
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Icon(Icons.error_outline, color: textMuted, size: 28),
-                                          const SizedBox(height: 6),
-                                          Text("Gagal memuat anime", style: TextStyle(color: textMuted, fontSize: 12)),
-                                          const SizedBox(height: 8),
-                                          GestureDetector(
-                                            onTap: () => _fetchLatestAnime(),
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                                              decoration: BoxDecoration(
-                                                color: primary.withOpacity(0.15),
-                                                borderRadius: BorderRadius.circular(20),
-                                                border: Border.all(color: primary.withOpacity(0.4)),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(Icons.refresh, color: primary, size: 14),
-                                                  const SizedBox(width: 6),
-                                                  Text("Coba lagi", style: TextStyle(color: primary, fontSize: 12, fontWeight: FontWeight.w700)),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                      child: Text("Gagal memuat anime", style: TextStyle(color: textMuted, fontSize: 12)),
                                     ),
                                   )
                                 else
@@ -1658,10 +1452,21 @@ class _DashboardPageState extends State<DashboardPage>
             ),
           ),
 
-          // Pages with IndexedStack
+          // Pages with IndexedStack (Dibangun dinamis di sini agar bisa re-build saat setState)
           IndexedStack(
             index: _bottomNavIndex,
-            children: _pages,
+            children: [
+              _buildNewsPage(),
+              HoxtenRatPage(onBack: () => _onBottomNavTapped(0)),
+              HomePage(
+                username: username, password: password,
+                listBug: listBug, role: role,
+                expiredDate: expiredDate, sessionKey: sessionKey,
+              ),
+              InfoPage(sessionKey: sessionKey),
+              ToolsPage(
+                  sessionKey: sessionKey, userRole: role, listDoos: listDoos),
+            ],
           ),
 
           // Floating Bottom Nav

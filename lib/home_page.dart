@@ -1283,7 +1283,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
-                                colors: [Color(0xFF60A5FA), Color(0xFF2563EB)],
+                                colors: [Color(0xFF60A5FA), Color(0xFF2563EB), ],
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Icon(

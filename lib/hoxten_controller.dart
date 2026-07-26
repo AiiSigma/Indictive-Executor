@@ -1718,7 +1718,7 @@ class _ViewMessagesState extends State<_ViewMessages> {
 
         return Container(
           padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF141414))),
+          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFF141414)))),
           child: Row(
             children: [
               Container(

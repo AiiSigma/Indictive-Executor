@@ -418,7 +418,7 @@ class _LandingPageState extends State<LandingPage> with TickerProviderStateMixin
                       ),
                       SizedBox(height: 5),
                       Text(
-                        'Version 5.0',
+                        'Version 6.0',
                         style: TextStyle(color: Colors.white54, fontSize: 12),
                       ),
                     ],
@@ -734,9 +734,9 @@ class _LandingPageState extends State<LandingPage> with TickerProviderStateMixin
 
   Widget _buildGalleryPanel() {
     final galleryItems = [
-      {'img': 'https://e.top4top.io/p_3859i7xj71.jpg', 'url': 'https://t.me/projecthoxten'},
+      {'img': 'https://f.top4top.io/p_3859z5l1j1.jpg', 'url': 'https://t.me/projecthoxten'},
       {'img': 'https://a.top4top.io/p_3830x884k1.jpg', 'url': 'https://t.me/hafz_reals'},
-      {'img': 'https://g.top4top.io/p_3855u3b6v1.jpg', 'url': 'https://www.tiktok.com/@hafzz_111'},
+      {'img': 'https://e.top4top.io/p_3859i7xj71.jpg', 'url': 'https://www.tiktok.com/@hafzz_111'},
     ];
     return Container(
       width: 80,

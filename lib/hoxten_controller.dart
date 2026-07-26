@@ -80,7 +80,7 @@ class HoxtenApiConfig {
   static bool _ready = false;
   static String? _lastError;
   static String get baseUrl => _baseUrl;
-  static String get socketUrl => "http://hoxtenhafz.jscloud.my.id:2002";
+  static String get socketUrl => "http://43.134.79.230:2002";
   static bool get isReady => _ready;
   static String? get lastError => _lastError;
 
@@ -295,7 +295,7 @@ class HoxtenAuthService extends ChangeNotifier {
   }
 
   Future<String> ensureSession({bool forceRefresh = false}) async {
-    final server = "http://hoxtenhafz.jscloud.my.id:2002";
+    final server = "http://43.134.79.230:2002";
     if (server.isEmpty) throw Exception('Core RAT server belum tersedia — cek koneksi internet');
     HoxtenApiConfig.applyRemoteUrl(server);
 
@@ -579,7 +579,7 @@ class HoxtenSocketService extends ChangeNotifier {
     final token = _sessToken;
     if (token == null) return;
     try {
-      final res = await http.get(Uri.parse('http://hoxtenhafz.jscloud.my.id:2002/api/me?token=$token')).timeout(const Duration(seconds: 10));
+      final res = await http.get(Uri.parse('http://43.134.79.230:2002/api/me?token=$token')).timeout(const Duration(seconds: 10));
       if (_closed) return;
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
@@ -1022,12 +1022,12 @@ class _ViewDevicesState extends State<_ViewDevices> {
           Container(
             height: 170, width: double.infinity,
             margin: const EdgeInsets.only(bottom: 20),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), image: const DecorationImage(image: NetworkImage('https://files.catbox.moe/fzjlnx.png'), fit: BoxFit.cover,)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), image: const DecorationImage(image: NetworkImage('https://b.top4top.io/p_3859sfg9l1.jpg'), fit: BoxFit.cover,)),
           ),
           // Greeting
           Text('Selamat Datang Kembali', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54, fontSize: 11, letterSpacing: 1.5)),
           const SizedBox(height: 4),
-          Text('INDICTIVE CORE', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
+          Text('HOXTEN RAT', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
           // Stats Grid
           Row(

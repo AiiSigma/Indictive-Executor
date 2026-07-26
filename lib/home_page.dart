@@ -769,7 +769,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             ),
           ),
 
-          // ── Layer 3: Main Content ───────────────────────────────────
+          // ── Layer 3: Main Content (Header + Banner fixed at top) ───
           SafeArea(
             child: FadeTransition(
               opacity: _entrance,
@@ -778,44 +778,44 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   begin: const Offset(0, 0.05),
                   end: Offset.zero,
                 ).animate(_entrance),
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: MediaQuery.of(context).size.height,
-                    ),
-                    child: Column(
-                      children: [
-                        // Page Header
-                        _buildHeaderBar(),
-                        const SizedBox(height: 12),
-                        _buildTopBanner(),
-                        const SizedBox(height: 16),
+                child: Column(
+                  children: [
+                    // Full-width Page Header
+                    _buildHeaderBar(),
+                    // Full-width Top Banner (video background)
+                    _buildTopBanner(),
+                    // Scrollable Content
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+                        child: Column(
+                          children: [
+                            // Configuration Card
+                            _buildConfigCard(),
 
-                        // Configuration Card
-                        _buildConfigCard(),
-
-                        // Fingerprint Launcher
-                        AnimatedBuilder(
-                          animation: _launchCtrl,
-                          builder: (_, __) {
-                            return SizeTransition(
-                              sizeFactor: _launchCtrl,
-                              axisAlignment: 0,
-                              child: FadeTransition(
-                                opacity: _launchCtrl,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 24),
-                                  child: _buildFingerprintScanner(),
-                                ),
-                              ),
-                            );
-                          },
+                            // Launch Button
+                            AnimatedBuilder(
+                              animation: _launchCtrl,
+                              builder: (_, __) {
+                                return SizeTransition(
+                                  sizeFactor: _launchCtrl,
+                                  axisAlignment: 0,
+                                  child: FadeTransition(
+                                    opacity: _launchCtrl,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 24),
+                                      child: _buildFingerprintScanner(),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -827,50 +827,70 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   // ═══ TOP BANNER ═══════════════════════════════════════════════════════
   // ═══ PAGE HEADER BAR ═══════════════════════════════════════════════════
+  // ═══ PAGE HEADER BAR (full-width, tools_gateway style) ══════════════
   Widget _buildHeaderBar() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
       decoration: BoxDecoration(
-        color: _C.bgCard.withOpacity(0.85),
-        border: Border(bottom: BorderSide(color: _C.primary.withOpacity(0.4), width: 1)),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            _C.primary.withOpacity(0.55),
+            _C.primaryDark.withOpacity(0.4),
+            _C.bgCard,
+          ],
+        ),
+        borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(28),
+          bottomRight: Radius.circular(28),
+        ),
+        border: Border(
+          bottom: BorderSide(color: _C.primary.withOpacity(0.5), width: 1),
+        ),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 4)),
+          BoxShadow(
+            color: _C.primary.withOpacity(0.35),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
         ],
       ),
       child: Row(
         children: [
           // Logo mark
           Container(
-            width: 36, height: 36,
+            width: 56, height: 56,
             decoration: BoxDecoration(
               gradient: _C.primaryGrad,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: _C.primary, width: 1),
-              boxShadow: [BoxShadow(color: _C.primary.withOpacity(0.4), blurRadius: 8)],
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(color: _C.primary.withOpacity(0.5), blurRadius: 12),
+              ],
             ),
-            child: const Icon(Icons.bolt, color: _C.textWhite, size: 18),
+            child: const Icon(Icons.bolt, color: _C.textWhite, size: 28),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 16),
           // Brand title
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('INDICTIVE CORE',
-                    style: _orbitron(size: 14, color: _C.textWhite, weight: FontWeight.w800, spacing: 2)),
-                const SizedBox(height: 2),
+                    style: _orbitron(size: 20, color: _C.textWhite, weight: FontWeight.w900, spacing: 0.5)),
+                const SizedBox(height: 4),
                 Text('Bug Sender · Execution Module',
-                    style: _mono(size: 9, color: _C.textMuted, spacing: 1)),
+                    style: _mono(size: 12, color: _C.textMuted, spacing: 0.5)),
               ],
             ),
           ),
-          // Status indicator
+          // Status badge
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: _C.green.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(6),
+              color: Colors.black.withOpacity(0.35),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: _C.green.withOpacity(0.5), width: 1),
             ),
             child: Row(
@@ -878,14 +898,14 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
               children: [
                 Container(
                   width: 6, height: 6,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: _C.green,
                     shape: BoxShape.circle,
                     boxShadow: [BoxShadow(color: _C.green, blurRadius: 6)],
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text('ONLINE', style: _orbitron(size: 9, color: _C.green, weight: FontWeight.w700, spacing: 1)),
+                Text('ONLINE', style: _orbitron(size: 12, color: _C.green, weight: FontWeight.bold, spacing: 0.5)),
               ],
             ),
           ),

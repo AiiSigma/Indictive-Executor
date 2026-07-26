@@ -1014,28 +1014,20 @@ class _ViewDevicesState extends State<_ViewDevices> {
     final offlineDevices = 0; // Dummy logic
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Wide Banner
           Container(
-            height: 170,
-            width: double.infinity,
+            height: 170, width: double.infinity,
             margin: const EdgeInsets.only(bottom: 20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              image: const DecorationImage(
-                image: NetworkImage('https://files.catbox.moe/fzjlnx.png'),
-                fit: BoxFit.cover,
-                alignment: Alignment(0, -0.8),
-              ),
-            ),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), image: const DecorationImage(image: NetworkImage('https://files.catbox.moe/fzjlnx.png'), fit: BoxFit.cover,)),
           ),
           // Greeting
           Text('Selamat Datang Kembali', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54, fontSize: 11, letterSpacing: 1.5)),
           const SizedBox(height: 4),
-          Text('Indictive Core', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
+          Text('INDICTIVE CORE', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
           // Stats Grid
           Row(

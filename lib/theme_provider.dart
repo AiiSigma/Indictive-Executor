@@ -1,94 +1,124 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class AppTheme {
+// ====================================================
+// MODEL PRESET WARNA
+// ====================================================
+class ColorPreset {
   final String name;
   final Color primary;
   final Color accent;
-  final Color bg;
-  final Color card;
 
-  const AppTheme({
+  const ColorPreset({
     required this.name,
     required this.primary,
     required this.accent,
-    required this.bg,
-    required this.card,
   });
 }
 
+// ====================================================
+// THEME PROVIDER (SIAP PAKE BUAT collorsetting.dart!)
+// ====================================================
 class ThemeProvider extends ChangeNotifier {
-  static final ThemeProvider _instance = ThemeProvider._();
-  factory ThemeProvider() => _instance;
-  ThemeProvider._();
+  // ========== DEFAULT COLOR ==========
+  static const Color _defaultPrimary = Color(0xFF2563EB); // Royal Blue
+static const Color _defaultAccent  = Color(0xFF3B82F6); // Bright Blue
 
-  // Default: tema merah gelap original
-  Color _primary = const Color(0xFF7A1419);
-  Color _accent  = const Color(0xFFB71C2B);
-  Color _bg      = const Color(0xFF050505);
-  Color _card    = const Color(0xFF0F0F0F);
+  Color _primaryColor = _defaultPrimary;
+  Color _accentColor = _defaultAccent;
+  bool _isDarkMode = true;
+  int _currentPresetIndex = 0;
 
-  Color get primary => _primary;
-  Color get accent  => _accent;
-  Color get bg      => _bg;
-  Color get card    => _card;
+  // ========== GETTERS ==========
+  Color get primaryColor => _primaryColor;
+  Color get accentColor => _accentColor;
+  bool get isDarkMode => _isDarkMode;
 
-  // Preset tema bawaan
-  static const List<AppTheme> presets = [
-    AppTheme(name: 'INTER Red',    primary: Color(0xFF7A1419), accent: Color(0xFFB71C2B), bg: Color(0xFF050505), card: Color(0xFF0F0F0F)),
-    AppTheme(name: 'Neon Purple', primary: Color(0xFF6A0080), accent: Color(0xFFD500F9), bg: Color(0xFF080010), card: Color(0xFF120020)),
-    AppTheme(name: 'Cyber Cyan',  primary: Color(0xFF006978), accent: Color(0xFF00E5FF), bg: Color(0xFF000D10), card: Color(0xFF001520)),
-    AppTheme(name: 'Neon Green',  primary: Color(0xFF1B5E20), accent: Color(0xFF76FF03), bg: Color(0xFF020A02), card: Color(0xFF071007)),
-    AppTheme(name: 'Gold Hacker', primary: Color(0xFF8D6E00), accent: Color(0xFFFFAB00), bg: Color(0xFF0A0800), card: Color(0xFF120F00)),
-    AppTheme(name: 'Toxic Pink',  primary: Color(0xFF880E4F), accent: Color(0xFFFF4081), bg: Color(0xFF0A0005), card: Color(0xFF150010)),
-    AppTheme(name: 'Ice Blue',    primary: Color(0xFF0D47A1), accent: Color(0xFF2979FF), bg: Color(0xFF00050F), card: Color(0xFF000C1E)),
-    AppTheme(name: 'All Black',   primary: Color(0xFF222222), accent: Color(0xFF555555), bg: Color(0xFF000000), card: Color(0xFF0A0A0A)),
-  ];
+  // Warna-warna UI lainnya
+  Color get backgroundColor => _isDarkMode ? const Color(0xFF0D1117) : const Color(0xFFF5F5F5);
+  Color get textPrimaryColor => _isDarkMode ? Colors.white : Colors.black87;
+  Color get textSecondaryColor => _isDarkMode ? Colors.white54 : Colors.black54;
+  Color get glassPrimary => _isDarkMode ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05);
+  Color get glassSecondary => _isDarkMode ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.08);
 
-  Future<void> loadFromPrefs() async {
+  // ========== COLOR PRESETS (INI YANG MUNCUL DI GRID!) ==========
+  static const List<ColorPreset> colorPresets = [
+    ColorPreset(name: 'Neon Cyan', primary: Color(0xFF2563EB), accent: Color(0xFF1E40AF)),
+ColorPreset(name: 'Hijau', primary: Color(0xFF3B82F6), accent: Color(0xFF1D4ED8)),
+ColorPreset(name: 'Biru', primary: Color(0xFF60A5FA), accent: Color(0xFF2563EB)),
+ColorPreset(name: 'Ungu', primary: Color(0xFF1E40AF), accent: Color(0xFF1E3A8A)),
+ColorPreset(name: 'Oranye', primary: Color(0xFF38BDF8), accent: Color(0xFF0284C7)),
+ColorPreset(name: 'Pink', primary: Color(0xFF2563EB), accent: Color(0xFF1D4ED8)),
+ColorPreset(name: 'Emas', primary: Color(0xFF93C5FD), accent: Color(0xFF3B82F6)),
+ColorPreset(name: 'Merah', primary: Color(0xFF2563EB), accent: Color(0xFF1E40AF)),
+ColorPreset(name: 'Putih', primary: Color(0xFFFFFFFF), accent: Color(0xFF94A3B8)),
+ColorPreset(name: 'Hitam', primary: Color(0xFF161B22), accent: Color(0xFF0D1117)),
+];
+  // ========== CONSTRUCTOR ==========
+  ThemeProvider() {
+    _loadSavedTheme();
+  }
+
+  // ========== LOAD SAVED THEME ==========
+  Future<void> _loadSavedTheme() async {
     final prefs = await SharedPreferences.getInstance();
-    _primary = Color(prefs.getInt('theme_primary') ?? 0xFF7A1419);
-    _accent  = Color(prefs.getInt('theme_accent')  ?? 0xFFB71C2B);
-    _bg      = Color(prefs.getInt('theme_bg')      ?? 0xFF050505);
-    _card    = Color(prefs.getInt('theme_card')     ?? 0xFF0F0F0F);
+    _currentPresetIndex = prefs.getInt('theme_preset_index') ?? 0;
+    _isDarkMode = prefs.getBool('theme_dark_mode') ?? true;
+    _applyPresetByIndex(_currentPresetIndex);
     notifyListeners();
   }
 
-  Future<void> applyPreset(AppTheme theme) async {
-    _primary = theme.primary;
-    _accent  = theme.accent;
-    _bg      = theme.bg;
-    _card    = theme.card;
-    await _save();
-    notifyListeners();
-  }
-
-  Future<void> applyCustom({
-    required Color primary,
-    required Color accent,
-  }) async {
-    _primary = primary;
-    _accent  = accent;
-    // bg & card derived dari primary (lebih gelap)
-    _bg   = Color.fromARGB(255,
-      (_primary.red   * 0.05).round(),
-      (_primary.green * 0.05).round(),
-      (_primary.blue  * 0.05).round(),
-    );
-    _card = Color.fromARGB(255,
-      (_primary.red   * 0.12).round(),
-      (_primary.green * 0.12).round(),
-      (_primary.blue  * 0.12).round(),
-    );
-    await _save();
-    notifyListeners();
-  }
-
-  Future<void> _save() async {
+  // ========== SAVE THEME ==========
+  Future<void> _saveTheme() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('theme_primary', _primary.value);
-    await prefs.setInt('theme_accent',  _accent.value);
-    await prefs.setInt('theme_bg',      _bg.value);
-    await prefs.setInt('theme_card',    _card.value);
+    await prefs.setInt('theme_preset_index', _currentPresetIndex);
+    await prefs.setBool('theme_dark_mode', _isDarkMode);
+  }
+
+  // ========== APPLY PRESET BY OBJECT ==========
+  void applyPreset(ColorPreset preset) {
+    final index = colorPresets.indexWhere((p) => p.name == preset.name);
+    if (index != -1) {
+      _applyPresetByIndex(index);
+      _saveTheme();
+      notifyListeners();
+    }
+  }
+
+  // ========== APPLY PRESET BY INDEX ==========
+  void _applyPresetByIndex(int index) {
+    if (index >= 0 && index < colorPresets.length) {
+      _currentPresetIndex = index;
+      _primaryColor = colorPresets[index].primary;
+      _accentColor = colorPresets[index].accent;
+    }
+  }
+
+  // ========== CEK APAKAH PRESET AKTIF ==========
+  bool isActivePreset(ColorPreset preset) {
+    return _primaryColor == preset.primary && _accentColor == preset.accent;
+  }
+
+  // ========== RESET KE DEFAULT ==========
+  void resetToDefault() {
+    _currentPresetIndex = 0;
+    _primaryColor = _defaultPrimary;
+    _accentColor = _defaultAccent;
+    _saveTheme();
+    notifyListeners();
+  }
+
+  // ========== TOGGLE DARK MODE ==========
+  void toggleDarkMode() {
+    _isDarkMode = !_isDarkMode;
+    _saveTheme();
+    notifyListeners();
+  }
+
+  // ========== SET DARK MODE ==========
+  void setDarkMode(bool value) {
+    _isDarkMode = value;
+    _saveTheme();
+    notifyListeners();
   }
 }

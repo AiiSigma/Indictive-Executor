@@ -1,49 +1,68 @@
 // ============================================================================
-// API CONFIGURATION - RODSxRAT
+// API CONFIGURATION
 // ============================================================================
 //
-// File ini berisi konfigurasi URL API untuk seluruh aplikasi.
-// UBAH URL DI SINI untuk mengganti endpoint API secara global.
+// OSINT dan Phone Lookup sudah berfungsi FULL LOKAL (tanpa server).
+// 
+// Tools lain (DDoS, WA Report, Spam Pair) masih perlu server.
+// Gunakan standalone server di folder `tools/` untuk alternatif ringan:
+//   - osint_server.js  → port 3003 (TIDAK DIGUNAKAN - SUDAH LOKAL)
+//   - phone_lookup_server.js → port 3004 (TIDAK DIGUNAKAN - SUDAH LOKAL)
+//   - spam_pair_server.js → port 3005
 //
 // ============================================================================
+
+import 'package:flutter/foundation.dart';
 
 class ApiConfig {
-  // Base URL untuk API (GANTI DI SINI)
-  static const String baseUrl = "http://manis.banditflow.my.id:2165";
+  // Real server host (deployed)
+  static const String _serverHost = 'alerddebug-x-invictus.xantherxzv.my.id';
 
-  // Timeout untuk request (dalam detik)
+  static String get _host {
+    return _serverHost;
+  }
+
+  // Main API server (ApiExoUltra) - port 2014
+  static String get baseUrl => 'http://$_serverHost:4004';
+
+  // Local tool servers (port 3003-3005)
+  static String get localOsintUrl => 'http://$_serverHost:4004';
+  static String get localPhoneLookupUrl => 'http://$_serverHost:4004';
+  static String get localSpamPairUrl => 'http://$_serverHost:4004';
+
   static const int connectionTimeout = 30;
   static const int receiveTimeout = 30;
 
-  // Endpoint API
-  static const String validateEndpoint = "$baseUrl/validate";
-  static const String myInfoEndpoint = "$baseUrl/myInfo";
-  static const String changePassEndpoint = "$baseUrl/changepass";
-  static const String sendBugEndpoint = "$baseUrl/sendBug";
-  static const String createAccountEndpoint = "$baseUrl/createAccount";
-  static const String deleteUserEndpoint = "$baseUrl/deleteUser";
-  static const String getPairingEndpoint = "$baseUrl/getPairing";
-  static const String mySenderEndpoint = "$baseUrl/mySender";
-  static const String globalSendersEndpoint = "$baseUrl/globalSenders";
-  static const String addGlobalSenderEndpoint = "$baseUrl/addGlobalSender";
-  static const String confirmGlobalSenderEndpoint =
-      "$baseUrl/confirmGlobalSender";
-  static const String deleteGlobalSenderEndpoint =
-      "$baseUrl/deleteGlobalSender";
-  static const String addServerEndpoint = "$baseUrl/addServer";
-  static const String delServerEndpoint = "$baseUrl/delServer";
-  static const String sendCommandEndpoint = "$baseUrl/sendCommand";
-  static const String myServerEndpoint = "$baseUrl/myServer";
-  static const String spamCallEndpoint = "$baseUrl/spamCall";
-  static const String getInfoEndpoint = "$baseUrl/getInfo";
+  // Endpoint API (main server)
+  static String get validateEndpoint => '$baseUrl/validate';
+  static String get myInfoEndpoint => '$baseUrl/myInfo';
+  static String get changePassEndpoint => '$baseUrl/changepass';
+  static String get sendBugEndpoint => '$baseUrl/sendBug';
+  static String get createAccountEndpoint => '$baseUrl/createAccount';
+  static String get deleteUserEndpoint => '$baseUrl/deleteUser';
+  static String get getPairingEndpoint => '$baseUrl/getPairing';
+  static String get mySenderEndpoint => '$baseUrl/mySender';
+  static String get globalSendersEndpoint => '$baseUrl/globalSenders';
+  static String get addGlobalSenderEndpoint => '$baseUrl/addGlobalSender';
+  static String get confirmGlobalSenderEndpoint =>
+      '$baseUrl/confirmGlobalSender';
+  static String get deleteGlobalSenderEndpoint => '$baseUrl/deleteGlobalSender';
+  static String get addServerEndpoint => '$baseUrl/addServer';
+  static String get delServerEndpoint => '$baseUrl/delServer';
+  static String get sendCommandEndpoint => '$baseUrl/sendCommand';
+  static String get myServerEndpoint => '$baseUrl/myServer';
+  static String get spamCallEndpoint => '$baseUrl/spamCall';
+  static String get getInfoEndpoint => '$baseUrl/getInfo';
+  static String get getOnlineUsersEndpoint => '$baseUrl/getOnlineUsers';
+  static String get listUsersEndpoint => '$baseUrl/listUsers';
 
   // WebSocket URL
-  static const String wsUrl = "ws://console.miunnst.site:5289";
+  static String get wsUrl => 'http://$_host:4004';
 
   // Chat Global Endpoints
-  static const String getChatMessagesEndpoint = "$baseUrl/getChatMessages";
-  static const String sendChatMessageEndpoint = "$baseUrl/sendChatMessage";
-  static const String uploadChatMediaEndpoint = "$baseUrl/uploadChatMedia";
-  static const String getChatRoomsEndpoint = "$baseUrl/getChatRooms";
-  static const String getChatUsersEndpoint = "$baseUrl/getChatUsers";
+  static String get getChatMessagesEndpoint => '$baseUrl/getChatMessages';
+  static String get sendChatMessageEndpoint => '$baseUrl/sendChatMessage';
+  static String get uploadChatMediaEndpoint => '$baseUrl/uploadChatMedia';
+  static String get getChatRoomsEndpoint => '$baseUrl/getChatRooms';
+  static String get getChatUsersEndpoint => '$baseUrl/getChatUsers';
 }

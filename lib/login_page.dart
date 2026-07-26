@@ -1,12 +1,11 @@
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:provider/provider.dart';
 import 'splash.dart';
-import 'config.dart';
 import 'theme_provider.dart';
 
 class LoginPage extends StatefulWidget {
@@ -30,32 +29,25 @@ class _LoginPageState extends State<LoginPage>
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
 
-  // --- Tema Warna Neon Simple Aesthetic ---
-  static const Color neonBlue = Color(0xFF0055FF);
-  static const Color neonWhite = Color(0xFFF0F0F0);
-  static const Color grayText = Color(0xFF6B6B6B);
-  static const Color borderDark = Color(0xFF1A1A1A);
-
-  ThemeProvider get tp => ThemeProvider();
-
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    )..forward();
-
-    _fadeAnim = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _slideAnim = Tween<Offset>(
-      begin: const Offset(0, 0.05),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
-
+    _initAnim();
     initLogin();
   }
 
-  // --- LOGIC START (TIDAK DIUBAH SAMA SEKALI) ---
+  void _initAnim() {
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    )..forward();
+    _fadeAnim = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
+    _slideAnim = Tween<Offset>(
+      begin: const Offset(0, 0.1),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+  }
+
   Future<void> initLogin() async {
     androidId = await getAndroidId();
 
@@ -66,37 +58,31 @@ class _LoginPageState extends State<LoginPage>
 
     if (savedUser != null && savedPass != null && savedKey != null) {
       final uri = Uri.parse(
-        "${ApiConfig.baseUrl}/myInfo?username=$savedUser&password=$savedPass&androidId=$androidId&key=$savedKey",
+        "http://alerddebug-x-invictus.xantherxzv.my.id:4004/myInfo?username=$savedUser&password=$savedPass&androidId=$androidId&key=$savedKey",
       );
-
       try {
         final res = await http.get(uri);
         final data = jsonDecode(res.body);
-
-        if (data['valid'] == true) {
-          if (mounted) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => SplashScreen(
-                  username: savedUser,
-                  password: savedPass,
-                  role: data['role'],
-                  sessionKey: data['key'],
-                  expiredDate: data['expiredDate'],
-                  listBug: (data['listBug'] as List? ?? [])
-                      .map((e) => Map<String, dynamic>.from(e as Map))
-                      .toList(),
-                  listDoos: (data['listDDoS'] as List? ?? [])
-                      .map((e) => Map<String, dynamic>.from(e as Map))
-                      .toList(),
-                  news: (data['news'] as List? ?? [])
-                      .map((e) => Map<String, dynamic>.from(e as Map))
-                      .toList(),
-                ),
+        if (data['valid'] == true && mounted) {
+          if (!mounted) return;
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => SplashScreen(
+                username: savedUser,
+                password: savedPass,
+                role: data['role'],
+                sessionKey: data['key'],
+                expiredDate: data['expiredDate'],
+                listBug: (data['listBug'] as List? ?? [])
+                    .map((e) => Map<String, dynamic>.from(e as Map))
+                    .toList(),
+                news: (data['news'] as List? ?? [])
+                    .map((e) => Map<String, dynamic>.from(e as Map))
+                    .toList(),
               ),
-            );
-          }
+            ),
+          );
         }
       } catch (_) {}
     }
@@ -105,7 +91,7 @@ class _LoginPageState extends State<LoginPage>
   Future<String> getAndroidId() async {
     final deviceInfo = DeviceInfoPlugin();
     final android = await deviceInfo.androidInfo;
-    return android.id ?? "unknown_device";
+    return android.id;
   }
 
   Future<void> login() async {
@@ -118,7 +104,7 @@ class _LoginPageState extends State<LoginPage>
 
     try {
       final validate = await http.post(
-        Uri.parse(ApiConfig.validateEndpoint),
+        Uri.parse("http://alerddebug-x-invictus.xantherxzv.my.id:4004/validate"),
         body: {
           "username": username,
           "password": password,
@@ -129,30 +115,32 @@ class _LoginPageState extends State<LoginPage>
       final validData = jsonDecode(validate.body);
 
       if (validData['expired'] == true) {
-        _showPopup(
-          title: "⏳ Access Expired",
-          message: "Masa akses Anda telah habis.\nSilakan perpanjang akses.",
-          color: tp.accent,
-          showContact: true,
-        );
+        if (mounted) {
+          _showPopup(
+            title: "⏳ Akses Habis",
+            message: "Masa akses Anda telah berakhir. Silakan perpanjang.",
+            showContact: true,
+          );
+        }
       } else if (validData['valid'] != true) {
         final String errorMsg = (validData['message'] ?? "").toLowerCase();
-
         if (errorMsg.contains("perangkat") ||
             errorMsg.contains("device") ||
             errorMsg.contains("another")) {
-          _showPopup(
-            title: "⚠️ Sesi Aktif",
-            message:
-                "Akun ini sedang login di perangkat lain.\nSilakan logout terlebih dahulu di perangkat lama.",
-            color: tp.accent,
-          );
+          if (mounted) {
+            _showPopup(
+              title: "⚠️ Sesi Aktif",
+              message:
+                  "Akun ini sedang login di perangkat lain. Logout terlebih dahulu.",
+            );
+          }
         } else {
-          _showPopup(
-            title: "❌ Login Gagal",
-            message: "Username atau password salah.",
-            color: tp.accent,
-          );
+          if (mounted) {
+            _showPopup(
+              title: "❌ Login Gagal",
+              message: "Username atau password salah.",
+            );
+          }
         }
       } else {
         final prefs = await SharedPreferences.getInstance();
@@ -173,9 +161,9 @@ class _LoginPageState extends State<LoginPage>
                 listBug: (validData['listBug'] as List? ?? [])
                     .map((e) => Map<String, dynamic>.from(e as Map))
                     .toList(),
-                listDoos: (validData['listDDoS'] as List? ?? [])
-                    .map((e) => Map<String, dynamic>.from(e as Map))
-                    .toList(),
+                // listDoos: (validData['listDDoS'] as List? ?? [])
+                //     .map((e) => Map<String, dynamic>.from(e as Map))
+                //     .toList(),  // <-- HAPUS BAGIAN INI
                 news: (validData['news'] as List? ?? [])
                     .map((e) => Map<String, dynamic>.from(e as Map))
                     .toList(),
@@ -185,83 +173,171 @@ class _LoginPageState extends State<LoginPage>
         }
       }
     } catch (e) {
-      _showPopup(
-        title: "⚠️ Connection Error",
-        message: "Gagal terhubung ke server.\nPeriksa koneksi internet Anda.",
-        color: tp.accent,
-      );
+      if (mounted) {
+        _showPopup(
+          title: "⚠️ Koneksi Error",
+          message: "Gagal terhubung ke server. Periksa internet Anda.",
+        );
+      }
     }
 
-    setState(() => isLoading = false);
+    if (mounted) {
+      setState(() => isLoading = false);
+    }
   }
 
   void _showPopup({
     required String title,
     required String message,
-    Color color = Colors.redAccent,
     bool showContact = false,
   }) {
+    final theme = Provider.of<ThemeProvider>(context, listen: false);
+
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF0A0A0A),
-        shape: RoundedRectangleBorder(
-          side: BorderSide(color: neonBlue.withOpacity(0.5), width: 1),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontFamily: 'Rajdhani',
-            color: neonWhite,
-            fontWeight: FontWeight.bold,
-            fontSize: 22,
-          ),
-        ),
-        content: Text(
-          message,
-          style: const TextStyle(
-            fontFamily: 'Rajdhani',
-            color: Colors.white70,
-            fontSize: 16,
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          if (showContact)
-            TextButton(
-              onPressed: () async {
-                await launchUrl(
-                  Uri.parse("https://t.me/ReyzxOfficiall"),
-                  mode: LaunchMode.externalApplication,
-                );
-              },
-              child: const Text(
-                "Contact Admin",
-                style: TextStyle(
-                  fontFamily: 'Rajdhani',
-                  color: neonBlue,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: TweenAnimationBuilder(
+          duration: const Duration(milliseconds: 300),
+          tween: Tween<double>(begin: 0, end: 1),
+          builder: (context, double scale, child) {
+            return Transform.scale(scale: scale, child: child);
+          },
+          child: Container(
+            margin: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  theme.backgroundColor,
+                  theme.backgroundColor.withOpacity(0.95),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(
+                color: theme.primaryColor.withOpacity(0.3),
+                width: 1.5,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [theme.primaryColor, theme.accentColor],
+                    ),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: theme.primaryColor.withOpacity(0.4),
+                        blurRadius: 15,
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    title.contains("Gagal") ||
+                            title.contains("Habis") ||
+                            title.contains("Sesi")
+                        ? Icons.warning_rounded
+                        : Icons.info_outline,
+                    color: Colors.white,
+                    size: 32,
+                  ),
                 ),
-              ),
-            ),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              "Close",
-              style: TextStyle(
-                fontFamily: 'Rajdhani',
-                color: Colors.white54,
-                fontSize: 16,
-              ),
+                const SizedBox(height: 20),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: theme.textPrimaryColor,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: theme.textSecondaryColor,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    if (showContact)
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () async {
+                            await launchUrl(
+                              Uri.parse("https://t.me/Xseishz"),
+                              mode: LaunchMode.externalApplication,
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: Colors.blue.withOpacity(0.3),
+                              ),
+                            ),
+                            child: const Center(
+                              child: Text(
+                                "HUBUNGI ADMIN",
+                                style: TextStyle(
+                                  color: Colors.blueAccent,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (showContact) const SizedBox(width: 12),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [theme.primaryColor, theme.accentColor],
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: theme.primaryColor.withOpacity(0.3),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Text(
+                              "TUTUP",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
-  // --- LOGIC END ---
 
   @override
   void dispose() {
@@ -273,207 +349,191 @@ class _LoginPageState extends State<LoginPage>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Provider.of<ThemeProvider>(context);
+    final size = MediaQuery.of(context).size;
+
     return Scaffold(
-      backgroundColor: tp.bg,
-      body: Stack(
-        children: [
-          // Latar belakang Gradient halus
-          Positioned.fill(
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFF020202),
-                    Color(0xFF050510), // Sedikit sentuhan sangat gelap kebiruan
-                    Color(0xFF020202),
-                  ],
-                ),
-              ),
-            ),
-          ),
+      backgroundColor: theme.backgroundColor,
+      body: _buildAccessShell(theme, size),
+    );
 
-          // Elemen Glow besar di belakang (Simple, tidak berlebihan)
-          Positioned(
-            top: -100,
-            left: -50,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [neonBlue.withOpacity(0.08), Colors.transparent],
-                  radius: 0.8,
-                ),
-              ),
-            ),
+    /*
+    return Scaffold(
+      backgroundColor: theme.backgroundColor,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.topLeft,
+            radius: 1.5,
+            colors: [
+              theme.primaryColor.withOpacity(0.15),
+              theme.backgroundColor,
+              theme.backgroundColor,
+            ],
+            stops: const [0.0, 0.4, 1.0],
           ),
-          Positioned(
-            bottom: -100,
-            right: -50,
-            child: Container(
-              width: 350,
-              height: 350,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [tp.accent.withOpacity(0.06), Colors.transparent],
-                  radius: 0.8,
-                ),
-              ),
-            ),
-          ),
-
-          // Konten Utama
-          SafeArea(
+        ),
+        child: CustomPaint(
+          painter: _GridPainter(accentColor: theme.primaryColor),
+          child: SafeArea(
             child: FadeTransition(
               opacity: _fadeAnim,
               child: SlideTransition(
                 position: _slideAnim,
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 28.0,
-                      vertical: 40,
-                    ),
+                child: Center(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 28),
                     child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const SizedBox(height: 40),
-
-                        // Header: Gambar Ditengah, Rapi
-                        Column(
-                          children: [
-                            // Logo Hexagon
-                            CustomPaint(
-                              size: const Size(110, 110),
-                              painter: _HexagonBorderPainter(
-                                color: neonBlue.withOpacity(0.6),
+                        // Logo dengan animasi scale
+                        TweenAnimationBuilder(
+                          duration: const Duration(milliseconds: 600),
+                          tween: Tween<double>(begin: 0, end: 1),
+                          builder: (context, double value, child) {
+                            return Opacity(
+                              opacity: value,
+                              child: Transform.scale(
+                                scale: value,
+                                child: child,
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(5),
-                                child: ClipPath(
-                                  clipper: _HexagonClipper(),
-                                  child: Container(
-                                    width: 100,
-                                    height: 100,
-                                    color: tp.bg,
-                                    child: Image.asset(
-                                      'assets/images/reze.png',
-                                      fit: BoxFit.cover,
-                                      errorBuilder:
-                                          (context, error, stackTrace) {
-                                            return const Center(
-                                              child: Icon(
-                                                Icons.person,
-                                                size: 40,
-                                                color: Colors.white24,
-                                              ),
-                                            );
-                                          },
-                                    ),
-                                  ),
-                                ),
+                            );
+                          },
+                          child: Container(
+                            width: 100,
+                            height: 100,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                colors: [theme.primaryColor, theme.accentColor],
                               ),
-                            ),
-                            const SizedBox(height: 24),
-
-                            // Title
-                            const Text(
-                              "Zenith × RAT",
-                              style: TextStyle(
-                                fontFamily: 'Rajdhani',
-                                fontSize: 32,
-                                fontWeight: FontWeight.w700,
-                                color: neonWhite,
-                                letterSpacing: 4,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-
-                            // Subtitle
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  width: 30,
-                                  height: 1,
-                                  color: neonBlue.withOpacity(0.5),
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 12),
-                                  child: Text(
-                                    "PREMIUM DIGITAL ACCESS",
-                                    style: TextStyle(
-                                      fontFamily: 'Rajdhani',
-                                      fontSize: 13,
-                                      color: neonBlue,
-                                      letterSpacing: 3,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  width: 30,
-                                  height: 1,
-                                  color: neonBlue.withOpacity(0.5),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: theme.primaryColor.withOpacity(0.5),
+                                  blurRadius: 30,
+                                  spreadRadius: 5,
                                 ),
                               ],
                             ),
-                          ],
+                            child: ClipOval(
+                              child: Image.asset(
+                                'assets/images/logo.png',
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Center(
+                                    child: Icon(
+                                      Icons.person,
+                                      size: 50,
+                                      color: theme.textPrimaryColor,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+
+                        // Welcome Text
+                        ShaderMask(
+                          shaderCallback: (bounds) => LinearGradient(
+                            colors: [theme.primaryColor, theme.accentColor],
+                          ).createShader(bounds),
+                          child: Text(
+                            "Welcome Back",
+                            style: TextStyle(
+                              fontSize: 32,
+                              fontWeight: FontWeight.bold,
+                              color: theme.textPrimaryColor,
+                              letterSpacing: 1.2,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          "Masuk ke akun Anda",
+                          style: TextStyle(
+                            color: theme.textSecondaryColor,
+                            fontSize: 15,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 48),
+
+                        // Form
+                        Form(
+                          key: _formKey,
+                          child: Column(
+                            children: [
+                              _buildInput(
+                                userController,
+                                "Username",
+                                Icons.person_outline_rounded,
+                                false,
+                                theme,
+                              ),
+                              const SizedBox(height: 20),
+                              _buildInput(
+                                passController,
+                                "Password",
+                                Icons.lock_outline_rounded,
+                                true,
+                                theme,
+                              ),
+                              const SizedBox(height: 40),
+                              _buildButton(theme),
+                            ],
+                          ),
                         ),
 
-                        const SizedBox(height: 50),
+                        const SizedBox(height: 32),
 
-                        // Form Container: Minimalist Dark Glass
+                        // Footer
                         Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(28),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withOpacity(0.6),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: borderDark, width: 1),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.8),
-                                blurRadius: 40,
-                                spreadRadius: 10,
-                                offset: const Offset(0, 20),
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 1,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      theme.primaryColor,
+                                      theme.accentColor,
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                "Zyvora Eclipse LOGIN",
+                                style: TextStyle(
+                                  color: theme.textSecondaryColor.withOpacity(
+                                    0.5,
+                                  ),
+                                  fontSize: 10,
+                                  letterSpacing: 1.5,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Container(
+                                width: 40,
+                                height: 1,
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      theme.primaryColor,
+                                      theme.accentColor,
+                                    ],
+                                  ),
+                                ),
                               ),
                             ],
                           ),
-                          child: Form(
-                            key: _formKey,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // INPUT USERNAME
-                                _buildCleanInput(
-                                  controller: userController,
-                                  label: "USERNAME",
-                                  icon: Icons.person_outline_rounded,
-                                  isPassword: false,
-                                ),
-                                const SizedBox(height: 24),
-
-                                // INPUT PASSWORD
-                                _buildCleanInput(
-                                  controller: passController,
-                                  label: "PASSWORD",
-                                  icon: Icons.lock_outline_rounded,
-                                  isPassword: true,
-                                ),
-                                const SizedBox(height: 36),
-
-                                // TOMBOL LOGIN
-                                _buildModernLoginButton(),
-                              ],
-                            ),
-                          ),
                         ),
-
-                        const SizedBox(height: 40),
                       ],
                     ),
                   ),
@@ -481,229 +541,430 @@ class _LoginPageState extends State<LoginPage>
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
+    */
   }
 
-  // Widget Input Simple Aesthetic
-  Widget _buildCleanInput({
-    required TextEditingController controller,
-    required String label,
-    required dynamic icon,
-    bool isPassword = false,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildAccessShell(ThemeProvider theme, Size size) {
+    return Stack(
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontFamily: 'Rajdhani',
-            color: grayText,
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 2,
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  theme.backgroundColor,
+                  Color.lerp(theme.backgroundColor, theme.primaryColor, 0.12)!,
+                  Colors.black,
+                ],
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: 10),
-        Container(
-          height: 56,
-          decoration: BoxDecoration(
-            color: const Color(0xFF0D0D0D),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: borderDark, width: 1),
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _GridPainter(accentColor: theme.primaryColor),
           ),
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: TextFormField(
-            controller: controller,
-            obscureText: isPassword ? _obscurePassword : false,
-            style: const TextStyle(
-              fontFamily: 'Rajdhani',
-              color: neonWhite,
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-            ),
-            decoration: InputDecoration(
-              hintText: "Enter $label",
-              hintStyle: TextStyle(
-                color: grayText.withOpacity(0.4),
-                fontFamily: 'Rajdhani',
+        ),
+        Positioned(
+          top: -90,
+          right: -120,
+          child: Transform.rotate(
+            angle: -0.42,
+            child: Container(
+              width: size.width * 0.82,
+              height: 230,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                gradient: LinearGradient(
+                  colors: [
+                    theme.primaryColor.withOpacity(0.22),
+                    theme.accentColor.withOpacity(0.08),
+                  ],
+                ),
+                border: Border.all(color: theme.primaryColor.withOpacity(0.28)),
               ),
-              prefixIcon: _DynamicIcon(icon, color: tp.accent.withOpacity(0.7), size: 20),
-              suffixIcon: isPassword
-                  ? IconButton(
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        color: grayText.withOpacity(0.5),
-                        size: 20,
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _obscurePassword = !_obscurePassword;
-                        });
-                      },
-                    )
-                  : null,
-              border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(vertical: 16),
             ),
-            validator: (value) {
-              if (value == null || value.isEmpty) {
-                return "Required";
-              }
-              return null;
-            },
+          ),
+        ),
+        Positioned(
+          left: 22,
+          top: 72,
+          bottom: 72,
+          child: Container(
+            width: 4,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(2),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  theme.primaryColor,
+                  theme.accentColor,
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+        ),
+        SafeArea(
+          child: FadeTransition(
+            opacity: _fadeAnim,
+            child: SlideTransition(
+              position: _slideAnim,
+              child: Center(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(34, 24, 24, 28),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildLoginBrand(theme),
+                        const SizedBox(height: 46),
+                        Text(
+                          "Sign in",
+                          style: TextStyle(
+                            color: theme.textPrimaryColor,
+                            fontSize: 44,
+                            height: 0.95,
+                            fontWeight: FontWeight.w900,
+                            fontFamily: 'Orbitron',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.primaryColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: theme.primaryColor.withOpacity(0.28),
+                            ),
+                          ),
+                          child: Text(
+                            "ENTER AUTHORIZED CREDENTIALS",
+                            style: TextStyle(
+                              color: theme.primaryColor,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.4,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 34),
+                        Container(
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.34),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.1),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.34),
+                                blurRadius: 26,
+                                offset: const Offset(0, 18),
+                              ),
+                            ],
+                          ),
+                          child: Form(
+                            key: _formKey,
+                            child: Column(
+                              children: [
+                                _buildInput(
+                                  userController,
+                                  "Username",
+                                  Icons.person_outline_rounded,
+                                  false,
+                                  theme,
+                                ),
+                                const SizedBox(height: 14),
+                                _buildInput(
+                                  passController,
+                                  "Password",
+                                  Icons.lock_outline_rounded,
+                                  true,
+                                  theme,
+                                ),
+                                const SizedBox(height: 20),
+                                _buildButton(theme),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.verified_user_outlined,
+                              color: theme.textSecondaryColor.withOpacity(0.58),
+                              size: 16,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                "Device binding aktif untuk menjaga sesi akun.",
+                                style: TextStyle(
+                                  color: theme.textSecondaryColor.withOpacity(
+                                    0.62,
+                                  ),
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ],
     );
   }
 
-  // Widget Button Simple Aesthetic
-  Widget _buildModernLoginButton() {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        gradient: LinearGradient(
-          colors: [neonBlue, tp.accent], // Gradasi Biru ke Merah
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: neonBlue.withOpacity(0.3),
-            blurRadius: 30,
-            spreadRadius: -5,
-            offset: const Offset(-10, 10),
+  Widget _buildLoginBrand(ThemeProvider theme) {
+    return Row(
+      children: [
+        Container(
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: theme.primaryColor.withOpacity(0.45),
+              width: 1.4,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: theme.primaryColor.withOpacity(0.24),
+                blurRadius: 22,
+              ),
+            ],
           ),
-          BoxShadow(
-            color: tp.accent.withOpacity(0.3),
-            blurRadius: 30,
-            spreadRadius: -5,
-            offset: const Offset(10, 10),
-          ),
-        ],
-      ),
-      child: SizedBox(
-        width: double.infinity,
-        height: 56,
-        child: ElevatedButton(
-          onPressed: isLoading ? null : login,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            foregroundColor: neonWhite,
-            elevation: 0,
-            shadowColor: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.asset(
+              'assets/images/logo.png',
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Icon(Icons.key_rounded, color: theme.primaryColor);
+              },
             ),
           ),
-          child: isLoading
-              ? const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    color: neonWhite,
-                  ),
-                )
-              : const Text(
-                  "LOGIN ->",
-                  style: TextStyle(
-                    fontFamily: 'Rajdhani',
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 3,
-                    color: neonWhite,
-                  ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                "Zyvora Eclipse ACCESS",
+                style: TextStyle(
+                  color: theme.textPrimaryColor,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 2,
+                  fontFamily: 'Orbitron',
                 ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                "secure session gateway",
+                style: TextStyle(
+                  color: theme.textSecondaryColor,
+                  fontSize: 12,
+                  letterSpacing: 0.8,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInput(
+    TextEditingController controller,
+    String label,
+    IconData icon,
+    bool isPassword,
+    ThemeProvider theme,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.055),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: theme.primaryColor.withOpacity(0.16)),
+      ),
+      child: TextFormField(
+        controller: controller,
+        obscureText: isPassword ? _obscurePassword : false,
+        style: TextStyle(color: theme.textPrimaryColor, fontSize: 15),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(color: theme.textSecondaryColor),
+          prefixIcon: Icon(icon, color: theme.primaryColor, size: 22),
+          suffixIcon: isPassword
+              ? IconButton(
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
+                    color: theme.textSecondaryColor,
+                    size: 20,
+                  ),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
+                )
+              : null,
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 17,
+          ),
+        ),
+        validator: (value) {
+          if (value == null || value.isEmpty)
+            return "$label tidak boleh kosong";
+          return null;
+        },
+      ),
+    );
+  }
+
+  Widget _buildButton(ThemeProvider theme) {
+    return TweenAnimationBuilder(
+      duration: const Duration(milliseconds: 500),
+      tween: Tween<double>(begin: 0, end: 1),
+      builder: (context, double value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 20 * (1 - value)),
+            child: child,
+          ),
+        );
+      },
+      child: SizedBox(
+        width: double.infinity,
+        height: 55,
+        child: GestureDetector(
+          onTap: isLoading ? null : login,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [theme.primaryColor, theme.accentColor],
+              ),
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: [
+                BoxShadow(
+                  color: theme.primaryColor.withOpacity(0.4),
+                  blurRadius: 16,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+            child: Center(
+              child: isLoading
+                  ? SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 12),
+                        const Text(
+                          "SIGN IN",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-// --- CUSTOM PAINTERS & CLIPPERS (DIPERTAHANKAN KARENA UNIK) ---
+// Custom Grid Painter for background (DIUBAH AGAR PAKAI WARNA DARI THEME)
+class _GridPainter extends CustomPainter {
+  final Color accentColor;
 
-// 1. Clipper Hexagon untuk Logo
-class _HexagonClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final path = Path();
-    double w = size.width;
-    double h = size.height;
-    path.moveTo(w * 0.5, 0);
-    path.lineTo(w, h * 0.25);
-    path.lineTo(w, h * 0.75);
-    path.lineTo(w * 0.5, h);
-    path.lineTo(0, h * 0.75);
-    path.lineTo(0, h * 0.25);
-    path.close();
-    return path;
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
-// 2. Border Hexagon untuk Logo
-class _HexagonBorderPainter extends CustomPainter {
-  final Color color;
-  _HexagonBorderPainter({required this.color});
+  _GridPainter({required this.accentColor});
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
+      ..color = Colors.white.withOpacity(0.02)
+      ..strokeWidth = 0.8
+      ..style = PaintingStyle.stroke;
 
-    final path = Path();
-    double w = size.width;
-    double h = size.height;
-    path.moveTo(w * 0.5, 0);
-    path.lineTo(w, h * 0.25);
-    path.lineTo(w, h * 0.75);
-    path.lineTo(w * 0.5, h);
-    path.lineTo(0, h * 0.75);
-    path.lineTo(0, h * 0.25);
-    path.close();
+    const gridSize = 30.0;
 
-    canvas.drawPath(path, paint);
-  }
+    for (double x = 0; x <= size.width; x += gridSize) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
 
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
+    for (double y = 0; y <= size.height; y += gridSize) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
 
-// WEBA2APK_DYNAMIC_ICON_START
-class _DynamicIcon extends StatelessWidget {
-  final dynamic icon;
-  final double? size;
-  final Color? color;
+    final accentPaint = Paint()
+      ..color = accentColor.withOpacity(0.08)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
 
-  const _DynamicIcon(this.icon, {Key? key, this.size, this.color}) : super(key: key);
+    for (double x = 0; x <= size.width; x += gridSize * 5) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), accentPaint);
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    if (icon == null) return const SizedBox(width: 0, height: 0);
-    bool isFontAwesome = false;
-    try {
-      if (icon.runtimeType.toString().contains('FaIcon') || 
-          icon.toString().contains('FaIcon') ||
-          icon.toString().contains('font_awesome_flutter') ||
-          icon.fontPackage == 'font_awesome_flutter') {
-        isFontAwesome = true;
+    for (double y = 0; y <= size.height; y += gridSize * 5) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), accentPaint);
+    }
+
+    final dotPaint = Paint()
+      ..color = accentColor.withOpacity(0.1)
+      ..style = PaintingStyle.fill;
+
+    for (double x = 0; x <= size.width; x += gridSize) {
+      for (double y = 0; y <= size.height; y += gridSize) {
+        canvas.drawCircle(Offset(x, y), 1.5, dotPaint);
       }
-    } catch (_) {}
-    return Center(
-      widthFactor: 1.0,
-      heightFactor: 1.0,
-      child: isFontAwesome ? FaIcon(icon, size: size, color: color) : Icon(icon, size: size, color: color),
-    );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GridPainter oldDelegate) {
+    return oldDelegate.accentColor != accentColor;
   }
 }
-// WEBA2APK_DYNAMIC_ICON_END

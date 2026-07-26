@@ -1,20 +1,12 @@
+// contact_page.dart
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:provider/provider.dart';
 import 'theme_provider.dart';
 
 class ContactPage extends StatelessWidget {
-  ThemeProvider get tp => ThemeProvider();
-
   const ContactPage({super.key});
-
-  //// --- TEMA ELEGAN DARK RED ---       // Dark wine background // Deep maroon elegan  // Bold premium red
-
-  // Perbaikan: Menggunakan fromARGB(alpha, r, g, b) alih-alih withOpacity()
-  // 0.05 * 255 ≈ 13
-  // 0.1 * 255 ≈ 26
-  static const Color cardGlass = Color.fromARGB(13, 255, 255, 255);
-  static const Color borderGlass = Color.fromARGB(26, 255, 255, 255);
 
   Future<void> _launchUrl(String url) async {
     final Uri uri = Uri.parse(url);
@@ -25,114 +17,202 @@ class ContactPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Provider.of<ThemeProvider>(context);
+    
     return Scaffold(
-      backgroundColor: tp.bg,
+      backgroundColor: theme.backgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, color: tp.accent),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          "Customer Service",
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
+        title: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: theme.primaryColor.withOpacity(0.3),
+                blurRadius: 10,
+              ),
+            ],
+          ),
+          child: const Text(
+            "CUSTOMER SERVICE",
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1,
+            ),
           ),
         ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         centerTitle: true,
+        leading: IconButton(
+          icon: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: theme.glassSecondary,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: theme.textPrimaryColor.withOpacity(0.08)),
+            ),
+            child: Icon(Icons.arrow_back_ios_new, color: theme.primaryColor, size: 18),
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              tp.bg,
-              tp.primary.withOpacity(0.1), // Ini aman karena ada di build()
-              tp.bg,
-            ],
+          gradient: RadialGradient(
+            center: Alignment.topLeft,
+            radius: 1.5,
+            colors: [theme.primaryColor.withOpacity(0.15), theme.backgroundColor, theme.backgroundColor],
+            stops: const [0.0, 0.4, 1.0],
           ),
         ),
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Header Icon
-                Container(
-                  padding: EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: tp.primary.withOpacity(0.2), // Aman di build()
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: tp.primary.withOpacity(0.4), // Aman di build()
-                        blurRadius: 20,
-                      )
+        child: CustomPaint(
+          painter: _GridPainter(accentColor: theme.primaryColor),
+          child: Center(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Header Icon dengan animasi
+                  TweenAnimationBuilder(
+                    duration: const Duration(milliseconds: 600),
+                    tween: Tween<double>(begin: 0, end: 1),
+                    builder: (context, double value, child) {
+                      return Opacity(
+                        opacity: value,
+                        child: Transform.scale(scale: value, child: child),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: theme.primaryColor.withOpacity(0.5),
+                            blurRadius: 30,
+                            spreadRadius: 5,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.support_agent_rounded,
+                        size: 48,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Welcome Text
+                  ShaderMask(
+                    shaderCallback: (bounds) => LinearGradient(colors: [theme.primaryColor, theme.accentColor]).createShader(bounds),
+                    child: const Text(
+                      "Need Help?",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 26,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    "Contact us through our social media platforms below.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: theme.textSecondaryColor,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 40),
+
+                  // Contact Buttons dengan animasi
+                  Column(
+                    children: [
+                      _buildContactButton(
+                        label: "Telegram",
+                        icon: FontAwesomeIcons.telegram,
+                        color: const Color(0xFF0088cc),
+                        url: "https://t.me/Xseishz",
+                        delay: 0,
+                        theme: theme,
+                      ),
+                      const SizedBox(height: 14),
+                      _buildContactButton(
+                        label: "WhatsApp",
+                        icon: FontAwesomeIcons.whatsapp,
+                        color: const Color(0xFF25D366),
+                        url: "https://wa.me/6285733612050",
+                        delay: 100,
+                        theme: theme,
+                      ),
+                      const SizedBox(height: 14),
+                      _buildContactButton(
+                        label: "TikTok",
+                        icon: FontAwesomeIcons.tiktok,
+                        color: Colors.white,
+                        url: "https://tiktok.com/@seishh237",
+                        delay: 200,
+                        theme: theme,
+                      ),
+                      const SizedBox(height: 14),
+                      _buildContactButton(
+                        label: "Instagram",
+                        icon: FontAwesomeIcons.instagram,
+                        color: const Color(0xFFE4405F),
+                        url: "https://www.instagram.com/0.seishiro1876?igsh=MW9jNzM4M2lpcHI0aA==",
+                        delay: 300,
+                        theme: theme,
+                      ),
                     ],
                   ),
-                  child: Icon(
-                    Icons.support_agent_rounded,
-                    size: 60,
-                    color: tp.accent,
-                  ),
-                ),
-                SizedBox(height: 24),
-                Text(
-                  "Need Help?",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  "Contact us through our social media platforms below.",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white60,
-                    fontSize: 14,
-                  ),
-                ),
-                SizedBox(height: 40),
 
-                // Grid Buttons
-                Column(
-                  children: [
-                    _buildContactButton(
-                      label: "Telegram",
-                      icon: FontAwesomeIcons.telegram,
-                      color: Colors.blue,
-                      url: "https://t.me/ReyzxOfficiall",
+                  const SizedBox(height: 40),
+
+                  // Footer
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 1,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          "Zyvora - Eclipse",
+                          style: TextStyle(
+                            color: theme.textSecondaryColor.withOpacity(0.5),
+                            fontSize: 10,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          width: 40,
+                          height: 1,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(height: 16),
-                    _buildContactButton(
-                      label: "WhatsApp",
-                      icon: FontAwesomeIcons.whatsapp,
-                      color: Colors.green,
-                      url: "https://wa.me/6285196451272",
-                    ),
-                    SizedBox(height: 16),
-                    _buildContactButton(
-                      label: "TikTok",
-                      icon: FontAwesomeIcons.tiktok,
-                      color: Colors.white,
-                      url: "https://www.tiktok.com/@rezzx004",
-                    ),
-                    SizedBox(height: 16),
-                    _buildContactButton(
-                      label: "Instagram",
-                      icon: FontAwesomeIcons.instagram,
-                      color: Colors.pinkAccent,
-                      url: "https://www.instagram.com/rezzx004?igsh=MWM2MDl5NXg0bTJpNg==",
-                    ),
-                  ],
-                )
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -142,93 +222,143 @@ class ContactPage extends StatelessWidget {
 
   Widget _buildContactButton({
     required String label,
-    required dynamic icon,
+    required IconData icon,
     required Color color,
     required String url,
+    required int delay,
+    required ThemeProvider theme,
   }) {
-    return InkWell(
-      onTap: () => _launchUrl(url),
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(vertical: 18, horizontal: 20),
-        decoration: BoxDecoration(
-          color: cardGlass,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: borderGlass),
-          boxShadow: [
-            BoxShadow(
-              color: tp.primary.withOpacity(0.1), // Aman di build()
-              blurRadius: 10,
-              offset: Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.2), // Aman di build()
-                    shape: BoxShape.circle,
+    return TweenAnimationBuilder(
+      duration: Duration(milliseconds: 400 + delay),
+      tween: Tween<double>(begin: 0, end: 1),
+      builder: (context, double value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 30 * (1 - value)),
+            child: child,
+          ),
+        );
+      },
+      child: GestureDetector(
+        onTap: () => _launchUrl(url),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+          decoration: BoxDecoration(
+            color: theme.glassPrimary,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: theme.textPrimaryColor.withOpacity(0.08)),
+            boxShadow: [
+              BoxShadow(
+                color: theme.primaryColor.withOpacity(0.1),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [color.withOpacity(0.2), color.withOpacity(0.05)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: color.withOpacity(0.3)),
+                    ),
+                    child: FaIcon(
+                      icon,
+                      color: color,
+                      size: 24,
+                    ),
                   ),
-                  child: _DynamicIcon(
-                    icon,
-                    color: color,
-                    size: 24,
+                  const SizedBox(width: 18),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: theme.textPrimaryColor,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: theme.primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                SizedBox(width: 20),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: theme.primaryColor,
+                  size: 14,
                 ),
-              ],
-            ),
-            Icon(
-              Icons.arrow_forward_ios,
-              color: Colors.white54,
-              size: 16,
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-// WEBA2APK_DYNAMIC_ICON_START
-class _DynamicIcon extends StatelessWidget {
-  final dynamic icon;
-  final double? size;
-  final Color? color;
+// Custom Grid Painter for background (DIUBAH AGAR PAKAI WARNA DARI THEME)
+class _GridPainter extends CustomPainter {
+  final Color accentColor;
+  
+  _GridPainter({required this.accentColor});
+  
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.02)
+      ..strokeWidth = 0.8
+      ..style = PaintingStyle.stroke;
 
-  const _DynamicIcon(this.icon, {Key? key, this.size, this.color}) : super(key: key);
+    const gridSize = 30.0;
+
+    for (double x = 0; x <= size.width; x += gridSize) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+
+    for (double y = 0; y <= size.height; y += gridSize) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+
+    final accentPaint = Paint()
+      ..color = accentColor.withOpacity(0.08)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    for (double x = 0; x <= size.width; x += gridSize * 5) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), accentPaint);
+    }
+
+    for (double y = 0; y <= size.height; y += gridSize * 5) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), accentPaint);
+    }
+
+    final dotPaint = Paint()
+      ..color = accentColor.withOpacity(0.1)
+      ..style = PaintingStyle.fill;
+
+    for (double x = 0; x <= size.width; x += gridSize) {
+      for (double y = 0; y <= size.height; y += gridSize) {
+        canvas.drawCircle(Offset(x, y), 1.5, dotPaint);
+      }
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
-    if (icon == null) return const SizedBox(width: 0, height: 0);
-    bool isFontAwesome = false;
-    try {
-      if (icon.runtimeType.toString().contains('FaIcon') || 
-          icon.toString().contains('FaIcon') ||
-          icon.toString().contains('font_awesome_flutter') ||
-          icon.fontPackage == 'font_awesome_flutter') {
-        isFontAwesome = true;
-      }
-    } catch (_) {}
-    return Center(
-      widthFactor: 1.0,
-      heightFactor: 1.0,
-      child: isFontAwesome ? FaIcon(icon, size: size, color: color) : Icon(icon, size: size, color: color),
-    );
+  bool shouldRepaint(covariant _GridPainter oldDelegate) {
+    return oldDelegate.accentColor != accentColor;
   }
 }
-// WEBA2APK_DYNAMIC_ICON_END

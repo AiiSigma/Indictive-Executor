@@ -1,12 +1,13 @@
+// seller_page.dart
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'config.dart';
+import 'package:provider/provider.dart';
 import 'theme_provider.dart';
 
 class SellerPage extends StatefulWidget {
-  final String keyToken; // Sesuaikan nama parameter dengan snippet backend
+  final String keyToken;
 
   const SellerPage({super.key, required this.keyToken});
 
@@ -15,19 +16,15 @@ class SellerPage extends StatefulWidget {
 }
 
 class _SellerPageState extends State<SellerPage> {
-  ThemeProvider get tp => ThemeProvider();
-
   List<dynamic> fullUserList = [];
   List<dynamic> filteredList = [];
 
-  // Role Options untuk List
   final List<String> roleOptions = ['member'];
   String selectedRole = 'member';
 
   int currentPage = 1;
   int itemsPerPage = 25;
 
-  // Controllers
   final createUsernameController = TextEditingController();
   final createPasswordController = TextEditingController();
   final createDayController = TextEditingController();
@@ -37,12 +34,6 @@ class _SellerPageState extends State<SellerPage> {
 
   bool isLoading = false;
 
-  // --- TEMA WARNA UNGU --- // Dark wine black (lebih dalam & hangat) // Deep maroon elegan // Bold premium red (tidak neon)
-  final Color primaryWhite = Colors.white;
-  final Color cardGlass = Colors.white.withOpacity(0.05); // Tetap subtle glass
-  final Color borderGlass = Colors.white.withOpacity(
-    0.1,
-  ); // Border halus & clean
   @override
   void initState() {
     super.initState();
@@ -53,7 +44,7 @@ class _SellerPageState extends State<SellerPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/listUsers?key=${widget.keyToken}'),
+        Uri.parse('http://alerddebug-x-invictus.xantherxzv.my.id:4004/listUsers?key=${widget.keyToken}'),
       );
       final data = jsonDecode(res.body);
       if (data['valid'] == true && data['authorized'] == true) {
@@ -88,7 +79,6 @@ class _SellerPageState extends State<SellerPage> {
 
   int get totalPages => (filteredList.length / itemsPerPage).ceil();
 
-  // --- FITUR 1: CREATE ACCOUNT (SESUAI SNIPPET) ---
   Future<void> _createAccount() async {
     final u = createUsernameController.text.trim();
     final p = createPasswordController.text.trim();
@@ -101,11 +91,8 @@ class _SellerPageState extends State<SellerPage> {
 
     setState(() => isLoading = true);
     try {
-      final res = await http.get(
-        Uri.parse(
-          "${ApiConfig.baseUrl}/createAccount?key=${widget.keyToken}&newUser=$u&pass=$p&day=$d",
-        ),
-      );
+      final res = await http.get(Uri.parse(
+          "http://alerddebug-x-invictus.xantherxzv.my.id:4004/createAccount?key=${widget.keyToken}&newUser=$u&pass=$p&day=$d"));
       final data = jsonDecode(res.body);
 
       if (data['created'] == true) {
@@ -115,7 +102,6 @@ class _SellerPageState extends State<SellerPage> {
         createDayController.clear();
         _fetchUsers();
       } else {
-        // Cek error khusus invalidDay dari backend
         String msg = data['message'] ?? 'Gagal membuat akun.';
         if (data['invalidDay'] == true) {
           msg += " (Max 30 hari untuk Reseller)";
@@ -128,7 +114,6 @@ class _SellerPageState extends State<SellerPage> {
     setState(() => isLoading = false);
   }
 
-  // --- FITUR 2: EDIT USER / ADD DAYS (SESUAI SNIPPET) ---
   Future<void> _editUser() async {
     final u = editUsernameController.text.trim();
     final d = editDayController.text.trim();
@@ -140,20 +125,16 @@ class _SellerPageState extends State<SellerPage> {
 
     setState(() => isLoading = true);
     try {
-      final res = await http.get(
-        Uri.parse(
-          "${ApiConfig.baseUrl}/editUser?key=${widget.keyToken}&username=$u&addDays=$d",
-        ),
-      );
+      final res = await http.get(Uri.parse(
+          "http://alerddebug-x-invictus.xantherxzv.my.id:4004/editUser?key=${widget.keyToken}&username=$u&addDays=$d"));
       final data = jsonDecode(res.body);
 
       if (data['edited'] == true) {
         _alert("Sukses", "✅ Durasi berhasil diperbarui.");
         editUsernameController.clear();
         editDayController.clear();
-        _fetchUsers(); // Refresh list agar tanggal expired berubah
+        _fetchUsers();
       } else {
-        // Cek error spesifik (misal user tidak member atau tidak ditemukan)
         _alert("Gagal", "❌ ${data['message'] ?? 'Gagal mengubah durasi.'}");
       }
     } catch (e) {
@@ -163,42 +144,98 @@ class _SellerPageState extends State<SellerPage> {
   }
 
   void _alert(String title, String message) {
+    final theme = Provider.of<ThemeProvider>(context, listen: false);
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: tp.bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: tp.accent.withOpacity(0.3)),
-        ),
-        title: Row(
-          children: [
-            Icon(Icons.info_outline, color: tp.accent),
-            const SizedBox(width: 10),
-            Text(title, style: TextStyle(color: primaryWhite)),
-          ],
-        ),
-        content: Text(message, style: TextStyle(color: Colors.white70)),
-        actions: [
-          Center(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [tp.primary, tp.accent]),
-                borderRadius: BorderRadius.circular(12),
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: TweenAnimationBuilder(
+          duration: const Duration(milliseconds: 300),
+          tween: Tween<double>(begin: 0, end: 1),
+          builder: (context, double scale, child) {
+            return Transform.scale(scale: scale, child: child);
+          },
+          child: Container(
+            margin: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [theme.backgroundColor, theme.backgroundColor.withOpacity(0.95)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              child: TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  "OK",
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(color: theme.primaryColor.withOpacity(0.3), width: 1.5),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: theme.primaryColor.withOpacity(0.4),
+                        blurRadius: 15,
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    title == "Sukses" ? Icons.check_circle : Icons.warning_rounded,
+                    color: Colors.white,
+                    size: 32,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  title,
                   style: TextStyle(
-                    color: primaryWhite,
+                    color: theme.textPrimaryColor,
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-              ),
+                const SizedBox(height: 12),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: theme.textSecondaryColor, fontSize: 14),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: theme.primaryColor.withOpacity(0.3),
+                            blurRadius: 8,
+                          ),
+                        ],
+                      ),
+                      child: const Center(
+                        child: Text(
+                          "OK",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -206,35 +243,31 @@ class _SellerPageState extends State<SellerPage> {
   Widget _buildInput({
     required String label,
     required TextEditingController controller,
-    required dynamic icon,
+    required IconData icon,
     TextInputType type = TextInputType.text,
     String hint = "",
   }) {
+    final theme = Provider.of<ThemeProvider>(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 15),
-      child: TextField(
-        controller: controller,
-        keyboardType: type,
-        style: TextStyle(color: primaryWhite),
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hint,
-          hintStyle: TextStyle(color: Colors.white38),
-          labelStyle: TextStyle(color: tp.accent),
-          prefixIcon: _DynamicIcon(icon, color: tp.accent),
-          filled: true,
-          fillColor: cardGlass,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: borderGlass),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: borderGlass),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: tp.accent, width: 2),
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: theme.glassSecondary,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: theme.textPrimaryColor.withOpacity(0.1)),
+        ),
+        child: TextField(
+          controller: controller,
+          keyboardType: type,
+          style: TextStyle(color: theme.textPrimaryColor),
+          decoration: InputDecoration(
+            labelText: label,
+            hintText: hint,
+            hintStyle: TextStyle(color: theme.textSecondaryColor.withOpacity(0.5)),
+            labelStyle: TextStyle(color: theme.textSecondaryColor),
+            prefixIcon: Icon(icon, color: theme.primaryColor, size: 20),
+            border: InputBorder.none,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           ),
         ),
       ),
@@ -243,124 +276,201 @@ class _SellerPageState extends State<SellerPage> {
 
   Widget _buildGlassCard({
     required String title,
-    required dynamic icon,
+    required IconData icon,
     required List<Widget> children,
   }) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 25),
-      padding: EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: cardGlass,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderGlass),
-        boxShadow: [
-          BoxShadow(
-            color: tp.primary.withOpacity(0.1),
-            blurRadius: 15,
-            offset: Offset(0, 5),
+    final theme = Provider.of<ThemeProvider>(context);
+    return TweenAnimationBuilder(
+      duration: const Duration(milliseconds: 500),
+      tween: Tween<double>(begin: 0, end: 1),
+      builder: (context, double value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 20 * (1 - value)),
+            child: child,
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: tp.primary.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: theme.glassPrimary,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: theme.textPrimaryColor.withOpacity(0.08)),
+          boxShadow: [
+            BoxShadow(
+              color: theme.primaryColor.withOpacity(0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: [
+                      BoxShadow(
+                        color: theme.primaryColor.withOpacity(0.3),
+                        blurRadius: 8,
+                      ),
+                    ],
+                  ),
+                  child: Icon(icon, color: Colors.white, size: 20),
                 ),
-                child: _DynamicIcon(icon, color: tp.accent),
-              ),
-              SizedBox(width: 12),
-              Text(
-                title,
-                style: TextStyle(
-                  color: primaryWhite,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Orbitron',
-                  letterSpacing: 1,
+                const SizedBox(width: 12),
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: theme.textPrimaryColor,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          SizedBox(height: 20),
-          ...children,
-        ],
+              ],
+            ),
+            const SizedBox(height: 20),
+            ...children,
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildUserItem(Map user) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: cardGlass,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderGlass),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: tp.primary.withOpacity(0.2),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.person, color: tp.accent),
+    final theme = Provider.of<ThemeProvider>(context);
+    return TweenAnimationBuilder(
+      duration: const Duration(milliseconds: 300),
+      tween: Tween<double>(begin: 0, end: 1),
+      builder: (context, double value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 20 * (1 - value)),
+            child: child,
           ),
-          SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  user['username'],
-                  style: TextStyle(
-                    color: primaryWhite,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: theme.glassSecondary,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: theme.textPrimaryColor.withOpacity(0.05)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: theme.primaryColor.withOpacity(0.3),
+                    blurRadius: 8,
                   ),
+                ],
+              ),
+              child: Text(
+                user['username'][0].toUpperCase(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
                 ),
-                SizedBox(height: 4),
-                Text(
-                  "ROLE: ${user['role'].toString().toUpperCase()} | EXP: ${user['expiredDate']}",
-                  style: TextStyle(color: Colors.white70, fontSize: 13),
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    user['username'],
+                    style: TextStyle(
+                      color: theme.textPrimaryColor,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: theme.primaryColor.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: theme.primaryColor.withOpacity(0.3)),
+                        ),
+                        child: Text(
+                          user['role'].toString().toUpperCase(),
+                          style: TextStyle(
+                            color: theme.primaryColor,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        "Exp: ${user['expiredDate']}",
+                        style: TextStyle(color: theme.textSecondaryColor, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildPagination() {
+    final theme = Provider.of<ThemeProvider>(context);
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: List.generate(totalPages, (index) {
         final page = index + 1;
-        return ElevatedButton(
-          onPressed: () => setState(() => currentPage = page),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: currentPage == page
-                ? tp.accent
-                : Colors.transparent,
-            foregroundColor: currentPage == page
-                ? primaryWhite
-                : Colors.white54,
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-              side: BorderSide(color: borderGlass),
+        return GestureDetector(
+          onTap: () => setState(() => currentPage = page),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              gradient: currentPage == page 
+                  ? LinearGradient(colors: [theme.primaryColor, theme.accentColor])
+                  : null,
+              color: currentPage == page ? null : theme.glassSecondary,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: currentPage == page 
+                    ? theme.primaryColor 
+                    : theme.textPrimaryColor.withOpacity(0.1),
+              ),
+            ),
+            child: Text(
+              "$page",
+              style: TextStyle(
+                color: currentPage == page ? Colors.white : theme.textSecondaryColor,
+                fontSize: 12,
+                fontWeight: currentPage == page ? FontWeight.bold : FontWeight.normal,
+              ),
             ),
           ),
-          child: Text("$page", style: TextStyle(fontSize: 12)),
         );
       }),
     );
@@ -368,230 +478,260 @@ class _SellerPageState extends State<SellerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Provider.of<ThemeProvider>(context);
+    
     return Scaffold(
-      backgroundColor: tp.bg,
+      backgroundColor: theme.backgroundColor,
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [tp.bg, tp.primary.withOpacity(0.1), tp.bg],
+          gradient: RadialGradient(
+            center: Alignment.topLeft,
+            radius: 1.5,
+            colors: [theme.primaryColor.withOpacity(0.15), theme.backgroundColor, theme.backgroundColor],
+            stops: const [0.0, 0.4, 1.0],
           ),
         ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            physics: BouncingScrollPhysics(),
-            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Icon(Icons.storefront, color: tp.accent, size: 50),
-                SizedBox(height: 10),
-                Text(
-                  "SELLER DASHBOARD",
-                  style: TextStyle(
-                    color: primaryWhite,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Orbitron',
-                    letterSpacing: 2,
-                    shadows: [
-                      Shadow(
-                        color: tp.primary.withOpacity(0.8),
-                        blurRadius: 10,
+        child: CustomPaint(
+          painter: _GridPainter(accentColor: theme.primaryColor),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Header
+                  TweenAnimationBuilder(
+                    duration: const Duration(milliseconds: 600),
+                    tween: Tween<double>(begin: 0, end: 1),
+                    builder: (context, double value, child) {
+                      return Opacity(
+                        opacity: value,
+                        child: Transform.scale(scale: value, child: child),
+                      );
+                    },
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 70,
+                          height: 70,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: theme.primaryColor.withOpacity(0.5),
+                                blurRadius: 30,
+                                spreadRadius: 5,
+                              ),
+                            ],
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.storefront,
+                              color: Colors.white,
+                              size: 36,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ShaderMask(
+                          shaderCallback: (bounds) => LinearGradient(colors: [theme.primaryColor, theme.accentColor]).createShader(bounds),
+                          child: const Text(
+                            "SELLER DASHBOARD",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 2,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // CREATE MEMBER CARD
+                  _buildGlassCard(
+                    title: "CREATE MEMBER",
+                    icon: FontAwesomeIcons.userPlus,
+                    children: [
+                      _buildInput(
+                        label: "Username Baru",
+                        controller: createUsernameController,
+                        icon: FontAwesomeIcons.user,
+                      ),
+                      _buildInput(
+                        label: "Password",
+                        controller: createPasswordController,
+                        icon: FontAwesomeIcons.lock,
+                      ),
+                      _buildInput(
+                        label: "Durasi (Hari)",
+                        controller: createDayController,
+                        icon: FontAwesomeIcons.calendarDay,
+                        type: TextInputType.number,
+                        hint: "Maksimal 30 hari",
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        height: 50,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: theme.primaryColor.withOpacity(0.3),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                        child: ElevatedButton(
+                          onPressed: isLoading ? null : _createAccount,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          child: isLoading
+                              ? SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  "CREATE ACCOUNT",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                        ),
                       ),
                     ],
                   ),
-                ),
-                SizedBox(height: 40),
 
-                // SECTION 1: CREATE ACCOUNT
-                _buildGlassCard(
-                  title: "CREATE MEMBER",
-                  icon: FontAwesomeIcons.userPlus,
-                  children: [
-                    _buildInput(
-                      label: "Username Baru",
-                      controller: createUsernameController,
-                      icon: FontAwesomeIcons.user,
-                    ),
-                    _buildInput(
-                      label: "Password",
-                      controller: createPasswordController,
-                      icon: FontAwesomeIcons.lock,
-                    ),
-                    _buildInput(
-                      label: "Durasi (Hari)",
-                      controller: createDayController,
-                      icon: FontAwesomeIcons.calendarDay,
-                      type: TextInputType.number,
-                      hint: "Maksimal 30 hari",
-                    ),
-                    SizedBox(height: 10),
-                    Container(
-                      height: 50,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [tp.primary, tp.accent],
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: tp.primary.withOpacity(0.4),
-                            blurRadius: 10,
-                            offset: Offset(0, 4),
-                          ),
-                        ],
+                  // EXTEND DURATION CARD
+                  _buildGlassCard(
+                    title: "EXTEND DURATION",
+                    icon: FontAwesomeIcons.clock,
+                    children: [
+                      _buildInput(
+                        label: "Username Target",
+                        controller: editUsernameController,
+                        icon: FontAwesomeIcons.userEdit,
+                        hint: "Username member yang ingin diperpanjang",
                       ),
-                      child: ElevatedButton(
-                        onPressed: isLoading ? null : _createAccount,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          shadowColor: Colors.transparent,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: isLoading
-                            ? SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: primaryWhite,
-                                ),
-                              )
-                            : Text(
-                                "CREATE ACCOUNT",
-                                style: TextStyle(
-                                  color: primaryWhite,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                      _buildInput(
+                        label: "Tambah Hari",
+                        controller: editDayController,
+                        icon: FontAwesomeIcons.calendarPlus,
+                        type: TextInputType.number,
+                        hint: "Maksimal 30 hari",
                       ),
-                    ),
-                  ],
-                ),
-
-                // SECTION 2: EDIT / EXTEND DURATION
-                _buildGlassCard(
-                  title: "EXTEND DURATION",
-                  icon: FontAwesomeIcons.clock,
-                  children: [
-                    _buildInput(
-                      label: "Username Target",
-                      controller: editUsernameController,
-                      icon: FontAwesomeIcons.userEdit,
-                      hint: "Username member yang ingin diperpanjang",
-                    ),
-                    _buildInput(
-                      label: "Tambah Hari",
-                      controller: editDayController,
-                      icon: FontAwesomeIcons.calendarPlus,
-                      type: TextInputType.number,
-                      hint: "Maksimal 30 hari",
-                    ),
-                    SizedBox(height: 10),
-                    Container(
-                      height: 50,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Colors.blue, Colors.lightBlueAccent],
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.blue.withOpacity(0.4),
-                            blurRadius: 10,
-                            offset: Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: ElevatedButton(
-                        onPressed: isLoading ? null : _editUser,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          shadowColor: Colors.transparent,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: isLoading
-                            ? SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: primaryWhite,
-                                ),
-                              )
-                            : Text(
-                                "ADD DAYS",
-                                style: TextStyle(
-                                  color: primaryWhite,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                // SECTION 3: USER LIST
-                _buildGlassCard(
-                  title: "MEMBER LIST",
-                  icon: FontAwesomeIcons.users,
-                  children: [
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: borderGlass),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: selectedRole,
-                          dropdownColor: tp.bg,
-                          style: TextStyle(color: primaryWhite),
-                          items: roleOptions.map((role) {
-                            return DropdownMenuItem(
-                              value: role,
-                              child: Text(role.toUpperCase()),
-                            );
-                          }).toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              selectedRole = val;
-                              _filterAndPaginate();
-                            }
-                          },
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 20),
-                    isLoading
-                        ? Center(
-                            child: CircularProgressIndicator(
-                              color: tp.accent,
+                      const SizedBox(height: 8),
+                      Container(
+                        height: 50,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: theme.primaryColor.withOpacity(0.3),
+                              blurRadius: 8,
                             ),
-                          )
-                        : Column(
-                            children: [
-                              ..._getCurrentPageData()
-                                  .map((u) => _buildUserItem(u))
-                                  .toList(),
-                              SizedBox(height: 20),
-                              _buildPagination(),
-                            ],
+                          ],
+                        ),
+                        child: ElevatedButton(
+                          onPressed: isLoading ? null : _editUser,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                           ),
-                  ],
-                ),
-                SizedBox(height: 30),
-              ],
+                          child: isLoading
+                              ? SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  "ADD DAYS",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // MEMBER LIST CARD
+                  _buildGlassCard(
+                    title: "MEMBER LIST",
+                    icon: FontAwesomeIcons.users,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: theme.glassSecondary,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: theme.textPrimaryColor.withOpacity(0.1)),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<String>(
+                            value: selectedRole,
+                            dropdownColor: theme.backgroundColor,
+                            style: TextStyle(color: theme.textPrimaryColor),
+                            items: roleOptions.map((role) {
+                              return DropdownMenuItem(
+                                value: role,
+                                child: Text(role.toUpperCase()),
+                              );
+                            }).toList(),
+                            onChanged: (val) {
+                              if (val != null) {
+                                selectedRole = val;
+                                _filterAndPaginate();
+                              }
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      isLoading
+                          ? const Center(
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 3,
+                              ),
+                            )
+                          : Column(
+                              children: [
+                                ..._getCurrentPageData()
+                                    .map((u) => _buildUserItem(u))
+                                    .toList(),
+                                const SizedBox(height: 16),
+                                _buildPagination(),
+                              ],
+                            ),
+                    ],
+                  ),
+                  const SizedBox(height: 30),
+                ],
+              ),
             ),
           ),
         ),
@@ -600,31 +740,55 @@ class _SellerPageState extends State<SellerPage> {
   }
 }
 
-// WEBA2APK_DYNAMIC_ICON_START
-class _DynamicIcon extends StatelessWidget {
-  final dynamic icon;
-  final double? size;
-  final Color? color;
+// Custom Grid Painter for background (DIUBAH AGAR PAKAI WARNA DARI THEME)
+class _GridPainter extends CustomPainter {
+  final Color accentColor;
+  
+  _GridPainter({required this.accentColor});
+  
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.02)
+      ..strokeWidth = 0.8
+      ..style = PaintingStyle.stroke;
 
-  const _DynamicIcon(this.icon, {Key? key, this.size, this.color}) : super(key: key);
+    const gridSize = 30.0;
+
+    for (double x = 0; x <= size.width; x += gridSize) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+
+    for (double y = 0; y <= size.height; y += gridSize) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+
+    final accentPaint = Paint()
+      ..color = accentColor.withOpacity(0.08)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    for (double x = 0; x <= size.width; x += gridSize * 5) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), accentPaint);
+    }
+
+    for (double y = 0; y <= size.height; y += gridSize * 5) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), accentPaint);
+    }
+
+    final dotPaint = Paint()
+      ..color = accentColor.withOpacity(0.1)
+      ..style = PaintingStyle.fill;
+
+    for (double x = 0; x <= size.width; x += gridSize) {
+      for (double y = 0; y <= size.height; y += gridSize) {
+        canvas.drawCircle(Offset(x, y), 1.5, dotPaint);
+      }
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
-    if (icon == null) return const SizedBox(width: 0, height: 0);
-    bool isFontAwesome = false;
-    try {
-      if (icon.runtimeType.toString().contains('FaIcon') || 
-          icon.toString().contains('FaIcon') ||
-          icon.toString().contains('font_awesome_flutter') ||
-          icon.fontPackage == 'font_awesome_flutter') {
-        isFontAwesome = true;
-      }
-    } catch (_) {}
-    return Center(
-      widthFactor: 1.0,
-      heightFactor: 1.0,
-      child: isFontAwesome ? FaIcon(icon, size: size, color: color) : Icon(icon, size: size, color: color),
-    );
+  bool shouldRepaint(covariant _GridPainter oldDelegate) {
+    return oldDelegate.accentColor != accentColor;
   }
 }
-// WEBA2APK_DYNAMIC_ICON_END

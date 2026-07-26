@@ -1,4 +1,4 @@
-name: RodsDepengloper
+name: xxo25
 description: "Bug WhatsApp Crasher"
 publish_to: 'none'
 version: 2.0.0
@@ -9,54 +9,27 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
-  # UI & Icons
-  cupertino_icons: ^1.0.8
-  font_awesome_flutter: ^11.0.0
-  carousel_slider: ^5.1.2
-
-  # Network & API
-  http: ^1.2.0
-  web_socket_channel: ^3.0.3
-  connectivity_plus: ^7.3.1
-  network_info_plus: ^8.2.1
-  xml: ^7.0.1
-  firebase_core: ^4.12.1
-  firebase_messaging: ^16.4.3
-  flutter_local_notifications: ^22.2.0
-  # Device Info & Sensors
-  device_info_plus: ^13.2.0
-  battery_plus: ^7.1.1
-  geolocator: ^14.0.3
-  permission_handler: ^12.0.3
-  vibration: any
-
-  # Storage & Local Data
-  shared_preferences: ^2.2.2
-  path_provider: ^2.1.1
-  path: ^1.8.2
-
-  # Media (Audio & Video)
-  video_player: ^2.9.2
-  chewie: ^1.5.2
-  just_audio: ^0.10.6
-  audio_service: ^0.18.12
-  audioplayers: ^6.8.1
+  provider: ^6.0.0  # TAMBAHKAN INI, TAI!
+  # ... dependensi lainnya
+  http: ^0.13.5
   image_picker: ^1.0.7
-  flutter_sound: ^9.2.13
-
-  # Utils & Others
-  url_launcher: ^6.2.6
-  share_plus: ^13.3.0
-  intl: ^0.20.3
-  webview_flutter: ^4.10.0
-  flutter_inappwebview: ^6.1.5
+  intl: ^0.19.0
+  url_launcher: ^6.2.5
+  cupertino_icons: ^1.0.8
+  shared_preferences: ^2.2.2
+  device_info_plus: ^10.1.0
+  web_socket_channel: ^2.4.0
+  video_player: ^2.9.2
+  font_awesome_flutter: ^10.7.0
+  path_provider: ^2.1.1
+  chewie: ^1.5.2
+  flutter_local_notifications: ^18.0.0
 
 dev_dependencies:
-  flutter_launcher_icons: ^0.14.4
+  flutter_launcher_icons: ^0.13.1 # versi terbaru saat ini
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
+  flutter_lints: ^5.0.0
 
 flutter_launcher_icons:
   android: true
@@ -76,24 +49,22 @@ flutter:
     - assets/videos/landing.mp4
     - assets/videos/splash.mp4
     - assets/videos/banner.mp4
-    - assets/videos/background.mp4
-    - assets/images/banner.jpg
-    - assets/images/pp.jpg 
-    - assets/images/sidebar.jpg
-    - assets/images/background.jpg
-    - assets/sound/background.mp3
-    
+    - assets/videos/video.mp4
+
   fonts:
-    - family: Rajdhani
-      fonts:
-        - asset: fonts/Rajdhani-Regular.ttf
-    - family: ShareTechMono
-      fonts:
-        - asset: fonts/ShareTechMono-Regular.ttf
     - family: Orbitron
       fonts:
         - asset: fonts/Orbitron-Regular.ttf
-        - asset: fonts/Orbitron-Medium.ttf
-          weight: 500
         - asset: fonts/Orbitron-Bold.ttf
           weight: 700
+        - asset: fonts/Orbitron-Black.ttf
+          weight: 900
+        - asset: fonts/Orbitron-ExtraBold.ttf
+          weight: 800
+        - asset: fonts/Orbitron-Medium.ttf
+          weight: 500
+        - asset: fonts/Orbitron-SemiBold.ttf
+          weight: 600
+    - family: ShareTechMono
+      fonts:
+        - asset: fonts/ShareTechMono-Regular.ttf

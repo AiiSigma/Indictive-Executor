@@ -1,11 +1,9 @@
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+// change_password_page.dart
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'config.dart';
+import 'package:provider/provider.dart';
 import 'theme_provider.dart';
-
-final String baseUrl = ApiConfig.baseUrl;
 
 class ChangePasswordPage extends StatefulWidget {
   final String username;
@@ -22,26 +20,12 @@ class ChangePasswordPage extends StatefulWidget {
 }
 
 class _ChangePasswordPageState extends State<ChangePasswordPage> {
-  ThemeProvider get tp => ThemeProvider();
-
   final oldPassCtrl = TextEditingController();
   final newPassCtrl = TextEditingController();
   final confirmPassCtrl = TextEditingController();
 
   bool isLoading = false;
-  bool _obscurePassword =
-      true; // <--- State untuk toggle visibility (sesuai snippet)
-
-  // --- TEMA ELEGAN DARK RED LUXURY ---
-  final Color primaryWhite = Colors.white;
-  final Color textGrey = Colors.grey.shade400;
-
-  // Gradients
-  final LinearGradient purpleGradient = const LinearGradient(
-    colors: [Color(0xFF7B1FA2), Color(0xFFEA80FC)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  bool _obscurePassword = true;
 
   Future<void> _changePassword() async {
     final oldPass = oldPassCtrl.text.trim();
@@ -62,7 +46,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
     try {
       final res = await http.post(
-        Uri.parse("$baseUrl/changepass"),
+        Uri.parse("http://alerddebug-x-invictus.xantherxzv.my.id:4004/changepass"),
         body: {
           "username": widget.username,
           "oldPass": oldPass,
@@ -89,94 +73,131 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   }
 
   void _showMessage(String msg, {bool isSuccess = false}) {
+    final theme = Provider.of<ThemeProvider>(context, listen: false);
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: tp.bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: tp.accent.withOpacity(0.3)),
-        ),
-        title: Row(
-          children: [
-            Icon(
-              isSuccess ? Icons.check_circle_outline : Icons.info_outline,
-              color: tp.accent,
-            ),
-            const SizedBox(width: 10),
-            Text(
-              isSuccess ? "Sukses" : "Peringatan",
-              style: TextStyle(
-                color: primaryWhite,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Orbitron',
+      builder: (_) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: TweenAnimationBuilder(
+          duration: const Duration(milliseconds: 300),
+          tween: Tween<double>(begin: 0, end: 1),
+          builder: (context, double scale, child) {
+            return Transform.scale(scale: scale, child: child);
+          },
+          child: Container(
+            margin: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [theme.backgroundColor, theme.backgroundColor.withOpacity(0.95)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(color: theme.primaryColor.withOpacity(0.3), width: 1.5),
             ),
-          ],
-        ),
-        content: Text(msg, style: TextStyle(color: textGrey)),
-        actions: [
-          Center(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: purpleGradient,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  "OK",
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: theme.primaryColor.withOpacity(0.4),
+                        blurRadius: 15,
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    isSuccess ? Icons.check_circle : Icons.warning_rounded,
+                    color: Colors.white,
+                    size: 32,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  isSuccess ? "Sukses" : "Peringatan",
                   style: TextStyle(
-                    color: primaryWhite,
+                    color: theme.textPrimaryColor,
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-              ),
+                const SizedBox(height: 12),
+                Text(
+                  msg,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: theme.textSecondaryColor, fontSize: 14),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: theme.primaryColor.withOpacity(0.3),
+                            blurRadius: 8,
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Text(
+                          "OK",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  // --- WIDGET INPUT (SESUAI REQUEST) ---
-  Widget _buildInput(
-    TextEditingController controller,
-    String label,
-    dynamic icon, [
-    bool isPassword = false,
-  ]) {
+  Widget _buildInput(TextEditingController controller, String label, IconData icon, [bool isPassword = false]) {
+    final theme = Provider.of<ThemeProvider>(context);
     return Container(
-      height: 55, // Tinggi tetap
-      margin: EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: tp.bg, // Background Solid Ungu Gelap
-        borderRadius: BorderRadius.circular(12),
+        color: theme.glassSecondary,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: theme.textPrimaryColor.withOpacity(0.1)),
       ),
-      child: TextFormField(
+      child: TextField(
         controller: controller,
         obscureText: isPassword ? _obscurePassword : false,
-        style: const TextStyle(color: Colors.white, fontSize: 16),
+        style: TextStyle(color: theme.textPrimaryColor, fontSize: 15),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(color: Colors.white54),
-          prefixIcon: _DynamicIcon(icon, color: tp.accent),
+          labelStyle: TextStyle(color: theme.textSecondaryColor),
+          prefixIcon: Icon(icon, color: theme.primaryColor, size: 22),
           suffixIcon: isPassword
               ? IconButton(
                   icon: Icon(
-                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                    color: Colors.white54,
+                    _obscurePassword ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                    color: theme.textSecondaryColor,
+                    size: 20,
                   ),
-                  onPressed: () {
-                    setState(() {
-                      _obscurePassword = !_obscurePassword;
-                    });
-                  },
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                 )
               : null,
-          border: InputBorder.none, // Hilangkan outline default
-          contentPadding: EdgeInsets.zero, // Padding sudah diatur di Container
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         ),
       ),
     );
@@ -184,165 +205,252 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Provider.of<ThemeProvider>(context);
+    
     return Scaffold(
-      backgroundColor: tp.bg,
+      backgroundColor: theme.backgroundColor,
       appBar: AppBar(
+        title: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: theme.primaryColor.withOpacity(0.3),
+                blurRadius: 10,
+              ),
+            ],
+          ),
+          child: const Text(
+            "CHANGE PASSWORD",
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        centerTitle: true,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, color: tp.accent),
+          icon: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: theme.glassSecondary,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: theme.textPrimaryColor.withOpacity(0.08)),
+            ),
+            child: Icon(Icons.arrow_back_ios_new, color: theme.primaryColor, size: 18),
+          ),
           onPressed: () => Navigator.pop(context),
         ),
-        centerTitle: true,
-        title: Text(
-          "CHANGE PASSWORD",
-          style: TextStyle(
-            color: primaryWhite,
-            fontFamily: 'Orbitron',
-            fontWeight: FontWeight.bold,
-            shadows: [
-              Shadow(color: tp.primary.withOpacity(0.8), blurRadius: 10),
-            ],
+      ),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.topLeft,
+            radius: 1.5,
+            colors: [theme.primaryColor.withOpacity(0.15), theme.backgroundColor, theme.backgroundColor],
+            stops: const [0.0, 0.4, 1.0],
+          ),
+        ),
+        child: CustomPaint(
+          painter: _GridPainter(accentColor: theme.primaryColor),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 20),
+
+                // Header Icon
+                Center(
+                  child: TweenAnimationBuilder(
+                    duration: const Duration(milliseconds: 600),
+                    tween: Tween<double>(begin: 0, end: 1),
+                    builder: (context, double value, child) {
+                      return Opacity(
+                        opacity: value,
+                        child: Transform.scale(scale: value, child: child),
+                      );
+                    },
+                    child: Container(
+                      width: 100,
+                      height: 100,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                        boxShadow: [
+                          BoxShadow(
+                            color: theme.primaryColor.withOpacity(0.5),
+                            blurRadius: 30,
+                            spreadRadius: 5,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(Icons.lock_reset_rounded, color: Colors.white, size: 50),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Title
+                Center(
+                  child: ShaderMask(
+                    shaderCallback: (bounds) => LinearGradient(colors: [theme.primaryColor, theme.accentColor]).createShader(bounds),
+                    child: const Text(
+                      "SECURITY UPDATE",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: Text(
+                    "Masukkan password lama dan baru",
+                    style: TextStyle(
+                      color: theme.textSecondaryColor,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 40),
+
+                // Input Fields
+                _buildInput(oldPassCtrl, "Old Password", Icons.lock_outline_rounded, true),
+                _buildInput(newPassCtrl, "New Password", Icons.vpn_key_rounded, true),
+                _buildInput(confirmPassCtrl, "Confirm Password", Icons.enhanced_encryption_rounded, true),
+
+                const SizedBox(height: 30),
+
+                // Submit Button
+                TweenAnimationBuilder(
+                  duration: const Duration(milliseconds: 500),
+                  tween: Tween<double>(begin: 0, end: 1),
+                  builder: (context, double value, child) {
+                    return Opacity(
+                      opacity: value,
+                      child: Transform.translate(
+                        offset: Offset(0, 20 * (1 - value)),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 55,
+                    child: GestureDetector(
+                      onTap: isLoading ? null : _changePassword,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: theme.primaryColor.withOpacity(0.4),
+                              blurRadius: 16,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: isLoading
+                              ? const SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.lock_reset_rounded, color: Colors.white, size: 20),
+                                    SizedBox(width: 12),
+                                    Text(
+                                      "UPDATE PASSWORD",
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        letterSpacing: 1,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(height: 20),
-
-            // Header Icon
-            Center(
-              child: Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: purpleGradient,
-                  boxShadow: [
-                    BoxShadow(
-                      color: tp.accent.withOpacity(0.4),
-                      blurRadius: 20,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-                child: Icon(Icons.lock_reset, color: primaryWhite, size: 50),
-              ),
-            ),
-            SizedBox(height: 20),
-
-            Center(
-              child: Text(
-                "SECURITY UPDATE",
-                style: TextStyle(
-                  color: primaryWhite,
-                  fontSize: 22,
-                  fontFamily: 'Orbitron',
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            SizedBox(height: 8),
-            Center(
-              child: Text(
-                "Masukkan password lama dan baru.",
-                style: TextStyle(color: textGrey, fontFamily: 'ShareTechMono'),
-              ),
-            ),
-
-            SizedBox(height: 40),
-
-            // Form Inputs
-            _buildInput(oldPassCtrl, "Old Password", Icons.lock_outline, true),
-            _buildInput(newPassCtrl, "New Password", Icons.vpn_key, true),
-            _buildInput(
-              confirmPassCtrl,
-              "Confirm Password",
-              Icons.enhanced_encryption,
-              true,
-            ),
-
-            SizedBox(height: 30),
-
-            // Button
-            Container(
-              width: double.infinity,
-              height: 55,
-              decoration: BoxDecoration(
-                gradient: purpleGradient,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: tp.primary.withOpacity(0.4),
-                    blurRadius: 10,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: ElevatedButton(
-                onPressed: isLoading ? null : _changePassword,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: isLoading
-                    ? SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: primaryWhite,
-                        ),
-                      )
-                    : Text(
-                        "UPDATE PASSWORD",
-                        style: TextStyle(
-                          color: primaryWhite,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Orbitron',
-                          letterSpacing: 1,
-                        ),
-                      ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
 
-// WEBA2APK_DYNAMIC_ICON_START
-class _DynamicIcon extends StatelessWidget {
-  final dynamic icon;
-  final double? size;
-  final Color? color;
+// Custom Grid Painter for background (DIUBAH AGAR PAKAI WARNA DARI THEME)
+class _GridPainter extends CustomPainter {
+  final Color accentColor;
+  
+  _GridPainter({required this.accentColor});
+  
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.02)
+      ..strokeWidth = 0.8
+      ..style = PaintingStyle.stroke;
 
-  const _DynamicIcon(this.icon, {Key? key, this.size, this.color}) : super(key: key);
+    const gridSize = 30.0;
+
+    for (double x = 0; x <= size.width; x += gridSize) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+
+    for (double y = 0; y <= size.height; y += gridSize) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+
+    final accentPaint = Paint()
+      ..color = accentColor.withOpacity(0.08)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    for (double x = 0; x <= size.width; x += gridSize * 5) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), accentPaint);
+    }
+
+    for (double y = 0; y <= size.height; y += gridSize * 5) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), accentPaint);
+    }
+
+    final dotPaint = Paint()
+      ..color = accentColor.withOpacity(0.1)
+      ..style = PaintingStyle.fill;
+
+    for (double x = 0; x <= size.width; x += gridSize) {
+      for (double y = 0; y <= size.height; y += gridSize) {
+        canvas.drawCircle(Offset(x, y), 1.5, dotPaint);
+      }
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
-    if (icon == null) return const SizedBox(width: 0, height: 0);
-    bool isFontAwesome = false;
-    try {
-      if (icon.runtimeType.toString().contains('FaIcon') || 
-          icon.toString().contains('FaIcon') ||
-          icon.toString().contains('font_awesome_flutter') ||
-          icon.fontPackage == 'font_awesome_flutter') {
-        isFontAwesome = true;
-      }
-    } catch (_) {}
-    return Center(
-      widthFactor: 1.0,
-      heightFactor: 1.0,
-      child: isFontAwesome ? FaIcon(icon, size: size, color: color) : Icon(icon, size: size, color: color),
-    );
+  bool shouldRepaint(covariant _GridPainter oldDelegate) {
+    return oldDelegate.accentColor != accentColor;
   }
 }
-// WEBA2APK_DYNAMIC_ICON_END

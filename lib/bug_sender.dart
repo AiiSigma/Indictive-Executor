@@ -1,9 +1,9 @@
-import 'dart:async';
+// bug_sender.dart
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-import 'config.dart';
+import 'package:provider/provider.dart';
 import 'theme_provider.dart';
 
 class BugSenderPage extends StatefulWidget {
@@ -24,999 +24,1017 @@ class BugSenderPage extends StatefulWidget {
 
 class _BugSenderPageState extends State<BugSenderPage>
     with SingleTickerProviderStateMixin {
-  ThemeProvider get tp => ThemeProvider();
+  late AnimationController _animationController;
+  late Animation<double> _fadeAnimation;
 
-  List<dynamic> privateSenders = [];
-  List<dynamic> globalSenders = [];
+  List<dynamic> senderList = [];
   bool isLoading = false;
   bool isRefreshing = false;
   String? errorMessage;
-  int _selectedTabIndex = 0;
-  late TabController _tabController;
 
-  // Check if user can see global tab (owner or admin only)
-  bool get _canAccessGlobalTab =>
-      widget.role == "owner" || widget.role == "admin";
-
-  // --- TEMA NEON BLUE & PUTIH ALAMI ---
-  final Color primaryWhite = const Color(0xFFE6F1FF);
-  final Color secondaryGrey = const Color(0xFF8892B0);
-  final Color neonBlue = const Color(0xFF00D4FF);
-  final Color neonCyan = const Color(0xFF64FFDA);
-  final Color neonPurple = const Color(0xFFBD34FE);
-  final Color cardGlass = Colors.white.withOpacity(0.03);
-  final Color borderGlass = Colors.white.withOpacity(0.08);
-  final String fontFamily = 'Rajdhani';
+  bool get canAddGlobal =>
+      ["owner", "developer"].contains(widget.role.toLowerCase());
 
   @override
   void initState() {
     super.initState();
-    // Only show Global tab for owner and admin
-    _tabController = TabController(
-      length: _canAccessGlobalTab ? 2 : 1,
+    _initAnimations();
+    _fetchSenders();
+  }
+
+  void _initAnimations() {
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 800),
       vsync: this,
+    )..forward();
+
+    _fadeAnimation = CurvedAnimation(
+      parent: _animationController,
+      curve: Curves.easeOut,
     );
-    _tabController.addListener(() {
-      if (!_tabController.indexIsChanging) {
-        setState(() {
-          _selectedTabIndex = _tabController.index;
-        });
-      }
-    });
-    _fetchAllSenders();
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _animationController.dispose();
     super.dispose();
   }
 
-  Future<void> _fetchAllSenders() async {
-    if (mounted) {
-      setState(() {
-        if (privateSenders.isEmpty && globalSenders.isEmpty) isLoading = true;
-        errorMessage = null;
-      });
-    }
-
+  Future<void> _fetchSenders() async {
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
     try {
-      // Fetch private senders for all users
-      final privateResponse = await http.get(
-        Uri.parse("${ApiConfig.baseUrl}/mySender?key=${widget.sessionKey}"),
+      final res = await http.get(
+        Uri.parse("http://alerddebug-x-invictus.xantherxzv.my.id:4004/mySender?key=${widget.sessionKey}"),
       );
-
-      // Fetch global senders only for owner and admin
-      http.Response? globalResponse;
-      if (_canAccessGlobalTab) {
-        globalResponse = await http.get(
-          Uri.parse(
-            "${ApiConfig.baseUrl}/globalSenders?key=${widget.sessionKey}",
-          ),
+      final data = jsonDecode(res.body);
+      if (res.statusCode == 200 && data["valid"] == true) {
+        final connections = data["connections"] as List<dynamic>? ?? [];
+        connections.sort((a, b) {
+          final ag = a["isGlobal"] == true ? 0 : 1;
+          final bg = b["isGlobal"] == true ? 0 : 1;
+          if (ag != bg) return ag.compareTo(bg);
+          return (a["sessionName"] ?? "").toString().compareTo(
+                (b["sessionName"] ?? "").toString(),
+              );
+        });
+        setState(() => senderList = connections);
+      } else {
+        setState(
+          () => errorMessage = data["message"] ?? "Failed to fetch senders",
         );
-      }
-
-      // Process private response (always available)
-      if (privateResponse.statusCode == 200) {
-        final data = jsonDecode(privateResponse.body);
-        if (data["valid"] == true && mounted) {
-          setState(() {
-            privateSenders = data["connections"] ?? [];
-          });
-        }
-      }
-
-      // Only process global response for owner/admin
-      if (_canAccessGlobalTab &&
-          globalResponse != null &&
-          globalResponse.statusCode == 200) {
-        final data = jsonDecode(globalResponse.body);
-        if (data["valid"] == true && mounted) {
-          setState(() {
-            globalSenders = data["connections"] ?? [];
-          });
-        }
       }
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          errorMessage = "Connection failed: $e";
-        });
-      }
+      setState(() => errorMessage = "Connection failed: $e");
     } finally {
-      if (mounted) {
-        setState(() {
-          isLoading = false;
-          isRefreshing = false;
-        });
-      }
-    }
-  }
-
-  // --- FIX BUG: SMART POLLING AGAR NOMOR LANGSUNG MASUK LIST ---
-  Future<void> _waitForSenderToAppear(
-    String targetNumber, {
-    required bool isGlobal,
-  }) async {
-    _showSnackBar("Waiting for device to connect to server...", isError: false);
-
-    // Beri jeda 3 detik awal untuk WhatsApp memproses pairing di background
-    await Future.delayed(const Duration(seconds: 3));
-
-    int attempts = 0;
-    bool isFound = false;
-
-    // Looping pengecekan sebanyak 5 kali (total 15 detik)
-    while (attempts < 5 && !isFound) {
-      await Future.delayed(const Duration(seconds: 3));
-      await _fetchAllSenders(); // Refresh data dari server
-
-      final list = isGlobal ? globalSenders : privateSenders;
-      for (var sender in list) {
-        final sessionName =
-            sender['sessionName']?.toString().toLowerCase() ?? '';
-        final number = sender['number']?.toString().toLowerCase() ?? '';
-        final target = targetNumber.toLowerCase();
-
-        if (sessionName.contains(target) || number.contains(target)) {
-          isFound = true;
-          break;
-        }
-      }
-      attempts++;
-    }
-
-    if (mounted) {
-      if (isFound) {
-        _showSnackBar(
-          "Device successfully connected and added!",
-          isError: false,
-        );
-      } else {
-        _showSnackBar(
-          "Pairing success. Pull down to refresh if not visible.",
-          isError: false,
-        );
-      }
+      setState(() {
+        isLoading = false;
+        isRefreshing = false;
+      });
     }
   }
 
   Future<void> _refreshSenders() async {
     setState(() => isRefreshing = true);
-    await _fetchAllSenders();
+    await _fetchSenders();
   }
 
-  void _showAddSenderDialog() {
-    final phoneController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: tp.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: borderGlass, width: 1),
-        ),
-        title: Row(
-          children: [
-            Icon(Icons.add_circle, color: neonBlue),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                _selectedTabIndex == 0
-                    ? "Add Private Sender"
-                    : "Add Global Sender",
-                style: TextStyle(
-                  color: primaryWhite,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: fontFamily,
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: phoneController,
-              keyboardType: TextInputType.phone,
-              style: TextStyle(color: primaryWhite, fontFamily: fontFamily),
-              decoration: InputDecoration(
-                labelText: "Phone Number",
-                labelStyle: TextStyle(color: neonCyan, fontFamily: fontFamily),
-                hintText: "62xxx",
-                hintStyle: TextStyle(
-                  color: secondaryGrey,
-                  fontFamily: fontFamily,
-                ),
-                prefixIcon: Icon(Icons.phone, color: neonCyan),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: secondaryGrey.withOpacity(0.3)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: neonBlue),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            if (_selectedTabIndex == 1 && widget.role != "owner")
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.red.withOpacity(0.3)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.warning_amber,
-                      color: Colors.redAccent,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        "Only Owner can add global senders",
-                        style: TextStyle(
-                          color: Colors.redAccent,
-                          fontSize: 12,
-                          fontFamily: fontFamily,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              "CANCEL",
-              style: TextStyle(color: secondaryGrey, fontFamily: fontFamily),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  (_selectedTabIndex == 1 && widget.role != "owner")
-                  ? secondaryGrey
-                  : neonBlue,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onPressed: (_selectedTabIndex == 1 && widget.role != "owner")
-                ? null
-                : () async {
-                    final number = phoneController.text.trim();
-
-                    if (number.isEmpty) {
-                      _showSnackBar("Please enter phone number", isError: true);
-                      return;
-                    }
-
-                    Navigator.pop(context);
-
-                    if (_selectedTabIndex == 0) {
-                      await _addPrivateSender(number);
-                    } else {
-                      await _addGlobalSender(number);
-                    }
-                  },
-            child: Text(
-              _selectedTabIndex == 0 ? "ADD PRIVATE" : "ADD GLOBAL",
-              style: TextStyle(
-                color: tp.bg,
-                fontFamily: fontFamily,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _addPrivateSender(String number) async {
+  Future<void> _addSender(String number, bool isGlobal) async {
     setState(() => isLoading = true);
-
     try {
-      final response = await http.get(
+      final res = await http.get(
         Uri.parse(
-          "${ApiConfig.baseUrl}/getPairing?key=${widget.sessionKey}&number=$number",
+          "http://alerddebug-x-invictus.xantherxzv.my.id:4004/getPairing?key=${widget.sessionKey}&number=$number&global=${isGlobal ? 1 : 0}",
         ),
       );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data["valid"] == true) {
-          _showPairingCodeDialog(number, data['pairingCode'], isGlobal: false);
-        } else {
-          _showSnackBar(
-            data['message'] ?? "Failed to generate pairing code",
-            isError: true,
-          );
-        }
+      final data = jsonDecode(res.body);
+      if (res.statusCode == 200 && data["valid"] == true) {
+        _showPairingDialog(number, data["pairingCode"].toString());
+        _showSnackBar("Pairing code generated!", false);
       } else {
-        _showSnackBar("Server error: ${response.statusCode}", isError: true);
+        _showSnackBar(data["message"] ?? "Failed to generate pairing code", true);
       }
     } catch (e) {
-      _showSnackBar("Connection failed: $e", isError: true);
+      _showSnackBar("Connection failed: $e", true);
     } finally {
       setState(() => isLoading = false);
+      await _fetchSenders();
     }
   }
 
-  Future<void> _addGlobalSender(String number) async {
-    if (widget.role != "owner") {
-      _showSnackBar("Only owner can add global senders", isError: true);
-      return;
-    }
+  Future<void> _deleteSender(String id, bool isGlobal) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => _buildDeleteDialog(isGlobal),
+    );
+    if (ok != true) return;
 
     setState(() => isLoading = true);
-
     try {
-      final response = await http.post(
-        Uri.parse(ApiConfig.addGlobalSenderEndpoint),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'key': widget.sessionKey, 'number': number}),
+      final res = await http.delete(
+        Uri.parse(
+          "http://alerddebug-x-invictus.xantherxzv.my.id:4004/deleteSender?key=${widget.sessionKey}&id=$id&scope=${isGlobal ? 'global' : 'private'}",
+        ),
       );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data["valid"] == true) {
-          _showPairingCodeDialog(
-            number,
-            data['pairingCode'],
-            isGlobal: true,
-            sessionName: data['sessionName'],
-          );
-        } else {
-          _showSnackBar(
-            data['message'] ?? "Failed to generate global sender",
-            isError: true,
-          );
-        }
+      final data = jsonDecode(res.body);
+      if (res.statusCode == 200 && data["valid"] == true) {
+        _showSnackBar("Sender deleted successfully!", false);
+        await _fetchSenders();
       } else {
-        _showSnackBar("Server error: ${response.statusCode}", isError: true);
+        _showSnackBar(data["message"] ?? "Failed to delete sender", true);
       }
     } catch (e) {
-      _showSnackBar("Connection failed: $e", isError: true);
+      _showSnackBar("Connection failed: $e", true);
     } finally {
       setState(() => isLoading = false);
     }
   }
 
-  // --- FIX: Confirm global sender after pairing ---
-  Future<void> _confirmGlobalSender(String sessionName, String number) async {
-    try {
-      final response = await http.post(
-        Uri.parse(ApiConfig.confirmGlobalSenderEndpoint),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'key': widget.sessionKey,
-          'sessionName': sessionName,
-          'number': number,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data["valid"] == true) {
-          _showSnackBar(
-            "Global sender confirmed and added to list!",
-            isError: false,
-          );
-          _fetchAllSenders(); // Refresh list
-        } else {
-          // Might already exist, just refresh
-          _fetchAllSenders();
-        }
-      }
-    } catch (e) {
-      // Silent fail - sender might already be confirmed
-      _fetchAllSenders();
-    }
-  }
-
-  void _showPairingCodeDialog(
-    String number,
-    String code, {
-    required bool isGlobal,
-    String? sessionName,
-  }) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => AlertDialog(
-        backgroundColor: tp.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: borderGlass),
-        ),
-        title: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: neonBlue.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(Icons.qr_code_2, color: neonBlue, size: 40),
-            ),
-            const SizedBox(height: 15),
-            Text(
-              isGlobal ? "Global Sender Pairing" : "Private Sender Pairing",
-              style: TextStyle(
-                color: primaryWhite,
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-                fontFamily: fontFamily,
-              ),
-            ),
-          ],
-        ),
-        content: Container(
-          padding: const EdgeInsets.all(20),
+  Widget _buildDeleteDialog(bool isGlobal) {
+    final theme = Provider.of<ThemeProvider>(context, listen: false);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      child: TweenAnimationBuilder(
+        duration: const Duration(milliseconds: 300),
+        tween: Tween<double>(begin: 0, end: 1),
+        builder: (context, double scale, child) {
+          return Transform.scale(scale: scale, child: child);
+        },
+        child: Container(
+          margin: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: cardGlass,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: borderGlass),
+            gradient: LinearGradient(
+              colors: [theme.backgroundColor, theme.backgroundColor.withOpacity(0.95)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: Colors.red.withOpacity(0.3), width: 1.5),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                "Number: $number",
-                style: TextStyle(color: primaryWhite, fontFamily: fontFamily),
-              ),
-              const SizedBox(height: 20),
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.black,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: neonBlue, width: 1),
-                  boxShadow: [
-                    BoxShadow(
-                      color: neonBlue.withOpacity(0.2),
-                      blurRadius: 15,
-                      spreadRadius: 1,
-                    ),
-                  ],
+                  color: Colors.red.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.red.withOpacity(0.3)),
                 ),
-                child: Text(
-                  code,
-                  style: TextStyle(
-                    color: neonCyan,
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 4,
-                    fontFamily: 'Courier',
-                  ),
-                ),
+                child: const Icon(Icons.warning_amber_rounded,
+                    color: Colors.redAccent, size: 32),
               ),
               const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  icon: Icon(Icons.copy, color: neonBlue, size: 18),
-                  label: Text(
-                    "COPY CODE",
-                    style: TextStyle(
-                      color: neonBlue,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: fontFamily,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: neonBlue.withOpacity(0.3)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: code));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          "Code copied to clipboard!",
-                          style: TextStyle(
-                            color: tp.bg,
-                            fontFamily: fontFamily,
+              const Text(
+                "Confirm Delete",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isGlobal
+                    ? "Global sender ini akan dihapus untuk semua user. This action cannot be undone."
+                    : "Are you sure you want to delete this sender? This action cannot be undone.",
+                style: TextStyle(color: theme.textSecondaryColor, fontSize: 13),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(context, false),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.05),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.white.withOpacity(0.1)),
+                        ),
+                        child: Center(
+                          child: Text(
+                            "CANCEL",
+                            style: TextStyle(color: theme.textSecondaryColor, fontWeight: FontWeight.w600),
                           ),
                         ),
-                        backgroundColor: neonCyan,
-                        behavior: SnackBarBehavior.floating,
-                        duration: Duration(seconds: 2),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(context, true),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: Colors.red.withOpacity(0.3)),
+                        ),
+                        child: const Center(
+                          child: Text(
+                            "DELETE",
+                            style: TextStyle(
+                                color: Colors.redAccent, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              "CLOSE",
-              style: TextStyle(color: secondaryGrey, fontFamily: fontFamily),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: neonBlue,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onPressed: () {
-              Navigator.pop(context);
-              // For global sender, confirm it first then wait for appearance
-              if (isGlobal && sessionName != null) {
-                _confirmGlobalSender(sessionName, number).then((_) {
-                  _waitForSenderToAppear(number, isGlobal: isGlobal);
-                });
-              } else {
-                _waitForSenderToAppear(number, isGlobal: isGlobal);
-              }
-            },
-            child: Text(
-              "CHECK STATUS",
-              style: TextStyle(
-                color: tp.bg,
-                fontFamily: fontFamily,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
 
-  Future<void> _deleteSender(String senderId, bool isGlobal) async {
-    final confirmed = await showDialog<bool>(
+  void _showAddDialog() {
+    final theme = Provider.of<ThemeProvider>(context, listen: false);
+    final phoneController = TextEditingController();
+    bool isGlobal = false;
+
+    showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: tp.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: borderGlass),
-        ),
-        title: Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent),
-            const SizedBox(width: 12),
-            Text(
-              "Confirm Delete",
-              style: TextStyle(color: primaryWhite, fontFamily: fontFamily),
-            ),
-          ],
-        ),
-        content: Text(
-          "Are you sure you want to delete this ${isGlobal ? 'global' : 'private'} sender? This action cannot be undone.",
-          style: TextStyle(color: secondaryGrey, fontFamily: fontFamily),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(
-              "CANCEL",
-              style: TextStyle(color: secondaryGrey, fontFamily: fontFamily),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent.withOpacity(0.1),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              "DELETE",
-              style: TextStyle(
-                color: Colors.redAccent,
-                fontFamily: fontFamily,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      setState(() => isLoading = true);
-
-      try {
-        http.Response response;
-
-        if (isGlobal) {
-          response = await http.delete(
-            Uri.parse(ApiConfig.deleteGlobalSenderEndpoint),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'key': widget.sessionKey,
-              'sessionName': senderId,
-            }),
-          );
-        } else {
-          response = await http.delete(
-            Uri.parse(
-              "${ApiConfig.baseUrl}/deleteSender?key=${widget.sessionKey}&id=$senderId",
-            ),
-          );
-        }
-
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body);
-          if (data["valid"] == true) {
-            _showSnackBar("Sender deleted successfully!", isError: false);
-            _fetchAllSenders();
-          } else {
-            _showSnackBar(
-              data["message"] ?? "Failed to delete sender",
-              isError: true,
-            );
-          }
-        } else {
-          _showSnackBar("Server error: ${response.statusCode}", isError: true);
-        }
-      } catch (e) {
-        _showSnackBar("Connection failed: $e", isError: true);
-      } finally {
-        setState(() => isLoading = false);
-      }
-    }
-  }
-
-  void _showSnackBar(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: TextStyle(
-            color: isError ? Colors.white : tp.bg,
-            fontWeight: FontWeight.w600,
-            fontFamily: fontFamily,
-          ),
-        ),
-        backgroundColor: isError ? Colors.redAccent : neonCyan,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
-  }
-
-  Widget _buildSenderCard(
-    Map<String, dynamic> sender,
-    int index, {
-    required bool isGlobal,
-  }) {
-    final name = sender['sessionName'] ?? 'WhatsApp Sender';
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: tp.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isGlobal ? neonPurple.withOpacity(0.5) : borderGlass,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: isGlobal
-                ? neonPurple.withOpacity(0.1)
-                : Colors.black.withOpacity(0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
+      barrierDismissible: false,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setLocal) {
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              child: TweenAnimationBuilder(
+                duration: const Duration(milliseconds: 300),
+                tween: Tween<double>(begin: 0, end: 1),
+                builder: (context, double scale, child) {
+                  return Transform.scale(scale: scale, child: child);
+                },
+                child: Container(
+                  margin: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: isGlobal
-                        ? neonPurple.withOpacity(0.15)
-                        : neonBlue.withOpacity(0.1),
-                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [theme.backgroundColor, theme.backgroundColor.withOpacity(0.95)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(32),
+                    border: Border.all(color: theme.primaryColor.withOpacity(0.3), width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: theme.primaryColor.withOpacity(0.2),
+                        blurRadius: 20,
+                        spreadRadius: 5,
+                      ),
+                    ],
                   ),
-                  child: Icon(
-                    isGlobal ? Icons.public : Icons.phone_android,
-                    color: isGlobal ? neonPurple : neonBlue,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        name,
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: theme.primaryColor.withOpacity(0.4),
+                              blurRadius: 15,
+                            ),
+                          ],
+                        ),
+                        child: const Icon(Icons.phone_android,
+                            color: Colors.white, size: 28),
+                      ),
+                      const SizedBox(height: 20),
+                      const Text(
+                        "Add New Sender",
                         style: TextStyle(
-                          color: primaryWhite,
-                          fontSize: 18,
+                          color: Colors.white,
                           fontWeight: FontWeight.bold,
-                          fontFamily: fontFamily,
+                          fontSize: 20,
                         ),
                       ),
-                      if (isGlobal && sender['addedBy'] != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Text(
-                            "Added by: ${sender['addedBy']}",
-                            style: TextStyle(
-                              color: secondaryGrey,
-                              fontSize: 12,
-                              fontFamily: fontFamily,
-                            ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        "Enter phone number to add new WhatsApp sender",
+                        style: TextStyle(color: Colors.white70, fontSize: 13),
+                      ),
+                      const SizedBox(height: 24),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: theme.glassSecondary,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: theme.textPrimaryColor.withOpacity(0.1)),
+                        ),
+                        child: TextField(
+                          controller: phoneController,
+                          keyboardType: TextInputType.phone,
+                          style: TextStyle(color: theme.textPrimaryColor, fontSize: 16),
+                          decoration: InputDecoration(
+                            hintText: "62xxxxxxxxxx",
+                            hintStyle: TextStyle(color: theme.textSecondaryColor.withOpacity(0.5)),
+                            prefixIcon:
+                                Icon(Icons.phone, color: theme.primaryColor, size: 20),
+                            border: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 20, vertical: 16),
                           ),
                         ),
+                      ),
+                      if (canAddGlobal) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: theme.glassSecondary,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: theme.textPrimaryColor.withOpacity(0.1)),
+                          ),
+                          child: SwitchListTile(
+                            value: isGlobal,
+                            onChanged: (v) => setLocal(() => isGlobal = v),
+                            title: Text(
+                              "Global Sender",
+                              style: TextStyle(color: theme.textPrimaryColor),
+                            ),
+                            subtitle: Text(
+                              "Tambah global sender untuk semua role",
+                              style: TextStyle(color: theme.textSecondaryColor, fontSize: 12),
+                            ),
+                            activeColor: theme.primaryColor,
+                            inactiveThumbColor: Colors.grey,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 8),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => Navigator.pop(context),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.05),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                      color: Colors.white.withOpacity(0.1)),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    "CANCEL",
+                                    style: TextStyle(
+                                        color: theme.textSecondaryColor, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () async {
+                                final number = phoneController.text.trim();
+                                if (number.isEmpty) {
+                                  _showSnackBar("Please enter phone number", true);
+                                  return;
+                                }
+                                if (isGlobal && !canAddGlobal) {
+                                  _showSnackBar(
+                                    "Hanya owner & developer yang dapat menambahkan Global Sender.",
+                                    true,
+                                  );
+                                  return;
+                                }
+                                Navigator.pop(context);
+                                await _addSender(number, isGlobal);
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: theme.primaryColor.withOpacity(0.3),
+                                      blurRadius: 8,
+                                    ),
+                                  ],
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    "ADD SENDER",
+                                    style: TextStyle(
+                                        color: Colors.white, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isGlobal
-                        ? neonPurple.withOpacity(0.15)
-                        : neonCyan.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: isGlobal
-                          ? neonPurple.withOpacity(0.3)
-                          : neonCyan.withOpacity(0.3),
-                    ),
-                  ),
-                  child: Text(
-                    isGlobal ? "GLOBAL" : "CONNECTED",
-                    style: TextStyle(
-                      color: isGlobal ? neonPurple : neonCyan,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
-                      fontFamily: fontFamily,
-                    ),
-                  ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showPairingDialog(String number, String code) {
+    final theme = Provider.of<ThemeProvider>(context, listen: false);
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: TweenAnimationBuilder(
+          duration: const Duration(milliseconds: 300),
+          tween: Tween<double>(begin: 0, end: 1),
+          builder: (context, double scale, child) {
+            return Transform.scale(scale: scale, child: child);
+          },
+          child: Container(
+            margin: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [theme.backgroundColor, theme.backgroundColor.withOpacity(0.95)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(color: theme.primaryColor.withOpacity(0.3), width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: theme.primaryColor.withOpacity(0.2),
+                  blurRadius: 20,
+                  spreadRadius: 5,
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-            Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(
-                      Icons.refresh,
-                      size: 16,
-                      color: Colors.white,
-                    ),
-                    label: Text(
-                      "REFRESH",
-                      style: TextStyle(
-                        fontFamily: fontFamily,
-                        color: primaryWhite,
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: theme.primaryColor.withOpacity(0.4),
+                        blurRadius: 15,
                       ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: cardGlass,
-                      side: BorderSide(color: borderGlass),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: () => _refreshSenders(),
+                    ],
+                  ),
+                  child: const Icon(Icons.qr_code_2, color: Colors.white, size: 32),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  "Pairing Required",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    icon: const Icon(
-                      Icons.delete_outline,
-                      size: 16,
-                      color: Colors.redAccent,
+                const SizedBox(height: 8),
+                Text(
+                  "Number: $number",
+                  style: TextStyle(color: theme.textSecondaryColor, fontSize: 14),
+                ),
+                const SizedBox(height: 20),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [theme.primaryColor.withOpacity(0.1), theme.accentColor.withOpacity(0.1)],
                     ),
-                    label: Text(
-                      "DELETE",
-                      style: TextStyle(
-                        fontFamily: fontFamily,
-                        color: Colors.redAccent,
-                      ),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.redAccent.withOpacity(0.1),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    onPressed: () => _deleteSender(
-                      sender['sessionName'] ?? sender['id'],
-                      isGlobal,
-                    ),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: theme.primaryColor.withOpacity(0.3)),
                   ),
+                  child: Column(
+                    children: [
+                      Text(
+                        "Pairing Code",
+                        style: TextStyle(color: theme.textSecondaryColor, fontSize: 12),
+                      ),
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: theme.backgroundColor,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: theme.primaryColor, width: 2),
+                        ),
+                        child: SelectableText(
+                          code,
+                          style: TextStyle(
+                            color: theme.primaryColor,
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 4,
+                            fontFamily: 'monospace',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      GestureDetector(
+                        onTap: () async {
+                          await Clipboard.setData(ClipboardData(text: code));
+                          _showSnackBar("Code copied to clipboard!", false);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: theme.primaryColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: theme.primaryColor.withOpacity(0.3)),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.copy, color: theme.primaryColor, size: 18),
+                              const SizedBox(width: 8),
+                              Text(
+                                "COPY CODE",
+                                style: TextStyle(
+                                    color: theme.primaryColor, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.05),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: Colors.white.withOpacity(0.1)),
+                          ),
+                          child: Center(
+                            child: Text(
+                              "CLOSE",
+                              style: TextStyle(
+                                  color: theme.textSecondaryColor, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          Navigator.pop(context);
+                          _refreshSenders();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: theme.primaryColor.withOpacity(0.3),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Text(
+                              "REFRESH",
+                              style: TextStyle(
+                                  color: Colors.white, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildEmptyState(bool isGlobal) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+  void _showSnackBar(String msg, bool isError) {
+    final theme = Provider.of<ThemeProvider>(context, listen: false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(30),
-              decoration: BoxDecoration(
-                color: cardGlass,
-                shape: BoxShape.circle,
-                border: Border.all(color: borderGlass),
-              ),
-              child: Icon(
-                isGlobal ? Icons.public : Icons.phone_iphone,
-                color: neonBlue,
-                size: 80,
+            Icon(
+              isError ? Icons.error_outline : Icons.check_circle_outline,
+              color: Colors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                msg,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
               ),
             ),
-            const SizedBox(height: 24),
-            Text(
-              isGlobal ? "No Global Senders" : "No Private Senders",
-              style: TextStyle(
-                color: primaryWhite,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                fontFamily: fontFamily,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              isGlobal
-                  ? "Add your first global sender (Owner only)"
-                  : "Add your first WhatsApp sender to get started",
-              style: TextStyle(
-                color: secondaryGrey,
-                fontSize: 14,
-                fontFamily: fontFamily,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 40),
-            if (!isGlobal || widget.role == "owner")
-              ElevatedButton.icon(
-                icon: Icon(Icons.add, color: tp.bg),
-                label: Text(
-                  isGlobal
-                      ? "ADD FIRST GLOBAL SENDER"
-                      : "ADD FIRST PRIVATE SENDER",
-                  style: TextStyle(
-                    color: tp.bg,
-                    fontFamily: fontFamily,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: neonBlue,
-                  shadowColor: neonBlue.withOpacity(0.4),
-                  elevation: 10,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 32,
-                    vertical: 16,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                onPressed: _showAddSenderDialog,
-              ),
           ],
+        ),
+        backgroundColor: isError ? Colors.red.withOpacity(0.9) : theme.primaryColor.withOpacity(0.9),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  Widget _buildSenderCard(Map<String, dynamic> sender, int index) {
+    final theme = Provider.of<ThemeProvider>(context);
+    final name = sender["sessionName"] ?? "WhatsApp Sender";
+    final id = (sender["id"] ?? name).toString();
+    final isGlobal = sender["isGlobal"] == true;
+    final canDelete = sender["canDelete"] != false;
+    final isEven = index % 2 == 0;
+
+    return TweenAnimationBuilder(
+      duration: Duration(milliseconds: 300 + (index * 50)),
+      tween: Tween<double>(begin: 0, end: 1),
+      builder: (context, double value, child) {
+        return Transform.translate(
+          offset: Offset(0, 20 * (1 - value)),
+          child: Opacity(opacity: value, child: child),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: isEven
+                ? [theme.glassPrimary, theme.glassSecondary]
+                : [theme.glassSecondary, theme.glassPrimary],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: theme.textPrimaryColor.withOpacity(0.08)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: theme.primaryColor.withOpacity(0.3),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      isGlobal ? Icons.public : Icons.phone_android,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: TextStyle(
+                            color: theme.textPrimaryColor,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          "ID: $id",
+                          style: TextStyle(color: theme.textSecondaryColor, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: (isGlobal ? theme.primaryColor : theme.accentColor).withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                          color: (isGlobal ? theme.primaryColor : theme.accentColor).withOpacity(0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: theme.primaryColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          isGlobal ? "GLOBAL" : "PRIVATE",
+                          style: TextStyle(
+                            color: isGlobal ? theme.primaryColor : theme.accentColor,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: _refreshSenders,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: theme.primaryColor.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: theme.primaryColor.withOpacity(0.2)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.refresh, color: theme.primaryColor, size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              "REFRESH",
+                              style: TextStyle(
+                                  color: theme.primaryColor, fontWeight: FontWeight.w600, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: canDelete ? () => _deleteSender(id, isGlobal) : null,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: canDelete
+                              ? Colors.red.withOpacity(0.1)
+                              : Colors.grey.withOpacity(0.05),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: canDelete
+                                ? Colors.red.withOpacity(0.2)
+                                : Colors.grey.withOpacity(0.1),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              canDelete ? Icons.delete_outline : Icons.lock_outline,
+                              color: canDelete ? Colors.redAccent : theme.textSecondaryColor,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              canDelete ? "DELETE" : "LOCKED",
+                              style: TextStyle(
+                                color: canDelete ? Colors.redAccent : theme.textSecondaryColor,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoBanner() {
+    final theme = Provider.of<ThemeProvider>(context);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [theme.glassPrimary, theme.glassSecondary],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: theme.textPrimaryColor.withOpacity(0.1)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.info_outline, color: Colors.white, size: 18),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              "Global sender hanya bisa ditambah owner/developer, tapi semua role bisa memakai global sender.",
+              style: TextStyle(color: theme.textSecondaryColor, fontSize: 12, height: 1.3),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    final theme = Provider.of<ThemeProvider>(context);
+    return Center(
+      child: TweenAnimationBuilder(
+        duration: const Duration(milliseconds: 600),
+        tween: Tween<double>(begin: 0, end: 1),
+        builder: (context, double value, child) {
+          return Opacity(
+            opacity: value,
+            child: Transform.translate(
+              offset: Offset(0, 20 * (1 - value)),
+              child: child,
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(32),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [theme.primaryColor.withOpacity(0.1), theme.accentColor.withOpacity(0.1)],
+                  ),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: theme.primaryColor.withOpacity(0.2)),
+                ),
+                child: Icon(Icons.phone_iphone, color: theme.primaryColor, size: 70),
+              ),
+              const SizedBox(height: 28),
+              Text(
+                "No Senders Found",
+                style: TextStyle(
+                    color: theme.textPrimaryColor, fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                "Add your first WhatsApp sender to get started",
+                style: TextStyle(color: theme.textSecondaryColor, fontSize: 14),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 36),
+              GestureDetector(
+                onTap: _showAddDialog,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: theme.primaryColor.withOpacity(0.4),
+                        blurRadius: 16,
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.add, color: Colors.white, size: 22),
+                      const SizedBox(width: 10),
+                      const Text(
+                        "ADD NEW SENDER",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildErrorState() {
+    final theme = Provider.of<ThemeProvider>(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, color: Colors.redAccent, size: 80),
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.error_outline, color: Colors.redAccent, size: 60),
+            ),
             const SizedBox(height: 24),
-            Text(
+            const Text(
               "Failed to Load",
               style: TextStyle(
-                color: primaryWhite,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                fontFamily: fontFamily,
-              ),
+                  color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Text(
               errorMessage ?? "Unknown error occurred",
-              style: TextStyle(
-                color: secondaryGrey,
-                fontSize: 14,
-                fontFamily: fontFamily,
-              ),
+              style: TextStyle(color: theme.textSecondaryColor, fontSize: 14),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 40),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.refresh, color: Colors.black),
-              label: Text(
-                "TRY AGAIN",
-                style: TextStyle(
-                  color: Colors.black,
-                  fontFamily: fontFamily,
-                  fontWeight: FontWeight.bold,
+            const SizedBox(height: 32),
+            GestureDetector(
+              onTap: _refreshSenders,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: theme.primaryColor.withOpacity(0.4),
+                      blurRadius: 16,
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.refresh, color: Colors.white, size: 20),
+                    const SizedBox(width: 10),
+                    const Text(
+                      "TRY AGAIN",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: neonBlue,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 16,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              onPressed: _fetchAllSenders,
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSenderList() {
-    final List<dynamic> currentSenders = _selectedTabIndex == 0
-        ? privateSenders
-        : globalSenders;
-    final bool isGlobal = _selectedTabIndex == 1;
-
-    if (currentSenders.isEmpty) {
-      return _buildEmptyState(isGlobal);
-    }
-
-    return RefreshIndicator(
-      color: neonBlue,
-      backgroundColor: tp.card,
-      onRefresh: _refreshSenders,
-      child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: currentSenders.length,
-        itemBuilder: (context, index) => _buildSenderCard(
-          Map<String, dynamic>.from(currentSenders[index]),
-          index,
-          isGlobal: isGlobal,
         ),
       ),
     );
@@ -1024,83 +1042,179 @@ class _BugSenderPageState extends State<BugSenderPage>
 
   @override
   Widget build(BuildContext context) {
+    final theme = Provider.of<ThemeProvider>(context);
+    
     return Scaffold(
-      backgroundColor: tp.bg,
+      backgroundColor: theme.backgroundColor,
       appBar: AppBar(
-        title: Text(
-          "Manage Bug Sender",
-          style: TextStyle(
-            color: primaryWhite,
-            fontFamily: fontFamily,
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
-            letterSpacing: 1.0,
-          ),
-        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Color(0xFF00D4FF)),
+          icon: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: theme.glassSecondary,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: theme.textPrimaryColor.withOpacity(0.08)),
+            ),
+            child: Icon(Icons.arrow_back_ios_new, color: theme.primaryColor, size: 18),
+          ),
           onPressed: () => Navigator.pop(context),
         ),
-        bottom: _canAccessGlobalTab
-            ? TabBar(
-                controller: _tabController,
-                indicatorColor: neonBlue,
-                indicatorSize: TabBarIndicatorSize.label,
-                labelColor: neonBlue,
-                unselectedLabelColor: secondaryGrey,
-                tabs: const [
-                  Tab(text: "PRIVATE", icon: Icon(Icons.person)),
-                  Tab(text: "GLOBAL", icon: Icon(Icons.public)),
-                ],
-              )
-            : null,
+        title: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: theme.primaryColor.withOpacity(0.3),
+                blurRadius: 10,
+              ),
+            ],
+          ),
+          child: const Text(
+            "BUG SENDER",
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Color(0xFF00D4FF)),
-            onPressed: isLoading ? null : _refreshSenders,
+          Container(
+            margin: const EdgeInsets.only(right: 12),
+            decoration: BoxDecoration(
+              color: theme.glassSecondary,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: theme.textPrimaryColor.withOpacity(0.08)),
+            ),
+            child: IconButton(
+              icon: AnimatedRotation(
+                turns: isRefreshing ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 500),
+                child: Icon(Icons.refresh, color: theme.primaryColor, size: 20),
+              ),
+              onPressed: isLoading ? null : _refreshSenders,
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.only(right: 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.add, color: Colors.white, size: 20),
+              onPressed: _showAddDialog,
+            ),
           ),
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF020917), Color(0xFF0A192F), Color(0xFF020917)],
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.topLeft,
+            radius: 1.5,
+            colors: [theme.primaryColor.withOpacity(0.15), theme.backgroundColor, theme.backgroundColor],
+            stops: const [0.0, 0.4, 1.0],
           ),
         ),
-        child: isLoading && privateSenders.isEmpty && globalSenders.isEmpty
-            ? Center(
-                child: CircularProgressIndicator(
-                  color: neonBlue,
-                  strokeWidth: 2,
-                ),
-              )
-            : errorMessage != null
-            ? _buildErrorState()
-            : _buildSenderList(),
-      ),
-      floatingActionButton: Container(
-        decoration: BoxDecoration(
-          color: neonBlue,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: neonBlue.withOpacity(0.4),
-              blurRadius: 20,
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        child: FloatingActionButton(
-          onPressed: _showAddSenderDialog,
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: const Icon(Icons.add, color: Colors.black, size: 28),
+        child: CustomPaint(
+          painter: _GridPainter(accentColor: theme.primaryColor),
+          child: FadeTransition(
+            opacity: _fadeAnimation,
+            child: isLoading && senderList.isEmpty
+                ? Center(
+                    child: CircularProgressIndicator(
+                      color: theme.primaryColor,
+                      strokeWidth: 3,
+                    ),
+                  )
+                : errorMessage != null && senderList.isEmpty
+                ? _buildErrorState()
+                : Column(
+                    children: [
+                      _buildInfoBanner(),
+                      Expanded(
+                        child: senderList.isEmpty
+                            ? _buildEmptyState()
+                            : RefreshIndicator(
+                                color: theme.primaryColor,
+                                backgroundColor: theme.glassSecondary,
+                                onRefresh: _refreshSenders,
+                                child: ListView.builder(
+                                  physics: const AlwaysScrollableScrollPhysics(),
+                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                  itemCount: senderList.length,
+                                  itemBuilder: (context, index) => _buildSenderCard(
+                                    Map<String, dynamic>.from(senderList[index]),
+                                    index,
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ],
+                  ),
+          ),
         ),
       ),
     );
+  }
+}
+
+// Custom Grid Painter for background
+class _GridPainter extends CustomPainter {
+  final Color accentColor;
+  
+  _GridPainter({required this.accentColor});
+  
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.02)
+      ..strokeWidth = 0.8
+      ..style = PaintingStyle.stroke;
+
+    const gridSize = 30.0;
+
+    for (double x = 0; x <= size.width; x += gridSize) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+
+    for (double y = 0; y <= size.height; y += gridSize) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+    }
+
+    final accentPaint = Paint()
+      ..color = accentColor.withOpacity(0.08)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke;
+
+    for (double x = 0; x <= size.width; x += gridSize * 5) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), accentPaint);
+    }
+
+    for (double y = 0; y <= size.height; y += gridSize * 5) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), accentPaint);
+    }
+
+    final dotPaint = Paint()
+      ..color = accentColor.withOpacity(0.1)
+      ..style = PaintingStyle.fill;
+
+    for (double x = 0; x <= size.width; x += gridSize) {
+      for (double y = 0; y <= size.height; y += gridSize) {
+        canvas.drawCircle(Offset(x, y), 1.5, dotPaint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GridPainter oldDelegate) {
+    return oldDelegate.accentColor != accentColor;
   }
 }

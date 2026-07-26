@@ -1,9 +1,11 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'audio_service.dart' as bg;
-import 'main.dart' show fcmError, bootLog; // ← import debug vars
+import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
+
 import 'theme_provider.dart';
 
 class LandingPage extends StatefulWidget {
@@ -14,279 +16,304 @@ class LandingPage extends StatefulWidget {
 }
 
 class _LandingPageState extends State<LandingPage>
-    with TickerProviderStateMixin {
-  ThemeProvider get tp => ThemeProvider();
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _animationController;
+  late final Animation<double> _fadeAnimation;
+  late final Animation<Offset> _slideAnimation;
 
-  late AnimationController _fadeController;
-  late AnimationController _floatController;
-  late Animation<double> _fadeAnimation;
-  late Animation<double> _floatAnimation;
-
-  int _tapCount = 0; // debug tap counter
-  static const String _kFontFamily = 'Rajdhani';
-
-
+  VideoPlayerController? _videoController;
+  bool _isVideoReady = false;
 
   @override
   void initState() {
     super.initState();
-    bg.AudioService().pause();
 
-    _fadeController = AnimationController(
+    _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeOut),
+      duration: const Duration(milliseconds: 900),
     );
 
-    _floatController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 6),
-    )..repeat(reverse: true);
-    _floatAnimation = Tween<double>(begin: -5, end: 5).animate(
-      CurvedAnimation(parent: _floatController, curve: Curves.easeInOut),
+    _fadeAnimation = CurvedAnimation(
+      parent: _animationController,
+      curve: Curves.easeOut,
     );
 
-    _fadeController.forward();
-
-    // ← Tampilkan FCM error sebagai snackbar kalau ada
-    if (fcmError != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('FCM Error (tap untuk detail): ${fcmError!.substring(0, fcmError!.length.clamp(0, 80))}...'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 10),
-            action: SnackBarAction(
-              label: 'Detail',
-              textColor: Colors.white,
-              onPressed: () => Navigator.pushNamed(context, '/fcm_debug'),
-            ),
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: _animationController,
+            curve: Curves.easeOutCubic,
           ),
         );
-      });
+
+    _initVideo();
+    _animationController.forward();
+  }
+
+  Future<void> _initVideo() async {
+    final controller = VideoPlayerController.asset('assets/videos/landing.mp4');
+    _videoController = controller;
+
+    try {
+      await controller.initialize();
+      if (!mounted) return;
+      await controller.setLooping(true);
+      await controller.setVolume(0);
+      await controller.play();
+      setState(() => _isVideoReady = true);
+    } catch (error) {
+      debugPrint('Landing video error: $error');
+      if (mounted) setState(() => _isVideoReady = false);
     }
   }
 
   @override
   void dispose() {
-    _fadeController.dispose();
-    _floatController.dispose();
+    _videoController?.dispose();
+    _animationController.dispose();
     super.dispose();
   }
 
   Future<void> _openUrl(String url) async {
-    final Uri uri = Uri.parse(url);
+    final uri = Uri.parse(url);
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      debugPrint("Could not launch $uri");
+      throw Exception('Could not launch $uri');
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Provider.of<ThemeProvider>(context);
+
     return Scaffold(
-        backgroundColor: tp.bg,
-        body: Stack(
-          children: [
-            _buildAmbientGlow(),
-            Center(
-              child: FadeTransition(
-                opacity: _fadeAnimation,
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const SizedBox(height: 60),
-                      GestureDetector(
-                        onTap: () {
-                          _tapCount++;
-                          if (_tapCount >= 5) {
-                            _tapCount = 0;
-                            Navigator.pushNamed(context, '/boot_log');
-                          }
-                        },
-                        child: _buildHeroImageFixed(),
-                      ),
-                      const SizedBox(height: 35),
-                      Text(
-                        "Zenith × RAT",
-                        style: TextStyle(
-                          fontFamily: _kFontFamily,
-                          fontSize: 52,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 10,
-                          color: Colors.white,
-                          height: 1.0,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        "PREMIUM DIGITAL ACCESS",
-                        style: TextStyle(
-                          fontFamily: _kFontFamily,
-                          fontSize: 13,
-                          letterSpacing: 4,
-                          color: tp.accent,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 45),
-                      _buildGlassPanel(),
-                      const SizedBox(height: 30),
-                      Text(
-                        "SECURE • PRIVATE • EXCLUSIVE",
-                        style: TextStyle(
-                          fontFamily: _kFontFamily,
-                          fontSize: 10,
-                          letterSpacing: 2,
-                          color: Colors.white.withOpacity(0.4),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                    ],
-                  ),
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          Positioned.fill(child: _buildVideoBackground(theme)),
+          Positioned.fill(child: _LandingGrid(color: theme.primaryColor)),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.18),
+                    Colors.black.withValues(alpha: 0.56),
+                    Colors.black.withValues(alpha: 0.92),
+                  ],
+                  stops: const [0, 0.46, 1],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          SafeArea(
+            child: FadeTransition(
+              opacity: _fadeAnimation,
+              child: SlideTransition(
+                position: _slideAnimation,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    return SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight - 42,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildTopBar(theme),
+                            const SizedBox(height: 34),
+                            _buildHero(theme),
+                            const SizedBox(height: 18),
+                            _buildActionPanel(theme),
+                            const SizedBox(height: 18),
+                            _buildFeatureStrip(theme),
+                            const SizedBox(height: 16),
+                            _buildContactPanel(theme),
+                            const SizedBox(height: 28),
+                            _buildFooter(theme),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildAmbientGlow() {
-    return Stack(
+  Widget _buildVideoBackground(ThemeProvider theme) {
+    final controller = _videoController;
+    if (controller == null || !_isVideoReady) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment.topLeft,
+            radius: 1.35,
+            colors: [
+              theme.primaryColor.withValues(alpha: 0.34),
+              const Color(0xFF0D1117),
+              Colors.black,
+            ],
+          ),
+        ),
+      );
+    }
+
+    return FittedBox(
+      fit: BoxFit.cover,
+      child: SizedBox(
+        width: controller.value.size.width,
+        height: controller.value.size.height,
+        child: VideoPlayer(controller),
+      ),
+    );
+  }
+
+  Widget _buildTopBar(ThemeProvider theme) {
+    return Row(
       children: [
-        Positioned(
-          top: -50,
-          left: -50,
-          child: Container(
-            width: 300,
-            height: 300,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [tp.accent.withOpacity(0.25), Colors.transparent],
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+            boxShadow: [
+              BoxShadow(
+                color: theme.primaryColor.withValues(alpha: 0.28),
+                blurRadius: 18,
               ),
+            ],
+          ),
+          child: ClipOval(
+            child: Image.asset(
+              'assets/images/logo.png',
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) {
+                return DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [theme.primaryColor, theme.accentColor],
+                    ),
+                  ),
+                  child: const Icon(Icons.bolt_rounded, color: Colors.white),
+                );
+              },
             ),
           ),
         ),
-        Positioned(
-          bottom: -50,
-          right: -50,
-          child: Container(
-            width: 350,
-            height: 350,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [const Color(0xFF1A0B2E).withOpacity(0.4), Colors.transparent],
-              ),
+        const SizedBox(width: 12),
+        const Expanded(
+          child: Text(
+            'Zyvora - Eclipse',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.8,
+              fontFamily: 'Orbitron',
             ),
           ),
+        ),
+        _buildIconButton(
+          icon: FontAwesomeIcons.telegram,
+          color: const Color(0xFF0D1117),
+          onTap: () => _openUrl('https://t.me/Xseishz'),
         ),
       ],
     );
   }
 
-  Widget _buildHeroImageFixed() {
-    return AnimatedBuilder(
-      animation: _floatAnimation,
-      builder: (context, child) {
-        return Transform.translate(
-          offset: Offset(0, _floatAnimation.value),
-          child: Container(
-            width: 240,
-            height: 240,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.8),
-                  spreadRadius: 5,
-                  blurRadius: 20,
-                ),
-                BoxShadow(
-                  color: tp.accent.withOpacity(0.3),
-                  blurRadius: 40,
-                  spreadRadius: 0,
-                )
-              ],
-            ),
-            child: ClipOval(
-              child: Image.asset("assets/images/reze.png", fit: BoxFit.cover),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildGlassPanel() {
+  Widget _buildHero(ThemeProvider theme) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(30),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 25, sigmaY: 25),
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.04),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
+            color: Colors.black.withValues(alpha: 0.34),
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.36),
+                blurRadius: 30,
+                offset: const Offset(0, 18),
+              ),
+            ],
           ),
-          padding: const EdgeInsets.all(20),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: tp.accent,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    elevation: 0,
-                  ).copyWith(overlayColor: MaterialStateProperty.all(Colors.white24)),
-                  onPressed: () => Navigator.pushNamed(context, "/login"),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text("LOGIN", style: TextStyle(fontFamily: _kFontFamily, fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 2)),
-                      const SizedBox(width: 10),
-                      const _DynamicIcon(FontAwesomeIcons.arrowRight, size: 14)
-                    ],
+              _buildStatusPill(theme),
+              const SizedBox(height: 24),
+              ShaderMask(
+                shaderCallback: (bounds) => LinearGradient(
+                  colors: [
+                    Colors.white,
+                    theme.primaryColor,
+                    const Color(0xFF0D1117),
+                  ],
+                ).createShader(bounds),
+                child: const Text(
+                  'Zyvora - Eclipse',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 42,
+                    height: 0.96,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0,
+                    fontFamily: 'Orbitron',
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: BorderSide(color: Colors.white.withOpacity(0.2)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onPressed: () => _openUrl("https://t.me/ann280112"),
-                  child: Text("BUY ACCESS", style: TextStyle(fontFamily: _kFontFamily, fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 1.5, color: Colors.white70)),
+              const SizedBox(height: 12),
+              Text(
+                'Advanced security panel with clean control, fast access, and premium account management.',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.78),
+                  fontSize: 14,
+                  height: 1.45,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-              const SizedBox(height: 20),
-              Container(
-                height: 1,
-                margin: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [Colors.transparent, Colors.white.withOpacity(0.2), Colors.transparent]),
-                ),
-              ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 24),
               Row(
                 children: [
-                  Expanded(child: _socialBtn(FontAwesomeIcons.telegram, "Telegram", const Color(0xFF229ED9), "https://t.me/ann280112")),
+                  Expanded(
+                    child: _buildMetric(
+                      label: 'BUILD',
+                      value: '2.0',
+                      color: theme.primaryColor,
+                    ),
+                  ),
                   const SizedBox(width: 10),
-                  Expanded(child: _socialBtn(FontAwesomeIcons.whatsapp, "WhatsApp", const Color(0xFF25D366), "https://wa.me/6289672189411")),
+                  Expanded(
+                    child: _buildMetric(
+                      label: 'ACCESS',
+                      value: 'ROLE-KALIAN',
+                      color: const Color(0xFF0D1117),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildMetric(
+                      label: 'SUPPORT',
+                      value: '24/7',
+                      color: const Color(0xFF0D1117),
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -296,55 +323,418 @@ class _LandingPageState extends State<LandingPage>
     );
   }
 
-  Widget _socialBtn(dynamic icon, String label, Color color, String url) {
-    return InkWell(
-      onTap: () => _openUrl(url),
-      borderRadius: BorderRadius.circular(10),
+  Widget _buildStatusPill(ThemeProvider theme) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: theme.primaryColor,
+              shape: BoxShape.circle,
+              boxShadow: [BoxShadow(color: theme.primaryColor, blurRadius: 10)],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Text(
+            'SYSTEM ONLINE',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetric({
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Container(
+      height: 68,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.075),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.56),
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: color,
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionPanel(ThemeProvider theme) {
+    return Row(
+      children: [
+        Expanded(
+          flex: 3,
+          child: _buildPrimaryButton(
+            theme: theme,
+            icon: Icons.login_rounded,
+            label: 'SIGN IN',
+            onTap: () => Navigator.pushNamed(context, '/login'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          flex: 2,
+          child: _buildSecondaryButton(
+            icon: FontAwesomeIcons.telegram,
+            label: 'BUY',
+            color: const Color(0xFF0D1117),
+            onTap: () => _openUrl('https://t.me/Xseishz'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPrimaryButton({
+    required ThemeProvider theme,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
       child: Container(
-        height: 48,
+        height: 58,
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.05),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white.withOpacity(0.08)),
+          gradient: LinearGradient(
+            colors: [theme.primaryColor, theme.accentColor],
+          ),
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: theme.primaryColor.withValues(alpha: 0.34),
+              blurRadius: 18,
+              offset: const Offset(0, 10),
+            ),
+          ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _DynamicIcon(icon, color: color, size: 16),
-            const SizedBox(width: 8),
-            Text(label, style: TextStyle(fontFamily: _kFontFamily, color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 13)),
+            Icon(icon, color: Colors.white, size: 21),
+            const SizedBox(width: 10),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.2,
+              ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSecondaryButton({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 58,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: color.withValues(alpha: 0.42)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            FaIcon(icon, color: color, size: 18),
+            const SizedBox(width: 9),
+            Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.2,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeatureStrip(ThemeProvider theme) {
+    final features = [
+      (Icons.security_rounded, 'Secure', const Color(0xFF1D4ED8)),
+(Icons.speed_rounded, 'Fast', const Color(0xFF2563EB)),
+(Icons.verified_rounded, 'Trusted', const Color(0xFF3B82F6)),
+(Icons.support_agent_rounded, 'Support', const Color(0xFF38BDF8)),
+    ];
+
+    return SizedBox(
+      height: 104,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: features.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (context, index) {
+          final feature = features[index];
+          return _buildFeatureCard(
+            icon: feature.$1,
+            title: feature.$2,
+            color: feature.$3,
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildFeatureCard({
+    required IconData icon,
+    required String title,
+    required Color color,
+  }) {
+    return Container(
+      width: 118,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.34),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.11)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.13),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: color.withValues(alpha: 0.24)),
+            ),
+            child: Icon(icon, color: color, size: 21),
+          ),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContactPanel(ThemeProvider theme) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.07),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _buildContactItem(
+                  icon: FontAwesomeIcons.telegram,
+                  label: 'Telegram',
+                  color: const Color(0xFF0D1117),
+                  onTap: () => _openUrl('https://t.me/Xseishz'),
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 36,
+                color: Colors.white.withValues(alpha: 0.1),
+              ),
+              Expanded(
+                child: _buildContactItem(
+                  icon: FontAwesomeIcons.whatsapp,
+                  label: 'WhatsApp',
+                  color: const Color(0xFF0D1117),
+                  onTap: () => _openUrl('https://wa.me/6285733612050'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContactItem({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            FaIcon(icon, color: color, size: 18),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIconButton({
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        ),
+        child: Center(child: FaIcon(icon, color: color, size: 18)),
+      ),
+    );
+  }
+
+  Widget _buildFooter(ThemeProvider theme) {
+    return Center(
+      child: Text(
+        'Powered by TEAM Zyvora - Eclipse',
+        style: TextStyle(
+          color: Colors.white.withValues(alpha: 0.48),
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.2,
         ),
       ),
     );
   }
 }
 
-// WEBA2APK_DYNAMIC_ICON_START
-class _DynamicIcon extends StatelessWidget {
-  final dynamic icon;
-  final double? size;
-  final Color? color;
+class _LandingGrid extends StatelessWidget {
+  final Color color;
 
-  const _DynamicIcon(this.icon, {Key? key, this.size, this.color}) : super(key: key);
+  const _LandingGrid({required this.color});
 
   @override
   Widget build(BuildContext context) {
-    if (icon == null) return const SizedBox(width: 0, height: 0);
-    bool isFontAwesome = false;
-    try {
-      if (icon.runtimeType.toString().contains('FaIcon') || 
-          icon.toString().contains('FaIcon') ||
-          icon.toString().contains('font_awesome_flutter') ||
-          icon.fontPackage == 'font_awesome_flutter') {
-        isFontAwesome = true;
-      }
-    } catch (_) {}
-    return Center(
-      widthFactor: 1.0,
-      heightFactor: 1.0,
-      child: isFontAwesome ? FaIcon(icon, size: size, color: color) : Icon(icon, size: size, color: color),
-    );
+    return CustomPaint(painter: _LandingGridPainter(color: color));
   }
 }
-// WEBA2APK_DYNAMIC_ICON_END
+
+class _LandingGridPainter extends CustomPainter {
+  final Color color;
+
+  _LandingGridPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.026)
+      ..strokeWidth = 0.8
+      ..style = PaintingStyle.stroke;
+    const gridSize = 34.0;
+
+    for (double x = 0; x <= size.width; x += gridSize) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+    for (double y = 0; y <= size.height; y += gridSize) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    final accentPaint = Paint()
+      ..color = color.withValues(alpha: 0.08)
+      ..strokeWidth = 1.2;
+    canvas.drawLine(
+      Offset(0, size.height * 0.22),
+      Offset(size.width, size.height * 0.12),
+      accentPaint,
+    );
+    canvas.drawLine(
+      Offset(size.width * 0.7, 0),
+      Offset(size.width, size.height * 0.36),
+      accentPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _LandingGridPainter oldDelegate) {
+    return oldDelegate.color != color;
+  }
+}

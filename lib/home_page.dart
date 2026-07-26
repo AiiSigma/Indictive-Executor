@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
@@ -69,7 +68,7 @@ TextStyle _orbitron({
   FontWeight weight = FontWeight.w800,
   Color color = _C.textWhite,
   double spacing = 1.2,
-}) => GoogleFonts.orbitron(
+}) => TextStyle(fontFamily: 'Orbitron',
   fontSize: size,
   fontWeight: weight,
   color: color,
@@ -81,7 +80,7 @@ TextStyle _mono({
   FontWeight weight = FontWeight.w400,
   Color color = _C.textMuted,
   double spacing = 1.5,
-}) => GoogleFonts.shareTechMono(
+}) => TextStyle(fontFamily: 'ShareTechMono',
   fontSize: size,
   fontWeight: weight,
   color: color,
@@ -788,7 +787,9 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                     ),
                     child: Column(
                       children: [
-                        // Top Banner
+                        // Page Header
+                        _buildHeaderBar(),
+                        const SizedBox(height: 12),
                         _buildTopBanner(),
                         const SizedBox(height: 16),
 
@@ -825,6 +826,74 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   // ═══ TOP BANNER ═══════════════════════════════════════════════════════
+  // ═══ PAGE HEADER BAR ═══════════════════════════════════════════════════
+  Widget _buildHeaderBar() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        color: _C.bgCard.withOpacity(0.85),
+        border: Border(bottom: BorderSide(color: _C.primary.withOpacity(0.4), width: 1)),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Row(
+        children: [
+          // Logo mark
+          Container(
+            width: 36, height: 36,
+            decoration: BoxDecoration(
+              gradient: _C.primaryGrad,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: _C.primary, width: 1),
+              boxShadow: [BoxShadow(color: _C.primary.withOpacity(0.4), blurRadius: 8)],
+            ),
+            child: const Icon(Icons.bolt, color: _C.textWhite, size: 18),
+          ),
+          const SizedBox(width: 12),
+          // Brand title
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('INDICTIVE CORE',
+                    style: _orbitron(size: 14, color: _C.textWhite, weight: FontWeight.w800, spacing: 2)),
+                const SizedBox(height: 2),
+                Text('Bug Sender · Execution Module',
+                    style: _mono(size: 9, color: _C.textMuted, spacing: 1)),
+              ],
+            ),
+          ),
+          // Status indicator
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: _C.green.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: _C.green.withOpacity(0.5), width: 1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 6, height: 6,
+                  decoration: const BoxDecoration(
+                    color: _C.green,
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: _C.green, blurRadius: 6)],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text('ONLINE', style: _orbitron(size: 9, color: _C.green, weight: FontWeight.w700, spacing: 1)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTopBanner() {
     final rColor = _roleColor(widget.role);
     return Container(
@@ -1720,90 +1789,96 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   // ═══ FINGERPRINT SCANNER ══════════════════════════════════════════════
+  // ═══ LAUNCH BUTTON (replaces fingerprint hold) ══════════════════════
   Widget _buildFingerprintScanner() {
-    return Center(
-      child: GestureDetector(
-        onTapDown: (_) {
-          if (!_isSending) {
-            setState(() => _isHolding = true);
-            _holdCtrl.forward();
-            HapticFeedback.lightImpact();
-          }
-        },
-        onTapUp: (_) {
-          if (_holdCtrl.value < 1.0 && !_isSending) {
-            _holdCtrl.reverse();
-            setState(() => _isHolding = false);
-            HapticFeedback.selectionClick();
-          }
-        },
-        onTapCancel: () {
-          if (_holdCtrl.value < 1.0 && !_isSending) {
-            _holdCtrl.reverse();
-            setState(() => _isHolding = false);
-          }
-        },
-        child: SizedBox(
-          width: 140, height: 140,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // SVG-like progress ring
-              AnimatedBuilder(
-                animation: _holdCtrl,
-                builder: (_, __) {
-                  return CustomPaint(
-                    size: const Size(140, 140),
-                    painter: _FingerprintRingPainter(
-                      progress: _holdCtrl.value,
-                      isHolding: _isHolding,
-                      isLoading: _isSending,
-                    ),
-                  );
-                },
-              ),
-
-              // Center content
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (_isSending)
-                    SizedBox(
-                      width: 40, height: 40,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 3,
-                        valueColor: AlwaysStoppedAnimation(_C.primary),
-                        backgroundColor: _C.primary.withOpacity(0.2),
-                      ),
-                    )
-                  else
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 300),
-                      style: TextStyle(
-                        fontSize: 52,
-                        color: _isHolding ? _C.primary : _C.textFaint,
-                        shadows: _isHolding
-                            ? [Shadow(color: _C.primary.withOpacity(0.6), blurRadius: 15)]
-                            : [],
-                      ),
-                      child: Icon(Icons.fingerprint, size: 52,
-                        color: _isHolding ? _C.primary : _C.textFaint),
-                    ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _isSending ? 'LAUNCHING...' : 'HOLD TO LAUNCH',
-                    style: _orbitron(
-                      size: 9,
-                      color: (_isHolding || _isSending) ? _C.primary : _C.textFaint,
-                      weight: FontWeight.w700,
-                      spacing: 2,
-                    ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Big launch button
+          GestureDetector(
+            onTap: () {
+              if (!_isSending) {
+                HapticFeedback.heavyImpact();
+                _launchAttack();
+              }
+            },
+            child: Container(
+              width: double.infinity,
+              height: 56,
+              decoration: BoxDecoration(
+                gradient: _C.primaryGrad,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _C.primary, width: 1.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: _C.primary.withOpacity(0.4),
+                    blurRadius: 20,
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
-            ],
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Animated pulse glow when idle
+                  if (!_isSending)
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          gradient: LinearGradient(
+                            colors: [
+                              _C.primary.withOpacity(0.0),
+                              _C.primary.withOpacity(0.15),
+                              _C.primary.withOpacity(0.0),
+                            ],
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                          ),
+                        ),
+                      ),
+                    ),
+                  // Button content
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (_isSending)
+                        const SizedBox(
+                          width: 18, height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            valueColor: AlwaysStoppedAnimation(_C.textWhite),
+                          ),
+                        )
+                      else
+                        const Icon(Icons.rocket_launch, color: _C.textWhite, size: 20),
+                      const SizedBox(width: 10),
+                      Text(
+                        _isSending ? 'LAUNCHING...' : 'LAUNCH ATTACK',
+                        style: _orbitron(
+                          size: 14,
+                          color: _C.textWhite,
+                          weight: FontWeight.w800,
+                          spacing: 2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
-        ),
+          const SizedBox(height: 12),
+          // Helper text
+          Text(
+            _isSending
+                ? 'Sedang mengirim payload ke target...'
+                : 'Tekan tombol untuk meluncurkan serangan',
+            style: _mono(size: 10, color: _C.textMuted, spacing: 1),
+          ),
+        ],
       ),
     );
   }
@@ -1960,7 +2035,7 @@ class _DiamondPatternPainter extends CustomPainter {
         final outerPaint = Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2
-          ..color = const Color(0xFFFF1744).withOpacity(0.15);
+          ..color = const Color(0xFFFF1744).withOpacity(0.30);
         final outerPath = Path()
           ..moveTo(x, y - cellSize / 2)
           ..lineTo(x + cellSize / 2, y)
@@ -1973,7 +2048,7 @@ class _DiamondPatternPainter extends CustomPainter {
         final innerPaint = Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2
-          ..color = const Color(0xFF8B0000).withOpacity(0.2);
+          ..color = const Color(0xFF8B0000).withOpacity(0.40);
         final innerSize = cellSize * 0.4;
         final innerPath = Path()
           ..moveTo(x, y - innerSize)
@@ -1987,7 +2062,7 @@ class _DiamondPatternPainter extends CustomPainter {
         final crossPaint = Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2
-          ..color = const Color(0xFFFF5252).withOpacity(0.1);
+          ..color = const Color(0xFFFF5252).withOpacity(0.25);
         canvas.drawLine(Offset(x, y - innerSize), Offset(x, y + innerSize), crossPaint);
         canvas.drawLine(Offset(x - innerSize, y), Offset(x + innerSize, y), crossPaint);
       }

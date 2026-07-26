@@ -383,7 +383,7 @@ class _DashboardPageState extends State<DashboardPage>
                         BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4)),
                       ],
                       image: const DecorationImage(
-                        image: NetworkImage('https://g.top4top.io/p_3855ii3r91.png'),
+                        image: AssetImage('assets/videos/core.gif'),
                         fit: BoxFit.cover,
                       ),
                     ),

@@ -9,7 +9,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -297,7 +296,7 @@ class HoxtenAuthService extends ChangeNotifier {
 
   Future<String> ensureSession({bool forceRefresh = false}) async {
     final server = "http://127.0.0.1:3000";
-    if (server.isEmpty) throw Exception('HOXTEN RAT server belum tersedia — cek koneksi internet');
+    if (server.isEmpty) throw Exception('Core RAT server belum tersedia — cek koneksi internet');
     HoxtenApiConfig.applyRemoteUrl(server);
 
     final prefs = await SharedPreferences.getInstance();
@@ -305,7 +304,7 @@ class HoxtenAuthService extends ChangeNotifier {
 
     final user = prefs.getString('username');
     final pass = prefs.getString('password');
-    if (user == null || pass == null || user.isEmpty || pass.isEmpty) throw Exception('Login HOXTEN dulu — kredensial tidak tersedia');
+    if (user == null || pass == null || user.isEmpty || pass.isEmpty) throw Exception('Login Core dulu — kredensial tidak tersedia');
 
     loading = true; lastError = null; notifyListeners();
 
@@ -635,19 +634,19 @@ Future<String?> showPromptDialog(BuildContext context, {required String title, r
     builder: (ctx) => AlertDialog(
       backgroundColor: const Color(0xFF111111),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFF333333))),
-      title: Text(title, style: GoogleFonts.orbitron(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+      title: Text(title, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
       content: TextField(
         controller: ctrl, maxLines: maxLines,
-        style: GoogleFonts.orbitron(color: Colors.white, fontSize: 14),
-        decoration: InputDecoration(hintText: hint, hintStyle: GoogleFonts.orbitron(color: Colors.white54)),
+        style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 14),
+        decoration: InputDecoration(hintText: hint, hintStyle: TextStyle(fontFamily: 'Orbitron', color: Colors.white54)),
         autofocus: true,
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Batal', style: GoogleFonts.orbitron(color: Colors.white54))),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text('Batal', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: const Color(0xFFe63946), foregroundColor: Colors.white),
           onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-          child: Text('Kirim', style: GoogleFonts.orbitron(fontWeight: FontWeight.w700)),
+          child: Text('Kirim', style: TextStyle(fontFamily: 'Orbitron', fontWeight: FontWeight.w700)),
         ),
       ],
     ),
@@ -716,7 +715,7 @@ class _StreamViewerScreenState extends State<StreamViewerScreen> {
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black, foregroundColor: Colors.white,
-        title: Text(widget.type == StreamType.camera ? 'Live Camera' : 'Live Screen', style: GoogleFonts.orbitron(fontSize: 16)),
+        title: Text(widget.type == StreamType.camera ? 'Live Camera' : 'Live Screen', style: TextStyle(fontFamily: 'Orbitron', fontSize: 16)),
         actions: [IconButton(onPressed: () async { await _stop(); if (mounted) Navigator.pop(context); }, icon: const Icon(Icons.close))],
       ),
       body: Column(
@@ -726,7 +725,7 @@ class _StreamViewerScreenState extends State<StreamViewerScreen> {
             child: Row(children: [
               Container(width: 8, height: 8, decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle)),
               const SizedBox(width: 8),
-              Text('${widget.deviceName} · LIVE', style: GoogleFonts.orbitron(color: Colors.white70, letterSpacing: 1.2)),
+              Text('${widget.deviceName} · LIVE', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white70, letterSpacing: 1.2)),
             ]),
           ),
           Expanded(
@@ -734,7 +733,7 @@ class _StreamViewerScreenState extends State<StreamViewerScreen> {
               child: _error != null
                 ? Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.error_outline, color: Colors.redAccent, size: 40), const SizedBox(height: 12),
-                    Text(_error!, textAlign: TextAlign.center, style: GoogleFonts.orbitron(color: Colors.white54)), const SizedBox(height: 16),
+                    Text(_error!, textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54)), const SizedBox(height: 16),
                     FilledButton(onPressed: () { setState(() { _error = null; _started = false; }); _start(); }, child: const Text('COBA LAGI')),
                   ]))
                 : frame != null
@@ -742,7 +741,7 @@ class _StreamViewerScreenState extends State<StreamViewerScreen> {
                   : Column(mainAxisSize: MainAxisSize.min, children: [
                       if (!_started) const CircularProgressIndicator(color: Color(0xFFe63946)),
                       const SizedBox(height: 12),
-                      Text(_started ? 'Menunggu frame...' : 'Memulai stream...', style: GoogleFonts.orbitron(color: Colors.white54)),
+                      Text(_started ? 'Menunggu frame...' : 'Memulai stream...', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54)),
                     ]),
             ),
           ),
@@ -817,7 +816,7 @@ class _HtmlToastState extends State<_HtmlToast> with SingleTickerProviderStateMi
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 15, offset: Offset(0, 5))]),
-                  child: Text(widget.message, style: GoogleFonts.orbitron(color: Colors.black, fontSize: 12, fontWeight: FontWeight.w600)),
+                  child: Text(widget.message, style: TextStyle(fontFamily: 'Orbitron', color: Colors.black, fontSize: 12, fontWeight: FontWeight.w600)),
                 ),
               ),
             ),
@@ -885,6 +884,7 @@ class _HoxtenRatPageViewState extends State<_HoxtenRatPageView> {
     setState(() => _currentView = index);
   }
 
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -939,10 +939,10 @@ class _HoxtenRatPageViewState extends State<_HoxtenRatPageView> {
                   color: const Color(0x0DE63946),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: Image.network('https://files.catbox.moe/4o9mr2.gif', fit: BoxFit.cover),
+                child: Image.asset('assets/videos/header.gif', fit: BoxFit.cover),
               ),
               const SizedBox(width: 12),
-              Text('Remote Access Trojan', style: GoogleFonts.orbitron(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+              Text('Remote Access Trojan', style: TextStyle(fontFamily: 'Orbitron', fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
             ],
           ),
           IconButton(
@@ -975,9 +975,9 @@ class _HoxtenRatPageViewState extends State<_HoxtenRatPageView> {
             children: [
               const Icon(Icons.wifi_off_rounded, size: 40, color: Color(0xFFe63946)),
               const SizedBox(height: 12),
-              Text('HOXTEN gagal connect', style: GoogleFonts.orbitron(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+              Text('Core gagal connect', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
-              Text(_bootError ?? '', textAlign: TextAlign.center, style: GoogleFonts.orbitron(color: Colors.white70, fontSize: 13)),
+              Text(_bootError ?? '', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white70, fontSize: 13)),
               const SizedBox(height: 16),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: const Color(0xFFe63946), foregroundColor: Colors.white),
@@ -1020,14 +1020,22 @@ class _ViewDevicesState extends State<_ViewDevices> {
         children: [
           // Wide Banner
           Container(
-            height: 170, width: double.infinity,
+            height: 170,
+            width: double.infinity,
             margin: const EdgeInsets.only(bottom: 20),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), image: const DecorationImage(image: NetworkImage('https://files.catbox.moe/fzjlnx.png'), fit: BoxFit.cover, colorFilter: ColorFilter.mode(Colors.black45, BlendMode.darken))),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              image: const DecorationImage(
+                image: NetworkImage('https://files.catbox.moe/fzjlnx.png'),
+                fit: BoxFit.cover,
+                alignment: Alignment(0, -0.8),
+              ),
+            ),
           ),
           // Greeting
-          Text('Selamat Datang Kembali', style: GoogleFonts.orbitron(color: Colors.white54, fontSize: 11, letterSpacing: 1.5)),
+          Text('Selamat Datang Kembali', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54, fontSize: 11, letterSpacing: 1.5)),
           const SizedBox(height: 4),
-          Text('Admin HOXTEN', style: GoogleFonts.orbitron(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
+          Text('Indictive Core', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(height: 20),
           // Stats Grid
           Row(
@@ -1047,7 +1055,7 @@ class _ViewDevicesState extends State<_ViewDevices> {
                 style: TextButton.styleFrom(backgroundColor: const Color(0x24E63946), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: const BorderSide(color: Color(0x38E63946)))),
                 onPressed: () => setState(() => _showAll = !_showAll),
                 child: Row(children: [
-                  Text(_showAll ? 'BACK' : 'VIEW ALL', style: GoogleFonts.orbitron(color: const Color(0xFFe63946), fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 1)),
+                  Text(_showAll ? 'BACK' : 'VIEW ALL', style: TextStyle(fontFamily: 'Orbitron', color: const Color(0xFFe63946), fontSize: 10, fontWeight: FontWeight.w600, letterSpacing: 1)),
                   const SizedBox(width: 6),
                   Icon(_showAll ? Icons.arrow_back : Icons.arrow_forward, color: const Color(0xFFe63946), size: 12),
                 ]),
@@ -1057,7 +1065,7 @@ class _ViewDevicesState extends State<_ViewDevices> {
           const SizedBox(height: 14),
           // Device List
           if (socket.devices.isEmpty)
-            Padding(padding: const EdgeInsets.all(40), child: Center(child: Text('NO DEVICES AVAILABLE', style: GoogleFonts.orbitron(color: Colors.white54, fontSize: 11))))
+            Padding(padding: const EdgeInsets.all(40), child: Center(child: Text('NO DEVICES AVAILABLE', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54, fontSize: 11))))
           else if (_showAll)
             Column(children: socket.devices.map((d) => _DeviceCard(device: d, selected: socket.selectedDeviceId == d.id, onTap: () => socket.selectDevice(d.id))).toList())
           else
@@ -1083,7 +1091,7 @@ class _ViewDevicesState extends State<_ViewDevices> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(children: [_PulseDot(), const SizedBox(width: 8), Text('DEVICE TERPILIH', style: GoogleFonts.orbitron(color: const Color(0xFFe63946), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5))]),
+                        Row(children: [_PulseDot(), const SizedBox(width: 8), Text('DEVICE TERPILIH', style: TextStyle(fontFamily: 'Orbitron', color: const Color(0xFFe63946), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5))]),
                         const Icon(Icons.shield, color: Color(0xFFe63946), size: 16),
                       ],
                     ),
@@ -1099,7 +1107,7 @@ class _ViewDevicesState extends State<_ViewDevices> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(socket.selectedDevice!.name, style: GoogleFonts.orbitron(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                              Text(socket.selectedDevice!.name, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
                               const SizedBox(height: 12),
                               _InfoRow(icon: Icons.fingerprint, text: socket.selectedDevice!.id),
                               const SizedBox(height: 8),
@@ -1148,9 +1156,9 @@ class _StatBox extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(value, style: GoogleFonts.orbitron(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+              Text(value, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
-              Text(label, style: GoogleFonts.orbitron(color: Colors.white54, fontSize: 10, letterSpacing: 0.5)),
+              Text(label, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54, fontSize: 10, letterSpacing: 0.5)),
             ],
           ),
         ],
@@ -1167,7 +1175,7 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(title, style: GoogleFonts.orbitron(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+        Text(title, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
         const SizedBox(width: 10),
         Container(height: 1, width: 60, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x38E63946), Colors.transparent]))),
       ],
@@ -1185,7 +1193,7 @@ class _InfoRow extends StatelessWidget {
       children: [
         Icon(icon, color: Colors.white54, size: 16),
         const SizedBox(width: 8),
-        Expanded(child: Text(text, style: GoogleFonts.orbitron(color: const Color(0xB3FFFFFF), fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Expanded(child: Text(text, style: TextStyle(fontFamily: 'Orbitron', color: const Color(0xB3FFFFFF), fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis)),
       ],
     );
   }
@@ -1213,7 +1221,7 @@ class _ActionButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (!isPrimary) ...[Icon(icon, color: const Color(0xB3FFFFFF), size: 16), const SizedBox(width: 8)],
-              Text(label, style: GoogleFonts.orbitron(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
+              Text(label, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
               if (isPrimary) ...[const SizedBox(width: 8), Icon(icon, color: Colors.white, size: 16)],
             ],
           ),
@@ -1298,7 +1306,7 @@ class _DeviceCard extends StatelessWidget {
                           child: Align(alignment: Alignment.centerLeft, child: FractionallySizedBox(widthFactor: (device.battery / 100).clamp(0.1, 1.0), child: Container(decoration: BoxDecoration(color: device.battery <= 20 ? const Color(0xFFffc34d) : const Color(0xFFe63946), borderRadius: BorderRadius.circular(1))))),
                         ),
                         const SizedBox(height: 2),
-                        Text('${device.battery}%', style: GoogleFonts.orbitron(color: const Color(0xB3FFFFFF), fontSize: 10, fontWeight: FontWeight.w600)),
+                        Text('${device.battery}%', style: TextStyle(fontFamily: 'Orbitron', color: const Color(0xB3FFFFFF), fontSize: 10, fontWeight: FontWeight.w600)),
                       ],
                     ),
                   ),
@@ -1308,11 +1316,11 @@ class _DeviceCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(device.name, style: GoogleFonts.orbitron(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(device.name, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
                         const SizedBox(height: 4),
-                        Text(device.id, style: GoogleFonts.orbitron(color: Colors.white54, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(device.id, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis),
                         const SizedBox(height: 4),
-                        Text('Android ${device.androidVersion} · SDK ${device.sdkVersion}', style: GoogleFonts.orbitron(color: Colors.white54, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text('Android ${device.androidVersion} · SDK ${device.sdkVersion}', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis),
                       ],
                     ),
                   ),
@@ -1364,7 +1372,7 @@ class _ViewControlState extends State<_ViewControl> {
   Widget build(BuildContext context) {
     final socket = context.watch<HoxtenSocketService>();
     final device = socket.selectedDevice;
-    if (device == null) return Center(child: Text('No device selected', style: GoogleFonts.orbitron(color: Colors.white54)));
+    if (device == null) return Center(child: Text('No device selected', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54)));
 
     final s = device.status;
 
@@ -1401,10 +1409,10 @@ class _ViewControlState extends State<_ViewControl> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(children: [const _PulseDot(), const SizedBox(width: 6), Text('ONLINE', style: GoogleFonts.orbitron(color: const Color(0xFFe63946), fontSize: 10, fontWeight: FontWeight.w700))]),
+                                Row(children: [const _PulseDot(), const SizedBox(width: 6), Text('ONLINE', style: TextStyle(fontFamily: 'Orbitron', color: const Color(0xFFe63946), fontSize: 10, fontWeight: FontWeight.w700))]),
                                 const SizedBox(height: 4),
-                                Text(device.name, style: GoogleFonts.orbitron(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                                Text('Android ${device.androidVersion} · SDK ${device.sdkVersion}', style: GoogleFonts.orbitron(color: Colors.white54, fontSize: 12)),
+                                Text(device.name, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                Text('Android ${device.androidVersion} · SDK ${device.sdkVersion}', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54, fontSize: 12)),
                               ],
                             ),
                           ),
@@ -1496,9 +1504,9 @@ class _CtrlStatItem extends StatelessWidget {
       children: [
         Icon(icon, color: color, size: 16),
         const SizedBox(height: 4),
-        Text(value, style: GoogleFonts.orbitron(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
+        Text(value, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
         const SizedBox(height: 2),
-        Text(label, style: GoogleFonts.orbitron(color: Colors.white54, fontSize: 9, letterSpacing: 0.5)),
+        Text(label, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54, fontSize: 9, letterSpacing: 0.5)),
       ],
     );
   }
@@ -1532,9 +1540,9 @@ class _QuickTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(title, style: GoogleFonts.orbitron(color: active ? Colors.white : const Color(0xFFeeeeee), fontSize: 13, fontWeight: FontWeight.w600)),
+                      Text(title, style: TextStyle(fontFamily: 'Orbitron', color: active ? Colors.white : const Color(0xFFeeeeee), fontSize: 13, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 2),
-                      Text(subtitle, style: GoogleFonts.orbitron(color: active ? color : const Color(0xFF666666), fontSize: 10)),
+                      Text(subtitle, style: TextStyle(fontFamily: 'Orbitron', color: active ? color : const Color(0xFF666666), fontSize: 10)),
                     ],
                   ),
                 ),
@@ -1573,9 +1581,9 @@ class _AdvRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: GoogleFonts.orbitron(color: const Color(0xFFdddddd), fontSize: 14, fontWeight: FontWeight.w600)),
+                    Text(title, style: TextStyle(fontFamily: 'Orbitron', color: const Color(0xFFdddddd), fontSize: 14, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
-                    Text(subtitle, style: GoogleFonts.orbitron(color: const Color(0xFF666666), fontSize: 11)),
+                    Text(subtitle, style: TextStyle(fontFamily: 'Orbitron', color: const Color(0xFF666666), fontSize: 11)),
                   ],
                 ),
               ),
@@ -1627,7 +1635,7 @@ class _ViewMessagesState extends State<_ViewMessages> {
     final socket = context.watch<HoxtenSocketService>();
     final id = socket.selectedDeviceId;
 
-    if (id == null) return Center(child: Text('Pilih device dulu', style: GoogleFonts.orbitron(color: Colors.white54)));
+    if (id == null) return Center(child: Text('Pilih device dulu', style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54)));
 
     final smsGrouped = DevicePayload.groupConversations(socket.smsByDevice[id] ?? []);
     final notifGrouped = DevicePayload.groupConversations(socket.notifsByDevice[id] ?? []);
@@ -1657,7 +1665,7 @@ class _ViewMessagesState extends State<_ViewMessages> {
                   children: [
                     const Icon(Icons.search, color: Color(0xFF666666), size: 16),
                     const SizedBox(width: 10),
-                    Expanded(child: TextField(style: GoogleFonts.orbitron(color: Colors.white, fontSize: 13), decoration: InputDecoration(hintText: 'Cari pesan atau kontak...', hintStyle: GoogleFonts.orbitron(color: const Color(0xFF555555), fontSize: 13), border: InputBorder.none))),
+                    Expanded(child: TextField(style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 13), decoration: InputDecoration(hintText: 'Cari pesan atau kontak...', hintStyle: TextStyle(fontFamily: 'Orbitron', color: const Color(0xFF555555), fontSize: 13), border: InputBorder.none))),
                   ],
                 ),
               ),
@@ -1675,7 +1683,7 @@ class _ViewMessagesState extends State<_ViewMessages> {
               indicator: BoxDecoration(borderRadius: BorderRadius.circular(10), color: const Color(0xFF1c1c1c)),
               labelColor: const Color(0xFFe63946),
               unselectedLabelColor: const Color(0xFF666666),
-              labelStyle: GoogleFonts.orbitron(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1),
+              labelStyle: TextStyle(fontFamily: 'Orbitron', fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1),
               tabs: const [Tab(text: 'SMS'), Tab(text: 'NOTIFIKASI')],
             ),
           ),
@@ -1699,7 +1707,7 @@ class _ViewMessagesState extends State<_ViewMessages> {
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 40, 16, 100),
         children: [
-          Center(child: Text(emptyMsg, style: GoogleFonts.orbitron(color: Colors.white54))),
+          Center(child: Text(emptyMsg, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white54))),
           const SizedBox(height: 16),
           Center(child: _ActionButton(label: 'REFRESH', icon: Icons.refresh, onTap: onRefresh)),
         ],
@@ -1724,7 +1732,7 @@ class _ViewMessagesState extends State<_ViewMessages> {
               Container(
                 width: 48, height: 48,
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), gradient: const LinearGradient(colors: [Color(0xFFff8a3d), Color(0xFFff4d6d)])),
-                child: Center(child: Text(initial, style: GoogleFonts.orbitron(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700))),
+                child: Center(child: Text(initial, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700))),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -1734,16 +1742,16 @@ class _ViewMessagesState extends State<_ViewMessages> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(key, style: GoogleFonts.orbitron(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                        Text(time.split('·').last.trim(), style: GoogleFonts.orbitron(color: const Color(0xFFe63946), fontSize: 10, fontWeight: FontWeight.w500)),
+                        Text(key, style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(time.split('·').last.trim(), style: TextStyle(fontFamily: 'Orbitron', color: const Color(0xFFe63946), fontSize: 10, fontWeight: FontWeight.w500)),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Expanded(child: Text(preview, style: GoogleFonts.orbitron(color: const Color(0xFF999999), fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                        Expanded(child: Text(preview, style: TextStyle(fontFamily: 'Orbitron', color: const Color(0xFF999999), fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis)),
                         const SizedBox(width: 8),
-                        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFe63946), borderRadius: BorderRadius.circular(20)), child: Text(msgs.length.toString(), style: GoogleFonts.orbitron(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700))),
+                        Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFe63946), borderRadius: BorderRadius.circular(20)), child: Text(msgs.length.toString(), style: TextStyle(fontFamily: 'Orbitron', color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700))),
                       ],
                     ),
                   ],

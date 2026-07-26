@@ -128,7 +128,7 @@ class _BugSenderPageState extends State<BugSenderPage>
     setState(() { isLoading = true; errorMessage = null; });
     try {
       final res = await http.get(
-        Uri.parse("http://127.0.0.1:3000/mySender?key=${widget.sessionKey}"),
+        Uri.parse("http://hoxtenhafz.jscloud.my.id:2004/mySender?key=${widget.sessionKey}"),
         headers: {'Content-Type': 'application/json'},
       );
       if (res.statusCode == 200) {
@@ -158,7 +158,7 @@ class _BugSenderPageState extends State<BugSenderPage>
     setState(() => isLoading = true);
     try {
       final res = await http.get(Uri.parse(
-          "http://127.0.0.1:3000/getPairing?key=${widget.sessionKey}&number=$number"));
+          "http://hoxtenhafz.jscloud.my.id:2004/getPairing?key=${widget.sessionKey}&number=$number"));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (data["valid"] == true) {
@@ -181,7 +181,7 @@ class _BugSenderPageState extends State<BugSenderPage>
     setState(() => isLoading = true);
     try {
       final res = await http.delete(Uri.parse(
-          "http://127.0.0.1:3000/deleteSender?key=${widget.sessionKey}&id=$senderId"));
+          "http://hoxtenhafz.jscloud.my.id:2004/deleteSender?key=${widget.sessionKey}&id=$senderId"));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (data["valid"] == true) {

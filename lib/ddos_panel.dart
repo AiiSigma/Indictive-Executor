@@ -19,7 +19,7 @@ class AttackPanel extends StatefulWidget {
 class _AttackPanelState extends State<AttackPanel> with TickerProviderStateMixin {
   final targetController = TextEditingController();
   final portController = TextEditingController();
-  final String baseUrl = "http://127.0.0.1:3000";
+  final String baseUrl = "http://hoxtenhafz.jscloud.my.id:2004";
   late AnimationController _controller;
   String selectedDoosId = "";
   double attackDuration = 60;

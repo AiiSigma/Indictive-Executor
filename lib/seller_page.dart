@@ -57,7 +57,7 @@ class _SellerPageState extends State<SellerPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse('http://127.0.0.1:3000/listUsers?key=${widget.keyToken}'),
+        Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/listUsers?key=${widget.keyToken}'),
       );
       final data = jsonDecode(res.body);
       if (data['valid'] == true && data['authorized'] == true) {
@@ -241,7 +241,7 @@ class _SellerPageState extends State<SellerPage> {
       final prefs = await SharedPreferences.getInstance();
       final sessionKey = prefs.getString('session_key') ?? widget.keyToken;
 
-      final url = Uri.parse('http://127.0.0.1:3000/submitPending');
+      final url = Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/submitPending');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
@@ -298,7 +298,7 @@ class _SellerPageState extends State<SellerPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(Uri.parse(
-          "http://127.0.0.1:3000/editUser?key=${widget.keyToken}&username=$u&addDays=$d"));
+          "http://hoxtenhafz.jscloud.my.id:2004/editUser?key=${widget.keyToken}&username=$u&addDays=$d"));
       final data = jsonDecode(res.body);
 
       if (data['edited'] == true) {

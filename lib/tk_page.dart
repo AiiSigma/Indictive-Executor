@@ -65,7 +65,7 @@ class _TkPageState extends State<TkPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse('http://127.0.0.1:3000/listUsers?key=$sessionKey'),
+        Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/listUsers?key=$sessionKey'),
       );
       final data = jsonDecode(res.body);
       if (data['valid'] == true && data['authorized'] == true) {
@@ -107,7 +107,7 @@ class _TkPageState extends State<TkPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse('http://127.0.0.1:3000/deleteUser?key=$sessionKey&username=$username'),
+        Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/deleteUser?key=$sessionKey&username=$username'),
       );
       final data = jsonDecode(res.body);
       if (data['deleted'] == true) {
@@ -271,7 +271,7 @@ class _TkPageState extends State<TkPage> {
       final prefs = await SharedPreferences.getInstance();
       final sessionKey = prefs.getString('session_key') ?? widget.sessionKey;
 
-      final url = Uri.parse('http://127.0.0.1:3000/submitPending');
+      final url = Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/submitPending');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
@@ -323,7 +323,7 @@ class _TkPageState extends State<TkPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse('http://127.0.0.1:3000/editUser?key=$sessionKey&username=$username&day=$day'),
+        Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/editUser?key=$sessionKey&username=$username&day=$day'),
       );
       final data = jsonDecode(res.body);
       if (data['edited'] == true || data['updated'] == true) {

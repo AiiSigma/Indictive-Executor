@@ -41,7 +41,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
   Future<void> _loadActivities() async {
     // Definisikan baseUrl di dalam fungsi (Local Variable)
     // Ganti dengan IP dan PORT server Anda
-    const baseUrl = "http://127.0.0.1:3000";
+    const baseUrl = "http://hoxtenhafz.jscloud.my.id:2004";
 
     try {
       // Request ke endpoint baru yang kita buat

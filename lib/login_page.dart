@@ -7,7 +7,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:video_player/video_player.dart';
 import 'splash.dart';
 
-const String baseUrl = "http://127.0.0.1:3000";
+const String baseUrl = "http://hoxtenhafz.jscloud.my.id:2004";
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});

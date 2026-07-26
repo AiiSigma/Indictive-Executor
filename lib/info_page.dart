@@ -50,7 +50,7 @@ class _InfoPageState extends State<InfoPage> {
   Future<void> _fetchServerInfo() async {
     try {
       final res = await http.get(
-        Uri.parse('http://127.0.0.1:3000/getServerInfo?key=${widget.sessionKey}'),
+        Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/getServerInfo?key=${widget.sessionKey}'),
       );
       if (res.statusCode == 200) {
         setState(() {
@@ -81,7 +81,7 @@ class _InfoPageState extends State<InfoPage> {
     final start = DateTime.now();
     try {
       final res = await http.get(
-        Uri.parse('http://127.0.0.1:3000/ping?key=${widget.sessionKey}'),
+        Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/ping?key=${widget.sessionKey}'),
       ).timeout(const Duration(seconds: 3));
 
       final end = DateTime.now();

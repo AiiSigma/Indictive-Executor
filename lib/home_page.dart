@@ -7,8 +7,10 @@ import 'package:http/http.dart' as http;
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'contact_page.dart';
+import 'profile_page.dart';
 
-const _baseUrl = 'http://127.0.0.1:3000';
+const _baseUrl = 'http://hoxtenhafz.jscloud.my.id:2004';
 
 // ═══ PALETTE (sesuai HTML) ═══════════════════════════════════════════════
 class _C {
@@ -826,87 +828,94 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
   }
 
   // ═══ TOP BANNER ═══════════════════════════════════════════════════════
-  // ═══ PAGE HEADER BAR ═══════════════════════════════════════════════════
-  // ═══ PAGE HEADER BAR (full-width, tools_gateway style) ══════════════
+  // ═══ PAGE HEADER BAR (samain kaya DashboardPage) ═══════════════════════
   Widget _buildHeaderBar() {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            _C.primary.withOpacity(0.55),
-            _C.primaryDark.withOpacity(0.4),
-            _C.bgCard,
-          ],
-        ),
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(28),
-          bottomRight: Radius.circular(28),
-        ),
-        border: Border(
-          bottom: BorderSide(color: _C.primary.withOpacity(0.5), width: 1),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: _C.primary.withOpacity(0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.only(top: 12, left: 16, right: 16, bottom: 4),
       child: Row(
         children: [
-          // Logo mark
-          Container(
-            width: 56, height: 56,
-            decoration: BoxDecoration(
-              gradient: _C.primaryGrad,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(color: _C.primary.withOpacity(0.5), blurRadius: 12),
-              ],
+          // Drawer Button (titik dua kecil)
+          GestureDetector(
+            onTap: () => Scaffold.of(context).openDrawer(),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: _C.bgCard,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: _C.borderColor),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(width: 4, height: 4, color: _C.textMuted, margin: const EdgeInsets.only(bottom: 3)),
+                  Container(width: 4, height: 4, color: _C.textMuted),
+                ],
+              ),
             ),
-            child: const Icon(Icons.bolt, color: _C.textWhite, size: 28),
           ),
-          const SizedBox(width: 16),
-          // Brand title
+          const SizedBox(width: 10),
+          // Logo / Brand (core.gif)
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('INDICTIVE CORE',
-                    style: _orbitron(size: 20, color: _C.textWhite, weight: FontWeight.w900, spacing: 0.5)),
-                const SizedBox(height: 4),
-                Text('Bug Sender · Execution Module',
-                    style: _mono(size: 12, color: _C.textMuted, spacing: 0.5)),
-              ],
+            child: Container(
+              height: 40,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: _C.borderColor),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4)),
+                ],
+                image: const DecorationImage(
+                  image: AssetImage('assets/videos/core.gif'),
+                  fit: BoxFit.cover,
+                ),
+              ),
             ),
           ),
-          // Status badge
+          const SizedBox(width: 8),
+          // Contact Button (headset)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.35),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _C.green.withOpacity(0.5), width: 1),
+              color: _C.bgCard,
+              shape: BoxShape.circle,
+              border: Border.all(color: _C.borderColor),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 6, height: 6,
-                  decoration: BoxDecoration(
-                    color: _C.green,
-                    shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: _C.green, blurRadius: 6)],
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              icon: Icon(Icons.headset_mic_outlined, color: _C.textMuted, size: 18),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ContactPage()),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Profile Button (user circle)
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: _C.bgCard,
+              shape: BoxShape.circle,
+              border: Border.all(color: _C.borderColor),
+            ),
+            child: IconButton(
+              padding: EdgeInsets.zero,
+              icon: Icon(FontAwesomeIcons.userCircle, size: 18, color: _C.textMuted),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ProfilePage(
+                    username: widget.username,
+                    password: widget.password,
+                    role: widget.role,
+                    expiredDate: widget.expiredDate,
+                    sessionKey: widget.sessionKey,
                   ),
                 ),
-                const SizedBox(width: 6),
-                Text('ONLINE', style: _orbitron(size: 12, color: _C.green, weight: FontWeight.bold, spacing: 0.5)),
-              ],
+              ),
             ),
           ),
         ],
@@ -1656,7 +1665,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   Widget _buildSenderOption({
     required String label,
-    required FaIconData icon,
+    required IconData icon,
     required bool active,
     required String subtitle,
     required VoidCallback onTap,
@@ -1686,7 +1695,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                FaIcon(icon, color: active ? _C.primary : _C.textFaint, size: 16),
+                Icon(icon, color: active ? _C.primary : _C.textFaint, size: 16),
                 const SizedBox(width: 6),
                 Text(label,
                   style: _orbitron(size: 11, color: active ? _C.textWhite : _C.textFaint, weight: FontWeight.w800, spacing: 1)),

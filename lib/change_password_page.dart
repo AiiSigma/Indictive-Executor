@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
-const String baseUrl = "http://127.0.0.1:3000";
+const String baseUrl = "http://hoxtenhafz.jscloud.my.id:2004";
 
 class ChangePasswordPage extends StatefulWidget {
   final String username;

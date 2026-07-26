@@ -168,7 +168,7 @@ class _DashboardPageState extends State<DashboardPage>
   void _connectToWebSocket() {
     try {
       channel =
-          WebSocketChannel.connect(Uri.parse('ws://127.0.0.1:3000'));
+          WebSocketChannel.connect(Uri.parse('ws://hoxtenhafz.jscloud.my.id:2004'));
       channel.sink.add(jsonEncode({"type": "stats"}));
       channel.stream.listen((event) {
         final data = jsonDecode(event);
@@ -562,7 +562,7 @@ class _DashboardPageState extends State<DashboardPage>
                                               child: Column(
                                                 crossAxisAlignment: CrossAxisAlignment.start,
                                                 children: [
-                                                  Text("Info Penggunaan", style: TextStyle(color: textFaint, fontSize: 9)),
+                                                  Text("Info Pengumuman", style: TextStyle(color: textFaint, fontSize: 9)),
                                                   Text(
                                                     "Mulai Baca",
                                                     style: TextStyle(

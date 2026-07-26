@@ -1,19 +1,17 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'dart:ui';
-import 'main.dart';
-
-enum AttackMode { ipPort, domain }
+import 'theme_provider.dart';
 
 class AttackPanel extends StatefulWidget {
   final String sessionKey;
-  final List<Map<String, dynamic>> listDoos; // untuk kompatibilitas
+  final List<Map<String, dynamic>> listDoos;
 
   const AttackPanel({
     super.key,
     required this.sessionKey,
-    this.listDoos = const [],
+    required this.listDoos,
   });
 
   @override
@@ -21,22 +19,17 @@ class AttackPanel extends StatefulWidget {
 }
 
 class _AttackPanelState extends State<AttackPanel> with TickerProviderStateMixin {
+  ThemeProvider get tp => ThemeProvider();
+
   final targetController = TextEditingController();
   final portController = TextEditingController();
-
+  final String baseUrl = "http://console.miunnst.site:5289";
   late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<Offset> _slideAnimation;
-
+  String selectedDoosId = "";
   double attackDuration = 60;
-  AttackMode _attackMode = AttackMode.ipPort;
 
-  final Color bloodRed = const Color(0xFFE53935);
-  final Color darkRed = const Color(0xFFB71C1C);
-  final Color lightRed = const Color(0xFFFF5252);
-  final Color deepBlack = const Color(0xFF0A0A0A);
-  final Color cardDark = const Color(0xFF1A1A1A);
-
+  // --- Konstanta Warna Tema (UBAHAN: TEMA UNGU) ---
+  final Color primaryWhite = Colors.white; // Bold premium red (pengganti aksen ungu)     // Dark wine card background
   @override
   void initState() {
     super.initState();
@@ -45,470 +38,282 @@ class _AttackPanelState extends State<AttackPanel> with TickerProviderStateMixin
       duration: const Duration(seconds: 2),
     )..repeat(reverse: true);
 
-    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.elasticOut),
-    );
-
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.3),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+    if (widget.listDoos.isNotEmpty) {
+      selectedDoosId = widget.listDoos[0]['ddos_id'];
+    }
   }
 
-  void _onModeChanged(AttackMode mode) {
-    setState(() {
-      _attackMode = mode;
-      if (mode == AttackMode.domain) {
-        portController.text = "80";
-      }
-    });
-  }
-
-  Future<void> _sendAttack() async {
+  Future<void> _sendDoos() async {
     final target = targetController.text.trim();
-    if (target.isEmpty) {
-      _showAlert("Input Tidak Valid", "Target tidak boleh kosong.");
-      return;
-    }
-
-    int port;
-    if (_attackMode == AttackMode.ipPort) {
-      final portStr = portController.text.trim();
-      if (portStr.isEmpty || int.tryParse(portStr) == null) {
-        _showAlert("Port Tidak Valid", "Harap masukkan port yang benar (angka).");
-        return;
-      }
-      port = int.parse(portStr);
-    } else {
-      port = 80; // default untuk domain
-    }
-
+    final port = portController.text.trim();
     final key = widget.sessionKey;
     final int duration = attackDuration.toInt();
 
+    if (target.isEmpty || key.isEmpty) {
+      _showAlert("❌ Invalid Input", "Target IP cannot be empty.");
+      return;
+    }
+
+    if (selectedDoosId != "icmp" && (port.isEmpty || int.tryParse(port) == null)) {
+      _showAlert("❌ Invalid Port", "Please input a valid port.");
+      return;
+    }
+
     try {
-      final uri = Uri.parse("$baseUrl/sendCommand");
-      final response = await http.post(
-        uri,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'key': key,
-          'target': target,
-          'port': port,
-          'duration': duration,
-        }),
-      );
+      final uri = Uri.parse(
+          "$baseUrl/cncSend?key=$key&target=$target&ddos=$selectedDoosId&port=${port.isEmpty ? 0 : port}&duration=$duration");
+      final res = await http.get(uri);
+      final data = jsonDecode(res.body);
+      print(data);
 
-      final data = jsonDecode(response.body);
-
-      if (response.statusCode == 401) {
-        _showAlert("❌ Kunci Tidak Valid", data['error'] ?? "Sesi tidak valid.");
-      } else if (response.statusCode == 400) {
-        _showAlert("⚠️ Permintaan Salah", data['error'] ?? "Data yang dikirim tidak lengkap.");
-      } else if (response.statusCode == 200 && data['success'] == true) {
-        _showAlert("✅ Berhasil", data['message'] ?? "Serangan diluncurkan.");
+      if (data["cooldown"] == true) {
+        _showAlert("⏳ Cooldown", "Please wait a moment before sending again.");
+      } else if (data["valid"] == false) {
+        _showAlert("❌ Invalid Key", "Your session key is invalid. Please log in again.");
+      } else if (data["sended"] == false) {
+        _showAlert("⚠️ Failed", "Failed to send attack. The server may be under maintenance.");
       } else {
-        _showAlert("❌ Gagal", data['error'] ?? "Terjadi kesalahan tak terduga.");
+        _showAlert("✅ Success", "Attack has been successfully sent to $target.");
       }
-    } catch (e) {
-      _showAlert("❌ Error", "Koneksi gagal. Periksa jaringan Anda.");
+    } catch (_) {
+      _showAlert("❌ Error", "An unexpected error occurred. Please try again.");
     }
   }
 
   void _showAlert(String title, String msg) {
     showDialog(
       context: context,
-      builder: (_) => BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-        child: AlertDialog(
-          backgroundColor: cardDark,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-            side: BorderSide(color: bloodRed.withOpacity(0.3), width: 1.5),
-          ),
-          title: Text(title, style: TextStyle(fontWeight: FontWeight.bold, color: bloodRed)),
-          content: Text(msg, style: const TextStyle(color: Colors.white70)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text("OK", style: TextStyle(color: bloodRed)),
-            )
-          ],
+      builder: (_) => AlertDialog(
+        backgroundColor: tp.card,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: tp.accent) // Border diubah ke ungu
         ),
-      ),
-    );
-  }
-
-  Widget _buildGlassCard({required Widget child, EdgeInsetsGeometry? padding}) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      padding: padding ?? const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [cardDark, cardDark.withOpacity(0.8)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: bloodRed.withOpacity(0.3), width: 1.5),
-        boxShadow: [
-          BoxShadow(color: bloodRed.withOpacity(0.15), blurRadius: 25, spreadRadius: 2),
+        title: Text(title, style: TextStyle(color: primaryWhite, fontFamily: 'Orbitron')),
+        content: Text(msg, style: TextStyle(color: primaryWhite.withOpacity(0.7), fontFamily: 'ShareTechMono')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text("OK", style: TextStyle(color: tp.accent)), // Tombol OK diubah ke ungu
+          )
         ],
-      ),
-      child: child,
-    );
-  }
-
-  Widget _buildGlassInputField({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-    TextInputType keyboardType = TextInputType.text,
-    bool enabled = true,
-    String? hintText,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [cardDark, cardDark.withOpacity(0.8)],
-        ),
-      ),
-      child: TextField(
-        controller: controller,
-        keyboardType: keyboardType,
-        enabled: enabled,
-        style: TextStyle(color: enabled ? Colors.white : Colors.white54),
-        cursorColor: bloodRed,
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: TextStyle(color: enabled ? Colors.white70 : Colors.white38),
-          hintText: hintText,
-          hintStyle: const TextStyle(color: Colors.white54),
-          prefixIcon: Icon(icon, color: enabled ? bloodRed : Colors.white38),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: bloodRed.withOpacity(0.3)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: bloodRed, width: 2),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: bloodRed.withOpacity(0.3)),
-          ),
-          disabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: bloodRed.withOpacity(0.1)),
-          ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionTitle(String title, IconData icon) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        children: [
-          Icon(icon, color: bloodRed, size: 24),
-          const SizedBox(width: 12),
-          Text(
-            title,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActionButton({
-    required String text,
-    required IconData icon,
-    required VoidCallback onPressed,
-    required Color color,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [color.withOpacity(0.8), color.withOpacity(0.6)],
-        ),
-        boxShadow: [
-          BoxShadow(color: color.withOpacity(0.3), blurRadius: 15, spreadRadius: 2),
-        ],
-      ),
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: Colors.white, size: 24),
-            const SizedBox(width: 12),
-            Text(
-              text,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-                letterSpacing: 1.2,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isIcmp = selectedDoosId.toLowerCase() == "icmp";
     return Scaffold(
-      backgroundColor: deepBlack,
-      body: Stack(
-        children: [
-          // Background efek
-          Positioned(
-            top: -100,
-            right: -100,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [bloodRed.withOpacity(0.1), Colors.transparent],
+      backgroundColor: tp.bg,
+      appBar: AppBar(
+        backgroundColor: tp.bg,
+        elevation: 0,
+        title: const Text(
+          "🚀 Attack Panel",
+          style: TextStyle(
+            fontFamily: 'Orbitron',
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              FadeTransition(
+                opacity: Tween(begin: 0.5, end: 1.0).animate(_controller),
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    width: 120,
+                    height: 120,
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
-            ),
-          ),
-          Positioned(
-            bottom: -150,
-            left: -100,
-            child: Container(
-              width: 400,
-              height: 400,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [darkRed.withOpacity(0.08), Colors.transparent],
+              const SizedBox(height: 20),
+              Text(
+                "Target Input & Methods",
+                style: TextStyle(
+                  color: primaryWhite,
+                  fontFamily: 'Orbitron',
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-            ),
-          ),
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
+              Divider(color: tp.accent, thickness: 0.6), // Divider diubah ke ungu
+              const SizedBox(height: 25),
+
+              // === Target Input Card ===
+              _buildInputCard(
+                icon: Icons.computer,
+                title: "Target IP",
+                child: TextField(
+                  controller: targetController,
+                  style: TextStyle(color: primaryWhite),
+                  cursorColor: tp.accent, // Kursor diubah ke ungu
+                  decoration: _inputStyle("Target IP (e.g. 1.1.1.1)"),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // === Port Input Card ===
+              _buildInputCard(
+                icon: Icons.wifi_tethering,
+                title: "Port",
+                child: TextField(
+                  controller: portController,
+                  enabled: !isIcmp,
+                  keyboardType: TextInputType.number,
+                  style: TextStyle(color: isIcmp ? Colors.grey : primaryWhite),
+                  cursorColor: isIcmp ? Colors.grey : tp.accent,
+                  decoration: _inputStyle(
+                    isIcmp ? "ICMP does not use port" : "Port (e.g. 80)",
+                    isIcmp: isIcmp,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // === Duration Slider ===
+              _buildInputCard(
+                icon: Icons.timer,
+                title: "Attack Duration",
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SlideTransition(
-                      position: _slideAnimation,
-                      child: _buildGlassCard(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.rocket_launch, color: bloodRed, size: 32),
-                            const SizedBox(width: 12),
-                            const Text(
-                              "ATTACK PANEL",
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.5,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    Text("⏱ ${attackDuration.toInt()} seconds",
+                        style: TextStyle(color: primaryWhite.withOpacity(0.7), fontSize: 14)),
+                    Slider(
+                      value: attackDuration,
+                      min: 10,
+                      max: 300,
+                      divisions: 29,
+                      label: "${attackDuration.toInt()}s",
+                      activeColor: tp.accent, // Slider aktif diubah ke ungu
+                      inactiveColor: primaryWhite.withOpacity(0.1),
+                      onChanged: (value) {
+                        setState(() => attackDuration = value);
+                      },
                     ),
-                    const SizedBox(height: 24),
-                    SlideTransition(
-                      position: _slideAnimation,
-                      child: ScaleTransition(
-                        scale: _scaleAnimation,
-                        child: FadeTransition(
-                          opacity: Tween(begin: 0.6, end: 1.0).animate(_controller),
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [bloodRed.withOpacity(0.4), darkRed.withOpacity(0.4)],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: bloodRed.withOpacity(0.3),
-                                  blurRadius: 20,
-                                  spreadRadius: 3,
-                                ),
-                              ],
-                            ),
-                            child: ClipOval(
-                              child: Image.asset(
-                                'assets/images/logo.jpg',
-                                width: 100,
-                                height: 100,
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    SlideTransition(
-                      position: _slideAnimation,
-                      child: _buildGlassCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildSectionTitle("Target Input", Icons.computer),
-                            _buildGlassInputField(
-                              controller: targetController,
-                              label: _attackMode == AttackMode.ipPort ? "Target IP" : "Domain",
-                              icon: Icons.computer,
-                              hintText: _attackMode == AttackMode.ipPort
-                                  ? "Contoh: 1.1.1.1"
-                                  : "Contoh: example.com",
-                            ),
-                            const SizedBox(height: 16),
-                            // Mode selector
-                            Center(
-                              child: SegmentedButton<AttackMode>(
-                                segments: const [
-                                  ButtonSegment(
-                                    value: AttackMode.ipPort,
-                                    label: Text('IP + Port'),
-                                    icon: Icon(Icons.computer),
-                                  ),
-                                  ButtonSegment(
-                                    value: AttackMode.domain,
-                                    label: Text('Domain'),
-                                    icon: Icon(Icons.public),
-                                  ),
-                                ],
-                                selected: {_attackMode},
-                                onSelectionChanged: (Set<AttackMode> newSelection) {
-                                  _onModeChanged(newSelection.first);
-                                },
-                                style: ButtonStyle(
-                                  backgroundColor: MaterialStateProperty.resolveWith<Color?>(
-                                    (Set<MaterialState> states) {
-                                      if (states.contains(MaterialState.selected)) {
-                                        return bloodRed.withOpacity(0.3);
-                                      }
-                                      return cardDark;
-                                    },
-                                  ),
-                                  foregroundColor: MaterialStateProperty.all(Colors.white),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    SlideTransition(
-                      position: _slideAnimation,
-                      child: _buildGlassCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildSectionTitle("Port", Icons.wifi_tethering),
-                            if (_attackMode == AttackMode.ipPort)
-                              _buildGlassInputField(
-                                controller: portController,
-                                label: "Port",
-                                icon: Icons.wifi_tethering,
-                                keyboardType: TextInputType.number,
-                                hintText: "Contoh: 80, 443, 22",
-                              )
-                            else
-                              Container(
-                                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: bloodRed.withOpacity(0.3)),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.wifi_tethering, color: Colors.white54),
-                                    const SizedBox(width: 12),
-                                    const Text(
-                                      "Port default: 80",
-                                      style: TextStyle(color: Colors.white70, fontSize: 16),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    SlideTransition(
-                      position: _slideAnimation,
-                      child: _buildGlassCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildSectionTitle("Durasi Serangan", Icons.timer),
-                            const SizedBox(height: 16),
-                            Text(
-                              "⏱ ${attackDuration.toInt()} detik",
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Slider(
-                              value: attackDuration,
-                              min: 10,
-                              max: 300,
-                              divisions: 29,
-                              label: "${attackDuration.toInt()}s",
-                              activeColor: bloodRed,
-                              inactiveColor: Colors.white.withOpacity(0.2),
-                              thumbColor: lightRed,
-                              onChanged: (value) => setState(() => attackDuration = value),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    SlideTransition(
-                      position: _slideAnimation,
-                      child: _buildActionButton(
-                        text: "LAUNCH ATTACK",
-                        icon: Icons.bolt,
-                        onPressed: _sendAttack,
-                        color: bloodRed,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
                   ],
                 ),
               ),
-            ),
+              const SizedBox(height: 20),
+
+              // === Dropdown Attack Methods ===
+              _buildInputCard(
+                icon: Icons.flash_on,
+                title: "Attack Method",
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    dropdownColor: tp.card,
+                    value: selectedDoosId,
+                    isExpanded: true,
+                    iconEnabledColor: tp.accent, // Ikon dropdown diubah ke ungu
+                    style: TextStyle(color: primaryWhite),
+                    items: widget.listDoos.map((doos) {
+                      return DropdownMenuItem<String>(
+                        value: doos['ddos_id'],
+                        child: Text(
+                          doos['ddos_name'],
+                          style: TextStyle(color: primaryWhite),
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        selectedDoosId = value!;
+                      });
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 40),
+
+              // === Send Button ===
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _sendDoos,
+                  icon: Icon(Icons.bolt, color: primaryWhite),
+                  label: Text(
+                    "LAUNCH ATTACK",
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontFamily: 'Orbitron',
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                      color: primaryWhite,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: tp.accent, // Tombol utama diubah ke ungu
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    elevation: 6,
+                    shadowColor: tp.accent.withOpacity(0.6), // Bayangan diubah ke ungu
+                  ),
+                ),
+              ),
+            ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInputCard({required dynamic icon, required String title, required Widget child}) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: tp.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: tp.accent.withOpacity(0.5), width: 1), // Border diubah ke ungu
+        boxShadow: [
+          BoxShadow(
+            color: tp.accent.withOpacity(0.2), // Bayangan diubah ke ungu
+            blurRadius: 8,
+            spreadRadius: 1,
+          )
         ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              _DynamicIcon(icon, color: tp.accent, size: 20), // Ikon judul diubah ke ungu
+              const SizedBox(width: 8),
+              Text(title,
+                  style: TextStyle(color: primaryWhite, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          child,
+        ],
+      ),
+    );
+  }
+
+  InputDecoration _inputStyle(String hint, {bool isIcmp = false}) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: isIcmp ? Colors.grey : tp.accent), // Hint teks diubah ke ungu
+      filled: true,
+      fillColor: tp.bg,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      enabledBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: isIcmp ? Colors.grey : tp.accent), // Border diubah ke ungu
+        borderRadius: BorderRadius.circular(16),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: isIcmp ? Colors.grey : tp.accent), // Border fokus diubah ke ungu
+        borderRadius: BorderRadius.circular(16),
       ),
     );
   }
@@ -521,3 +326,32 @@ class _AttackPanelState extends State<AttackPanel> with TickerProviderStateMixin
     super.dispose();
   }
 }
+
+// WEBA2APK_DYNAMIC_ICON_START
+class _DynamicIcon extends StatelessWidget {
+  final dynamic icon;
+  final double? size;
+  final Color? color;
+
+  const _DynamicIcon(this.icon, {Key? key, this.size, this.color}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    if (icon == null) return const SizedBox(width: 0, height: 0);
+    bool isFontAwesome = false;
+    try {
+      if (icon.runtimeType.toString().contains('FaIcon') || 
+          icon.toString().contains('FaIcon') ||
+          icon.toString().contains('font_awesome_flutter') ||
+          icon.fontPackage == 'font_awesome_flutter') {
+        isFontAwesome = true;
+      }
+    } catch (_) {}
+    return Center(
+      widthFactor: 1.0,
+      heightFactor: 1.0,
+      child: isFontAwesome ? FaIcon(icon, size: size, color: color) : Icon(icon, size: size, color: color),
+    );
+  }
+}
+// WEBA2APK_DYNAMIC_ICON_END

@@ -1,20 +1,19 @@
 plugins {
     id("com.android.application")
-    // START: FlutterFire Configuration
-    id("com.google.gms.google-services")
-    // END: FlutterFire Configuration
     id("kotlin-android")
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.google.gms.google-services") version "4.4.2"
 }
 
 android {
-    namespace = "com.otax.ayun"
+    namespace = "com.revengers.v7"
     compileSdk = 36
-    ndkVersion = "27.0.12077973"
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+        isCoreLibraryDesugaringEnabled = true
     }
 
     kotlinOptions {
@@ -22,8 +21,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.otax.ayun"
-        minSdk = 24
+        applicationId = "com.miwachan"  // ← fix: match google-services.json
+        minSdk = flutter.minSdkVersion
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -31,25 +30,13 @@ android {
 
     buildTypes {
         release {
-            // WAJIB: Nonaktifkan R8 minifier — proguard file AGP 8.9.1 corrupt di build server
-            // Efek: APK ~2MB lebih besar, tapi build PASTI berhasil
-            isMinifyEnabled = false
-            isShrinkResources = false
             signingConfig = signingConfigs.getByName("debug")
         }
-        debug {
-            isMinifyEnabled = false
-            isShrinkResources = false
-        }
     }
+}
 
-    // FIX lintVitalReportRelease: build.gradle.kts path not found
-    // Karena build dir di-redirect oleh root build.gradle.kts ke ../../build,
-    // lint task mencari file di path yang salah. Nonaktifkan lint untuk build.
-    lint {
-        checkReleaseBuilds = false
-        abortOnError = false
-    }
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 flutter {

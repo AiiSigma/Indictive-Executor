@@ -1,7 +1,10 @@
-import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'dashboard_page.dart';
+import 'audio_service.dart' as bg;
+import 'theme_provider.dart';
 
 class SplashScreen extends StatefulWidget {
   final String username;
@@ -30,176 +33,90 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late VideoPlayerController? _videoController;
+    with TickerProviderStateMixin {
+  ThemeProvider get tp => ThemeProvider();
+
+  late VideoPlayerController _videoController;
   late AnimationController _fadeController;
-  late Animation<double> _textOpacityAnimation;
-  bool _videoReady = false;
-  bool _videoError = false;
-  bool _skipPressed = false;
+  late AnimationController _loadingController;
+  late AnimationController _glowController;
+  late AnimationController _particleController;
 
-  Timer? _timeoutTimer;
-  Timer? _checkTimer;
+  bool _fadeOutStarted = false;
+  bool _navigated = false;
 
-  // Warna disesuaikan dengan video Gemini (dark cinematic + cyan/teal accent)
-  final Color _primaryColor = const Color(0xFF050810);
-  final Color _textColor = const Color(0xFFEEF2FF);
-  final Color _dimAccent = const Color(0xFF6B7280);
-  final Color _accentColor = const Color(0xFF00D4FF);
-  final Color _accentGlow = const Color(0xFF0099CC);
+  // Warna Neon Theme
+  final Color neonBlue = const Color(0xFF00F0FF);
+  final Color neonWhite = const Color(0xFFE0F7FF);
 
   @override
   void initState() {
     super.initState();
 
+    // Pause background music selama splash screen
+    bg.AudioService().pause();
+
+    // Controller untuk transisi fade out akhir
     _fadeController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 800),
     );
 
-    _textOpacityAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeInOut,
-    ));
+    // Controller untuk animasi loading bar (bounce smooth)
+    _loadingController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat(reverse: true);
 
-    Future.delayed(const Duration(milliseconds: 400), () {
-      if (mounted) _fadeController.forward();
-    });
+    // Controller untuk efek berkedip (glow/pulse) pada elemen utama
+    _glowController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat(reverse: true);
 
-    _timeoutTimer = Timer(const Duration(seconds: 3), () {
-      if (mounted && !_videoReady && !_skipPressed) {
-        _handleVideoTimeout();
-      }
-    });
+    // Controller untuk partikel melayang di background
+    _particleController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 4),
+    )..repeat();
 
-    _initializeVideo();
-  }
+    _videoController = VideoPlayerController.asset("assets/videos/splash.mp4")
+      ..initialize().then((_) {
+        setState(() {});
+        _videoController.setLooping(false);
+        _videoController.play();
 
-  void _initializeVideo() async {
-    try {
-      _videoController = VideoPlayerController.asset(
-          "assets/videos/otaxai.mp4");
+        _videoController.addListener(() {
+          final position = _videoController.value.position;
+          final duration = _videoController.value.duration;
 
-      final initTimeout = Timer(const Duration(seconds: 2), () {
-        if (mounted &&
-            _videoController != null &&
-            !_videoController!.value.isInitialized) {
-          _handleVideoError();
-        }
-      });
+          if (duration != null &&
+              position >= duration - const Duration(seconds: 1) &&
+              !_fadeOutStarted) {
+            _fadeOutStarted = true;
+            _fadeController.forward();
+          }
 
-      await _videoController!.initialize();
-      initTimeout.cancel();
-
-      if (!mounted) return;
-
-      setState(() {
-        _videoReady = true;
-      });
-
-      _videoController!.setLooping(false);
-      _videoController!.setVolume(0.7);
-
-      _startVideoCheckTimer();
-
-      await _videoController!.play().catchError((e) {
-        _handleVideoError();
-      });
-
-      _videoController!.addListener(() {
-        if (!mounted) return;
-
-        if (_videoController!.value.position >=
-            _videoController!.value.duration) {
-          if (_videoController!.value.duration > Duration.zero) {
+          if (position >= duration && !_navigated) {
             _navigateToDashboard();
           }
-        }
+        });
       });
-    } catch (e) {
-      _handleVideoError();
-    }
-  }
-
-  void _startVideoCheckTimer() {
-    _checkTimer =
-        Timer.periodic(const Duration(milliseconds: 500), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-
-      if (_videoController == null ||
-          !_videoController!.value.isInitialized) {
-        return;
-      }
-
-      final currentPosition = _videoController!.value.position;
-      final isPlaying = _videoController!.value.isPlaying;
-
-      if (isPlaying && currentPosition.inMilliseconds > 0) {
-        if (_lastPosition == currentPosition) {
-          _stuckFrames++;
-          if (_stuckFrames > 2) {
-            timer.cancel();
-            _handleVideoError();
-          }
-        } else {
-          _lastPosition = currentPosition;
-          _stuckFrames = 0;
-        }
-      }
-    });
-  }
-
-  Duration _lastPosition = Duration.zero;
-  int _stuckFrames = 0;
-
-  void _handleVideoError() {
-    if (!mounted || _skipPressed) return;
-
-    setState(() {
-      _videoError = true;
-    });
-
-    _timeoutTimer?.cancel();
-    _checkTimer?.cancel();
-
-    Future.delayed(const Duration(seconds: 1), () {
-      if (mounted && !_skipPressed) {
-        _navigateToDashboard();
-      }
-    });
-  }
-
-  void _handleVideoTimeout() {
-    if (!mounted || _skipPressed) return;
-
-    _timeoutTimer?.cancel();
-    _checkTimer?.cancel();
-
-    _navigateToDashboard();
   }
 
   void _navigateToDashboard() {
-    if (_skipPressed) return;
+    if (_navigated) return;
+    _navigated = true;
 
-    _skipPressed = true;
-
-    _timeoutTimer?.cancel();
-    _checkTimer?.cancel();
-
-    if (_videoController != null && _videoController!.value.isInitialized) {
-      _videoController!.pause();
-      _videoController!.dispose();
-    }
+    _videoController.pause();
+    _loadingController.stop();
+    _glowController.stop();
+    _particleController.stop();
 
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => DashboardPage(
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 800),
+        pageBuilder: (context, animation, secondaryAnimation) => DashboardPage(
           username: widget.username,
           password: widget.password,
           role: widget.role,
@@ -209,257 +126,316 @@ class _SplashScreenState extends State<SplashScreen>
           listDoos: widget.listDoos,
           news: widget.news,
         ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          return FadeTransition(
+            opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+            child: ScaleTransition(
+              scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+              child: child,
+            ),
+          );
+        },
       ),
     );
   }
 
-  void _skipVideo() {
-    if (_skipPressed) return;
-
-    _fadeController.reverse().then((_) {
-      _navigateToDashboard();
-    });
-  }
-
   @override
   void dispose() {
-    _timeoutTimer?.cancel();
-    _checkTimer?.cancel();
+    _videoController.dispose();
     _fadeController.dispose();
-    _videoController?.dispose();
+    _loadingController.dispose();
+    _glowController.dispose();
+    _particleController.dispose();
     super.dispose();
+  }
+
+  // Widget untuk efek partikel cyberpunk
+  Widget _buildNeonParticle(double left, double top, double size) {
+    return AnimatedBuilder(
+      animation: _particleController,
+      builder: (context, child) {
+        final dy = math.sin(_particleController.value * 2 * math.pi + top) * 20;
+        final dx = math.cos(_particleController.value * 2 * math.pi + left) * 10;
+        return Positioned(
+          left: left + dx,
+          top: top + dy,
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: left % 2 == 0 ? neonBlue.withOpacity(0.6) : tp.accent.withOpacity(0.6),
+              boxShadow: [
+                BoxShadow(
+                  color: left % 2 == 0 ? neonBlue : tp.accent,
+                  blurRadius: 10,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _primaryColor,
-      body: GestureDetector(
-        onTap: _skipVideo,
-        child: Stack(
+    return Theme(
+      data: Theme.of(context).copyWith(
+        textTheme: Theme.of(context).textTheme.apply(fontFamily: 'Rajdhani'),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
           children: [
-            // ── VIDEO / FALLBACK BACKGROUND ──────────────────────────────
-            if (_videoReady && !_videoError && _videoController != null)
+            // 1. VIDEO BACKGROUND + DARKEN OVERLAY
+            if (_videoController.value.isInitialized)
               Positioned.fill(
                 child: FittedBox(
                   fit: BoxFit.cover,
                   child: SizedBox(
-                    width: _videoController!.value.size.width,
-                    height: _videoController!.value.size.height,
-                    child: VideoPlayer(_videoController!),
+                    width: _videoController.value.size.width,
+                    height: _videoController.value.size.height,
+                    child: VideoPlayer(_videoController),
                   ),
                 ),
               )
             else
-              Positioned.fill(
+              const Center(
+                child: CircularProgressIndicator(color: Color(0xFF00F0FF)),
+              ),
+
+            // Gelapkan video agar elemen neon terlihat jelas
+            Positioned.fill(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 1.0, sigmaY: 1.0),
+                child: Container(
+                  color: Colors.black.withOpacity(0.5),
+                ),
+              ),
+            ),
+
+            // 2. PARTIKEL NEON BACKGROUND
+            _buildNeonParticle(MediaQuery.of(context).size.width * 0.1, 100, 4),
+            _buildNeonParticle(MediaQuery.of(context).size.width * 0.8, 150, 6),
+            _buildNeonParticle(MediaQuery.of(context).size.width * 0.3, 300, 3),
+            _buildNeonParticle(MediaQuery.of(context).size.width * 0.7, 400, 5),
+            _buildNeonParticle(MediaQuery.of(context).size.width * 0.5, 200, 4),
+            _buildNeonParticle(MediaQuery.of(context).size.width * 0.9, 500, 3),
+
+            // 3. SKIP BUTTON (Gaya Cyberpunk Borders)
+            Positioned(
+              top: 50,
+              right: 20,
+              child: GestureDetector(
+                onTap: _navigateToDashboard,
+                child: AnimatedBuilder(
+                  animation: _glowController,
+                  builder: (context, child) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(2),
+                        border: Border.all(
+                          color: neonBlue.withOpacity(0.5 + _glowController.value * 0.5),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: neonBlue.withOpacity(0.2 * _glowController.value),
+                            blurRadius: 15,
+                            spreadRadius: 1,
+                          )
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.skip_next,
+                            color: neonBlue,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            "SKIP",
+                            style: TextStyle(
+                              fontFamily: 'Rajdhani',
+                              color: neonBlue,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                              letterSpacing: 3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            // 4. AREA JUDUL & LOADING (BAGIAN BAWAH)
+            Positioned(
+              bottom: 80,
+              left: 0,
+              right: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Garis Dekorasi Atas Judul
+                  AnimatedBuilder(
+                    animation: _loadingController,
+                    builder: (context, _) {
+                      return FractionallySizedBox(
+                        widthFactor: 0.6,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(1),
+                          child: LinearProgressIndicator(
+                            value: _loadingController.value * 0.5,
+                            backgroundColor: Colors.transparent,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              tp.accent.withOpacity(0.8),
+                            ),
+                            minHeight: 1,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 20),
+
+                  // JUDUL UTAMA
+                  AnimatedBuilder(
+                    animation: _glowController,
+                    builder: (context, child) {
+                      final glowIntensity = 10 + (_glowController.value * 20);
+                      return Text(
+                        "Zenith × RAT",
+                        style: TextStyle(
+                          fontFamily: 'Rajdhani',
+                          fontSize: 56,
+                          fontWeight: FontWeight.bold,
+                          color: neonWhite,
+                          letterSpacing: 6,
+                          shadows: [
+                            Shadow(
+                              color: neonBlue.withOpacity(0.8),
+                              blurRadius: glowIntensity,
+                              offset: const Offset(0, 0),
+                            ),
+                            Shadow(
+                              color: tp.accent.withOpacity(0.6),
+                              blurRadius: glowIntensity * 0.5,
+                              offset: const Offset(2, 4),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+
+                  // LOADING BAR (Dual Color Neon)
+                  SizedBox(
+                    width: 220,
+                    height: 4,
+                    child: AnimatedBuilder(
+                      animation: _loadingController,
+                      builder: (context, child) {
+                        return Stack(
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(2),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 100),
+                                  width: 220 * (_loadingController.value * 0.8),
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: [neonBlue, tp.accent],
+                                      begin: Alignment.centerLeft,
+                                      end: Alignment.centerRight,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: neonBlue.withOpacity(0.6),
+                                        blurRadius: 8,
+                                        spreadRadius: 1,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // TEKS STATUS
+                  Text(
+                    "LOADING...",
+                    style: TextStyle(
+                      fontFamily: 'Rajdhani',
+                      fontSize: 14,
+                      color: neonWhite.withOpacity(0.5),
+                      letterSpacing: 4,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  
+                  const SizedBox(height: 16),
+                  
+                  // Garis Dekorasi Bawah Judul
+                  AnimatedBuilder(
+                    animation: _loadingController,
+                    builder: (context, _) {
+                      return FractionallySizedBox(
+                        widthFactor: 0.6,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(1),
+                          child: LinearProgressIndicator(
+                            value: _loadingController.value * 0.5,
+                            backgroundColor: Colors.transparent,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              tp.accent.withOpacity(0.8),
+                            ),
+                            minHeight: 1,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+
+            // 5. VIGNETTE OVERLAY
+            Positioned.fill(
+              child: IgnorePointer(
                 child: Container(
                   decoration: BoxDecoration(
                     gradient: RadialGradient(
                       center: Alignment.center,
                       radius: 1.2,
                       colors: [
-                        const Color(0xFF0D1B2A),
-                        _primaryColor,
-                      ],
-                    ),
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 160,
-                      height: 160,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: _accentColor.withOpacity(0.2),
-                          width: 1.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _accentColor.withOpacity(0.08),
-                            blurRadius: 40,
-                            spreadRadius: 10,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-            // ── DARK OVERLAY (lebih halus agar video tetap terlihat) ──────
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withOpacity(0.15),
-                      Colors.transparent,
-                      Colors.transparent,
-                      Colors.black.withOpacity(0.55),
-                    ],
-                    stops: const [0.0, 0.25, 0.65, 1.0],
-                  ),
-                ),
-              ),
-            ),
-
-            // ── CENTER LOGO ───────────────────────────────────────────────
-            Center(
-              child: FadeTransition(
-                opacity: _textOpacityAnimation,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Garis atas
-                    Container(
-                      width: 1,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            _accentColor.withOpacity(0.7),
-                          ],
-                        ),
-                      ),
-                      margin: const EdgeInsets.only(bottom: 28),
-                    ),
-
-                    // Nama aplikasi
-                    ShaderMask(
-                      shaderCallback: (bounds) => LinearGradient(
-                        colors: [
-                          _textColor,
-                          _accentColor,
-                          _textColor,
-                        ],
-                        stops: const [0.0, 0.5, 1.0],
-                      ).createShader(bounds),
-                      child: Text(
-                        "OTAX",
-                        style: TextStyle(
-                          fontSize: 52,
-                          fontWeight: FontWeight.w300,
-                          color: Colors.white,
-                          letterSpacing: 14,
-                          height: 1.1,
-                          fontFamily: 'Orbitron',
-                          shadows: [
-                            Shadow(
-                              color: _accentColor.withOpacity(0.6),
-                              blurRadius: 24,
-                              offset: const Offset(0, 0),
-                            ),
-                            Shadow(
-                              color: Colors.black.withOpacity(0.8),
-                              blurRadius: 12,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    // Tagline
-                    Container(
-                      margin: const EdgeInsets.only(top: 14),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 6),
-                      child: Text(
-                        "Hanya Untuk Bersenang - Senang",
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w300,
-                          color: _textColor.withOpacity(0.75),
-                          letterSpacing: 2.5,
-                          fontStyle: FontStyle.italic,
-                          fontFamily: 'Orbitron',
-                          shadows: [
-                            Shadow(
-                              color: Colors.black.withOpacity(0.9),
-                              blurRadius: 6,
-                              offset: const Offset(0, 1),
-                            ),
-                          ],
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-
-                    // Garis bawah
-                    Container(
-                      width: 80,
-                      height: 1,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Colors.transparent,
-                            _accentColor.withOpacity(0.5),
-                            Colors.transparent,
-                          ],
-                        ),
-                      ),
-                      margin: const EdgeInsets.only(top: 28),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // ── SKIP BUTTON (kanan atas) ──────────────────────────────────
-            Positioned(
-              top: 44,
-              right: 20,
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  onTap: _skipVideo,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 18, vertical: 9),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.55),
-                      borderRadius: BorderRadius.circular(22),
-                      border: Border.all(
-                        color: _accentColor.withOpacity(0.6),
-                        width: 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _accentColor.withOpacity(0.15),
-                          blurRadius: 12,
-                          spreadRadius: 1,
-                        ),
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.4),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.fast_forward_rounded,
-                          color: _accentColor,
-                          size: 15,
-                        ),
-                        const SizedBox(width: 7),
-                        Text(
-                          'LEWATI',
-                          style: TextStyle(
-                            color: _textColor,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 1.8,
-                            fontFamily: 'Orbitron',
-                          ),
-                        ),
+                        Colors.transparent,
+                        Colors.black.withOpacity(0.6),
                       ],
                     ),
                   ),
@@ -467,133 +443,12 @@ class _SplashScreenState extends State<SplashScreen>
               ),
             ),
 
-            // ── ERROR BANNER ──────────────────────────────────────────────
-            if (_videoError)
-              Positioned(
-                top: 100,
-                left: 24,
-                right: 24,
-                child: AnimatedOpacity(
-                  opacity: 1.0,
-                  duration: const Duration(milliseconds: 500),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.65),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: Colors.orange.withOpacity(0.5),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.info_outline,
-                            color: Colors.orange, size: 15),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            "Video tidak tersedia, melanjutkan...",
-                            style: const TextStyle(
-                              color: Colors.orange,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w400,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+            // 6. FADE OUT EFFECT AKHIR
+            if (_fadeOutStarted)
+              FadeTransition(
+                opacity: _fadeController.drive(Tween(begin: 1.0, end: 0.0)),
+                child: Container(color: Colors.black),
               ),
-
-            // ── BOTTOM INFO (loading + watermark) ────────────────────────
-            Positioned(
-              bottom: 28,
-              left: 0,
-              right: 0,
-              child: FadeTransition(
-                opacity: _textOpacityAnimation,
-                child: Column(
-                  children: [
-                    // Indikator loading (hanya saat video belum siap)
-                    if (!_videoReady || _videoError)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              margin: const EdgeInsets.only(right: 7),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: _videoError
-                                    ? Colors.orange
-                                    : _accentColor,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: (_videoError
-                                            ? Colors.orange
-                                            : _accentColor)
-                                        .withOpacity(0.6),
-                                    blurRadius: 6,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              _videoError
-                                  ? "Mode fallback aktif"
-                                  : "Memuat...",
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: _textColor.withOpacity(0.55),
-                                letterSpacing: 1,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                    // Hint klik
-                    Text(
-                      'Klik di mana saja untuk melanjutkan',
-                      style: TextStyle(
-                        color: _textColor.withOpacity(0.35),
-                        fontSize: 10.5,
-                        fontStyle: FontStyle.italic,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-
-                    const SizedBox(height: 6),
-
-                    // Watermark OTAX kecil
-                    Text(
-                      "OTAX",
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w300,
-                        color: _accentColor.withOpacity(0.3),
-                        letterSpacing: 8,
-                        fontFamily: 'Orbitron',
-                        shadows: [
-                          Shadow(
-                            color: _accentColor.withOpacity(0.3),
-                            blurRadius: 6,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ],
         ),
       ),

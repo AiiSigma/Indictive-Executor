@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'main.dart';
+import 'theme_provider.dart';
+
 class ManageServerPage extends StatefulWidget {
   final String keyToken;
   const ManageServerPage({super.key, required this.keyToken});
@@ -11,6 +12,8 @@ class ManageServerPage extends StatefulWidget {
 }
 
 class _ManageServerPageState extends State<ManageServerPage> {
+  ThemeProvider get tp => ThemeProvider();
+
   List<Map<String, dynamic>> vpsList = [];
   bool isLoading = false;
 
@@ -18,13 +21,8 @@ class _ManageServerPageState extends State<ManageServerPage> {
   final _userController = TextEditingController();
   final _passController = TextEditingController();
 
-  final Color bloodRed = const Color(0xFFE53935);
-  final Color darkRed = const Color(0xFFB71C1C);
-  final Color lightRed = const Color(0xFFFF5252);
-  final Color deepBlack = const Color(0xFF0A0A0A);
-  final Color cardDark = const Color(0xFF1A1A1A);
-
-  @override
+  // --- Warna Tema Hitam Merah ---
+  final Color primaryWhite = Colors.white;  @override
   void initState() {
     super.initState();
     _fetchVpsList();
@@ -32,7 +30,7 @@ class _ManageServerPageState extends State<ManageServerPage> {
 
   Future<void> _fetchVpsList() async {
     setState(() => isLoading = true);
-    final uri = Uri.parse('$baseUrl/myServer?key=${widget.keyToken}');
+    final uri = Uri.parse('http://console.miunnst.site:5289/myServer?key=${widget.keyToken}');
     try {
       final res = await http.get(uri);
       final data = jsonDecode(res.body);
@@ -55,7 +53,7 @@ class _ManageServerPageState extends State<ManageServerPage> {
       return;
     }
 
-    final uri = Uri.parse('$baseUrl/addServer');
+    final uri = Uri.parse('http://console.miunnst.site:5289/addServer');
     try {
       final res = await http.post(uri, body: {
         'key': widget.keyToken,
@@ -78,7 +76,7 @@ class _ManageServerPageState extends State<ManageServerPage> {
   }
 
   Future<void> _deleteVps(String host) async {
-    final uri = Uri.parse('$baseUrl/delServer');
+    final uri = Uri.parse('http://console.miunnst.site:5289/delServer');
     try {
       final res = await http.post(uri, body: {
         'key': widget.keyToken,
@@ -99,17 +97,17 @@ class _ManageServerPageState extends State<ManageServerPage> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: cardDark,
+        backgroundColor: tp.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: bloodRed.withOpacity(0.5)),
+          side: BorderSide(color: tp.accent.withOpacity(0.3)),
         ),
-        title: Text("Error", style: TextStyle(color: bloodRed)),
+        title: const Text("Error", style: TextStyle(color: Colors.white)),
         content: Text(msg, style: const TextStyle(color: Colors.white70)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text("OK", style: TextStyle(color: bloodRed)),
+            child: const Text("OK", style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -120,12 +118,12 @@ class _ManageServerPageState extends State<ManageServerPage> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: cardDark,
+        backgroundColor: tp.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: bloodRed.withOpacity(0.5)),
+          side: BorderSide(color: tp.accent.withOpacity(0.3)),
         ),
-        title: Text("Tambah VPS", style: TextStyle(color: bloodRed)),
+        title: const Text("Tambah VPS", style: TextStyle(color: Colors.white)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -137,14 +135,17 @@ class _ManageServerPageState extends State<ManageServerPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text("BATAL", style: TextStyle(color: Colors.white54)),
+            child: const Text("BATAL", style: TextStyle(color: Colors.white54)),
           ),
-          TextButton(
+          ElevatedButton(
             onPressed: () {
               Navigator.pop(context);
               _addVps();
             },
-            child: Text("TAMBAH", style: TextStyle(color: bloodRed)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: tp.accent,
+            ),
+            child: const Text("TAMBAH", style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
@@ -159,15 +160,17 @@ class _ManageServerPageState extends State<ManageServerPage> {
         style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(color: Colors.white70),
+          labelStyle: TextStyle(color: tp.accent),
           enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: bloodRed.withOpacity(0.5)),
+            borderSide: BorderSide(color: tp.accent.withOpacity(0.5)),
             borderRadius: BorderRadius.circular(12),
           ),
           focusedBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: bloodRed, width: 2),
+            borderSide: BorderSide(color: tp.accent),
             borderRadius: BorderRadius.circular(12),
           ),
+          filled: true,
+          fillColor: tp.bg,
         ),
       ),
     );
@@ -177,7 +180,7 @@ class _ManageServerPageState extends State<ManageServerPage> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Scaffold(
-        backgroundColor: deepBlack,
+        backgroundColor: tp.bg,
         body: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -186,7 +189,7 @@ class _ManageServerPageState extends State<ManageServerPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text("My VPS List",
+                  const Text("My VPS List",
                       style: TextStyle(
                           fontSize: 18,
                           color: Colors.white,
@@ -197,25 +200,25 @@ class _ManageServerPageState extends State<ManageServerPage> {
                   )
                 ],
               ),
-              Divider(color: bloodRed.withOpacity(0.5)),
+              Divider(color: tp.accent),
               Expanded(
                 child: isLoading
-                    ? const Center(child: CircularProgressIndicator(color: Colors.white))
+                    ? const Center(child: CircularProgressIndicator(color: Colors.purpleAccent))
                     : ListView.builder(
                   itemCount: vpsList.length,
                   itemBuilder: (context, index) {
                     final vps = vpsList[index];
                     return Card(
-                      color: cardDark,
+                      color: tp.card,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: darkRed.withOpacity(0.3)),
+                        side: BorderSide(color: tp.accent.withOpacity(0.2)),
                       ),
                       child: ListTile(
                         title: Text("${vps['host']}", style: const TextStyle(color: Colors.white)),
                         subtitle: Text("User: ${vps['username']}", style: const TextStyle(color: Colors.white70)),
                         trailing: IconButton(
-                          icon: Icon(Icons.delete, color: lightRed),
+                          icon: const Icon(Icons.delete, color: Colors.purpleAccent),
                           onPressed: () => _deleteVps(vps['host']),
                         ),
                       ),

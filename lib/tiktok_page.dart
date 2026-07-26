@@ -1,12 +1,6 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'package:video_player/video_player.dart';
-import 'package:chewie/chewie.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:path_provider/path_provider.dart';
-import 'dart:io';
-import 'dart:ui';
+import 'package:webview_flutter/webview_flutter.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 
 class TiktokDownloaderPage extends StatefulWidget {
   const TiktokDownloaderPage({super.key});
@@ -15,462 +9,340 @@ class TiktokDownloaderPage extends StatefulWidget {
   State<TiktokDownloaderPage> createState() => _TiktokDownloaderPageState();
 }
 
-class _TiktokDownloaderPageState extends State<TiktokDownloaderPage> {
-  final TextEditingController _urlController = TextEditingController();
-  bool _isLoading = false;
-  bool _isSharing = false;
-  Map<String, dynamic>? _videoData;
-  String? _errorMessage;
-  VideoPlayerController? _videoController;
-  ChewieController? _chewieController;
+class _TiktokDownloaderPageState extends State<TiktokDownloaderPage>
+    with TickerProviderStateMixin {
+  late final WebViewController _controller;
+  bool _isLoading = true;
+  bool _hasInternet = true;
+  bool _showError = false;
 
-  final Color bloodRed = const Color(0xFFE53935);
-  final Color darkRed = const Color(0xFFB71C1C);
-  final Color lightRed = const Color(0xFFFF5252);
-  final Color deepBlack = const Color(0xFF0A0A0A);
-  final Color cardDark = const Color(0xFF1A1A1A);
+  late AnimationController _bounceController;
+  late Animation<double> _bounceAnimation;
+
+  final List<String> _loadingTexts = [
+    'Menghubungkan ke TikTok...',
+    'Mempersiapkan feed video...',
+    'Hampir selesai, sabar ya...',
+  ];
+  int _currentTextIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    
+    _bounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat(reverse: true);
+
+    _bounceAnimation = Tween<double>(begin: 0, end: -15).animate(
+      CurvedAnimation(parent: _bounceController, curve: Curves.easeInOut),
+    );
+
+    _cycleLoadingText();
+    _checkInternet();
+  }
+
+  void _cycleLoadingText() {
+    Future.delayed(const Duration(seconds: 3), () {
+      if (_isLoading && mounted) {
+        setState(() {
+          _currentTextIndex = (_currentTextIndex + 1) % _loadingTexts.length;
+        });
+        _cycleLoadingText();
+      }
+    });
+  }
+
+  Future<void> _checkInternet() async {
+    final result = await Connectivity().checkConnectivity();
+    if (!mounted) return;
+    if (result == ConnectivityResult.none) {
+      setState(() {
+        _hasInternet = false;
+        _isLoading = false;
+      });
+    } else {
+      _initWebView();
+    }
+  }
+
+  void _initWebView() {
+    _controller = WebViewController()
+      // 1. Set User Agent agar TikTok menganggap kita browser HP asli
+      ..setUserAgent('Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/116.0.0.0 Mobile Safari/537.36')
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          // 2. BLOKIR URL aneh TikTok (seperti tiktok:// atau snssdk://) yang bikin error
+          onNavigationRequest: (NavigationRequest request) {
+            final uri = Uri.parse(request.url);
+            // Hanya izinkan http dan https, sisanya (tiktok://, intent://, dll) DITOLAK
+            if (uri.scheme == 'http' || uri.scheme == 'https') {
+              return NavigationDecision.navigate;
+            }
+            return NavigationDecision.prevent;
+          },
+          onPageFinished: (_) {
+            Future.delayed(const Duration(seconds: 2), () {
+              if (mounted) setState(() => _isLoading = false);
+            });
+          },
+          onWebResourceError: (error) {
+            Future.delayed(const Duration(seconds: 5), () {
+              if (_isLoading && mounted) {
+                setState(() {
+                  _isLoading = false;
+                  _showError = true;
+                });
+              }
+            });
+          },
+        ),
+      )
+      // 3. Gunakan versi web mobile
+      ..loadRequest(Uri.parse('https://m.tiktok.com'));
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _isLoading = true;
+      _hasInternet = true;
+      _showError = false;
+      _currentTextIndex = 0;
+    });
+    _cycleLoadingText();
+    await _checkInternet();
+  }
 
   @override
   void dispose() {
-    _urlController.dispose();
-    _videoController?.dispose();
-    _chewieController?.dispose();
+    _bounceController.dispose();
     super.dispose();
-  }
-
-  Future<void> _downloadTiktok() async {
-    final url = _urlController.text.trim();
-    if (url.isEmpty) {
-      setState(() {
-        _errorMessage = "URL TikTok tidak boleh kosong.";
-        _videoData = null;
-      });
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-      _videoData = null;
-      _videoController?.dispose();
-      _chewieController?.dispose();
-    });
-
-    final encodedUrl = Uri.encodeComponent(url);
-    final apiUrl = Uri.parse("https://api.ryzumi.net/api/downloader/ttdl?url=$encodedUrl");
-
-    try {
-      final response = await http.get(apiUrl);
-      if (response.statusCode == 200) {
-        final json = jsonDecode(response.body);
-
-        if (json['success'] == true && json['data'] != null && json['data']['data'] != null) {
-          final result = json['data']['data'];
-
-          setState(() {
-            _videoData = {
-              'title': result['title'] ?? "Unknown Title",
-              'videoUrl': result['play'] ?? "",
-              'videoWm': result['wmplay'] ?? "",
-              'videoHd': result['hdplay'] ?? "",
-              'audioUrl': result['music'] ?? "",
-              'thumbnail': result['cover'] ?? "",
-              'creator': result['author']?['nickname'] ?? "Unknown",
-              'duration': result['duration'] ?? 0,
-            };
-          });
-
-          _initializeVideoPlayer();
-        } else {
-          setState(() {
-            _errorMessage = "Gagal mengambil data TikTok.";
-          });
-        }
-      } else {
-        setState(() {
-          _errorMessage = "Gagal terhubung ke server. (${response.statusCode})";
-        });
-      }
-    } catch (e) {
-      setState(() {
-        _errorMessage = "Terjadi kesalahan: $e";
-      });
-    } finally {
-      setState(() {
-        _isLoading = false;
-      });
-    }
-  }
-
-  void _initializeVideoPlayer() {
-    if (_videoData?['videoUrl'] != null && _videoData!['videoUrl'].isNotEmpty) {
-      final videoUrl = _videoData!['videoUrl'];
-      _videoController = VideoPlayerController.networkUrl(Uri.parse(videoUrl))
-        ..initialize().then((_) {
-          setState(() {
-            _chewieController = ChewieController(
-              videoPlayerController: _videoController!,
-              autoPlay: true,
-              looping: false,
-              showControls: true,
-              materialProgressColors: ChewieProgressColors(
-                playedColor: bloodRed,
-                handleColor: lightRed,
-                backgroundColor: Colors.grey[300]!,
-                bufferedColor: Colors.grey[400]!,
-              ),
-            );
-          });
-        });
-    }
-  }
-
-  Future<void> _shareVideo() async {
-    if (_videoData == null) return;
-
-    setState(() {
-      _isSharing = true;
-    });
-
-    try {
-      String? videoUrl = _videoData!['videoUrl'] ?? _videoData!['videoWm'] ?? _videoData!['videoHd'];
-      
-      if (videoUrl == null || videoUrl.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('URL video tidak tersedia'),
-            backgroundColor: darkRed,
-          ),
-        );
-        return;
-      }
-
-      final response = await http.get(Uri.parse(videoUrl));
-      final tempDir = await getTemporaryDirectory();
-      final fileName = 'tiktok_${DateTime.now().millisecondsSinceEpoch}.mp4';
-      final file = File('${tempDir.path}/$fileName');
-      await file.writeAsBytes(response.bodyBytes);
-
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        text: 'Video TikTok dari: ${_videoData!['creator']}',
-      );
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error sharing: $e'),
-          backgroundColor: darkRed,
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSharing = false;
-        });
-      }
-    }
-  }
-
-  Widget _buildGlassCard({required Widget child, EdgeInsetsGeometry? padding}) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      padding: padding ?? const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            cardDark,
-            cardDark.withOpacity(0.8),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: bloodRed.withOpacity(0.3),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: bloodRed.withOpacity(0.15),
-            blurRadius: 25,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      child: child,
-    );
-  }
-
-  Widget _buildGlassInputField() {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [
-            cardDark,
-            cardDark.withOpacity(0.8),
-          ],
-        ),
-      ),
-      child: TextField(
-        controller: _urlController,
-        style: const TextStyle(color: Colors.white, fontSize: 16),
-        cursorColor: bloodRed,
-        decoration: InputDecoration(
-          labelText: 'Masukkan URL TikTok',
-          labelStyle: const TextStyle(color: Colors.white70),
-          hintText: 'Contoh: https://vt.tiktok.com/xxx/',
-          hintStyle: const TextStyle(color: Colors.white54),
-          prefixIcon: Icon(Icons.link, color: bloodRed),
-          filled: false,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: bloodRed.withOpacity(0.3)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: bloodRed, width: 2),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: bloodRed.withOpacity(0.3)),
-          ),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActionButton({
-    required String text,
-    required IconData icon,
-    required VoidCallback onPressed,
-    required Color color,
-    bool isLoading = false,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [
-            color.withOpacity(0.8),
-            color.withOpacity(0.6),
-          ],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(0.3),
-            blurRadius: 15,
-            spreadRadius: 2,
-          ),
-        ],
-      ),
-      child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        child: isLoading
-            ? SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: Colors.white, size: 20),
-                  const SizedBox(width: 8),
-                  Text(
-                    text,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                ],
-              ),
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: deepBlack,
-      body: Stack(
-        children: [
-          Positioned(
-            top: -100,
-            right: -100,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    bloodRed.withOpacity(0.1),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -150,
-            left: -100,
-            child: Container(
-              width: 400,
-              height: 400,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    darkRed.withOpacity(0.08),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            if (_hasInternet && !_showError)
+              WebViewWidget(controller: _controller),
 
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    _buildGlassCard(
-                      child: Row(
+            if (_isLoading)
+              Container(
+                color: const Color(0xFF010101),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedBuilder(
+                        animation: _bounceAnimation,
+                        builder: (context, child) {
+                          return Transform.translate(
+                            offset: Offset(0, _bounceAnimation.value),
+                            child: child,
+                          );
+                        },
+                        child: Container(
+                          width: 90,
+                          height: 90,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFE2C55).withOpacity(0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.music_note_rounded,
+                            size: 50,
+                            color: Color(0xFFFE2C55),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 30),
+                      const Text(
+                        'TIKTOK',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 4,
+                        ),
+                      ),
+                      const SizedBox(height: 15),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 500),
+                        child: Text(
+                          _loadingTexts[_currentTextIndex],
+                          key: ValueKey(_currentTextIndex),
+                          style: const TextStyle(
+                            color: Colors.white38,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 40),
+                      Row(
                         mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.video_library, color: bloodRed, size: 32),
-                          const SizedBox(width: 12),
-                          const Text(
-                            "TIKTOK DOWNLOADER",
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.2,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
+                        children: List.generate(3, (index) {
+                          return _BouncingDot(delay: index * 200);
+                        }),
                       ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    _buildGlassCard(
-                      child: Column(
-                        children: [
-                          _buildGlassInputField(),
-                          const SizedBox(height: 16),
-                          _buildActionButton(
-                            text: "DOWNLOAD",
-                            icon: Icons.download,
-                            onPressed: _downloadTiktok,
-                            color: bloodRed,
-                            isLoading: _isLoading,
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    if (_errorMessage != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: _buildGlassCard(
-                          child: Row(
-                            children: [
-                              Icon(Icons.error_outline, color: lightRed),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  _errorMessage!,
-                                  style: const TextStyle(color: Colors.white70, fontSize: 14),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                    if (_videoData != null)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 20),
-                          child: SingleChildScrollView(
-                            child: Column(
-                              children: [
-                                _buildGlassCard(
-                                  child: Column(
-                                    children: [
-                                      if (_chewieController != null)
-                                        Container(
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(16),
-                                            border: Border.all(color: bloodRed.withOpacity(0.3)),
-                                          ),
-                                          child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(16),
-                                            child: AspectRatio(
-                                              aspectRatio: _videoController!.value.aspectRatio,
-                                              child: Chewie(controller: _chewieController!),
-                                            ),
-                                          ),
-                                        )
-                                      else
-                                        Container(
-                                          height: 200,
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(16),
-                                            gradient: LinearGradient(
-                                              colors: [
-                                                cardDark,
-                                                cardDark.withOpacity(0.8),
-                                              ],
-                                            ),
-                                          ),
-                                          child: Center(
-                                            child: CircularProgressIndicator(color: bloodRed),
-                                          ),
-                                        ),
-
-                                      const SizedBox(height: 16),
-
-                                      _buildActionButton(
-                                        text: "SHARE VIDEO",
-                                        icon: Icons.share,
-                                        onPressed: _shareVideo,
-                                        color: darkRed,
-                                        isLoading: _isSharing,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
+
+            if (!_hasInternet || _showError)
+              Container(
+                color: const Color(0xFF010101),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 40),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 90,
+                          height: 90,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.05),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.wifi_off_rounded,
+                            size: 44,
+                            color: Colors.white24,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        const Text(
+                          'Koneksi Terputus',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'TikTok tidak bisa dimuat. Coba klik tombol di bawah untuk menyegarkan halaman.',
+                          style: TextStyle(
+                            color: Colors.white38,
+                            fontSize: 13,
+                            height: 1.5,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 35),
+                        ElevatedButton.icon(
+                          onPressed: _refresh,
+                          icon: const Icon(Icons.refresh_rounded, size: 20),
+                          label: const Text(
+                            'Coba Lagi',
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFE2C55),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            elevation: 0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+            if (!_isLoading)
+              Positioned(
+                top: 8,
+                left: 8,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.5),
+                    shape: BoxShape.circle,
+                  ),
+                  child: IconButton(
+                    icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 20),
+                    onPressed: () async {
+                      if (await _controller.canGoBack()) {
+                        _controller.goBack();
+                      } else {
+                        Navigator.pop(context);
+                      }
+                    },
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BouncingDot extends StatefulWidget {
+  final int delay;
+  const _BouncingDot({required this.delay});
+
+  @override
+  State<_BouncingDot> createState() => _BouncingDotState();
+}
+
+class _BouncingDotState extends State<_BouncingDot>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+
+    _animation = Tween<double>(begin: 0, end: -8).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+
+    Future.delayed(Duration(milliseconds: widget.delay), () {
+      if (mounted) _controller.repeat(reverse: true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, child) {
+        return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          child: Transform.translate(
+            offset: Offset(0, _animation.value),
+            child: child,
           ),
-        ],
+        );
+      },
+      child: Container(
+        width: 8,
+        height: 8,
+        decoration: const BoxDecoration(
+          color: Color(0xFFFE2C55),
+          shape: BoxShape.circle,
+        ),
       ),
     );
   }

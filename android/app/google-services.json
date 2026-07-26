@@ -1,23 +1,40 @@
 {
   "project_info": {
-    "project_number": "923733662598",
-    "project_id": "otax-ceada",
-    "project_url": "https://otax-ceada.firebaseio.com",
-    "storage_bucket": "otax-ceada.firebasestorage.app",
-    "firebase_url": "https://otax-ceada-default-rtdb.asia-southeast1.firebasedatabase.app"
+    "project_number": "1048647550598",
+    "project_id": "hanz-2b797",
+    "storage_bucket": "hanz-2b797.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:923733662598:android:559d978b0c3821ce4daa07",
+        "mobilesdk_app_id": "1:1048647550598:android:f191793822f063fa72b307",
         "android_client_info": {
-          "package_name": "com.otax.ayun"
+          "package_name": "com.miwachan"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCsNTcYxkfV2ynJJoTmSjU_5tCgnxpGFlo"
+          "current_key": "AIzaSyCdbBCB8qWcOYm1tWyrRuNWlB0AR0a0t2s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1048647550598:android:5e4fe57f3868a31072b307",
+        "android_client_info": {
+          "package_name": "com.miwachan.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCdbBCB8qWcOYm1tWyrRuNWlB0AR0a0t2s"
         }
       ],
       "services": {

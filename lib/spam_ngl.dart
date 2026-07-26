@@ -1,8 +1,8 @@
-import 'dart:convert';
 import 'dart:math';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'theme_provider.dart';
 
 class NglPage extends StatefulWidget {
   const NglPage({super.key});
@@ -12,6 +12,7 @@ class NglPage extends StatefulWidget {
 }
 
 class _NglPageState extends State<NglPage> {
+  ThemeProvider get tp => ThemeProvider();
   final TextEditingController usernameController = TextEditingController();
   final TextEditingController messageController = TextEditingController();
 
@@ -20,20 +21,25 @@ class _NglPageState extends State<NglPage> {
   String statusLog = "";
   Timer? timer;
 
-  final Color bloodRed = const Color(0xFFD32F2F);
-final Color darkRed = const Color(0xFF8E0000);
-final Color lightRed = const Color(0xFFFFEAEA);
+  // --- TEMA WARNA UNGU (Sama dengan Seller & Dashboard) ---        // Dark wine black (background utama)   // Dark burgundy untuk kartu / input // Deep maroon elegan  // Bold premium red (tidak neon)
+  final Color primaryWhite = Colors.white;
+  final Color textGrey = Colors.grey.shade400;
 
-final Color deepBlack = const Color(0xFF0D0D0D);
-final Color cardDark = const Color(0xFF1C1C1C);
+  // Gradients
+  final LinearGradient purpleGradient = const LinearGradient(
+    colors: [Color(0xFF7B1FA2), Color(0xFFEA80FC)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 
+  // generate deviceId random
   String generateDeviceId(int length) {
     final random = Random.secure();
     return List.generate(length, (_) => random.nextInt(16).toRadixString(16)).join();
   }
 
   Future<void> sendMessage(String username, String message) async {
-    final deviceId = generateDeviceId(42);
+    final deviceId = generateDeviceId(42); // crypto.randomBytes(21) -> hex = 42 panjang
     final url = Uri.parse("https://ngl.link/api/submit");
 
     final headers = {
@@ -87,6 +93,7 @@ final Color cardDark = const Color(0xFF1C1C1C);
       statusLog = "▶️ Mulai mengirim...";
     });
 
+    // Loop auto setiap 2 detik
     timer = Timer.periodic(const Duration(seconds: 2), (_) {
       if (isRunning) {
         sendMessage(username, message);
@@ -111,128 +118,304 @@ final Color cardDark = const Color(0xFF1C1C1C);
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: deepBlack,
+      backgroundColor: tp.bg,
       appBar: AppBar(
-        title: const Text("NGL Auto Sender"),
-        backgroundColor: darkRed,
-        iconTheme: const IconThemeData(color: Colors.white),
-        titleTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        title: Text(
+          "NGL Auto Sender",
+          style: TextStyle(
+            fontFamily: 'Orbitron',
+            fontWeight: FontWeight.bold,
+            color: primaryWhite,
+          ),
+        ),
+        backgroundColor: tp.bg,
+        centerTitle: true,
+        elevation: 0,
+        iconTheme: IconThemeData(color: primaryWhite),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: cardDark,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: bloodRed.withOpacity(0.3)),
-              ),
-              child: TextField(
-                controller: usernameController,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: "Username NGL",
-                  labelStyle: TextStyle(color: Colors.white70),
-                  enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: bloodRed.withOpacity(0.5)),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: bloodRed, width: 2),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: cardDark,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: bloodRed.withOpacity(0.3)),
-              ),
-              child: TextField(
-                controller: messageController,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: "Pesan",
-                  labelStyle: TextStyle(color: Colors.white70),
-                  enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: bloodRed.withOpacity(0.5)),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: bloodRed, width: 2),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                maxLines: 3,
-              ),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ElevatedButton.icon(
-                  onPressed: isRunning ? null : startLoop,
-                  icon: const Icon(Icons.play_arrow),
-                  label: const Text("Start"),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: bloodRed,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              // Input Section
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: tp.bg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: tp.primary.withOpacity(0.3)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: tp.primary.withOpacity(0.2),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                ElevatedButton.icon(
-                  onPressed: isRunning ? stopLoop : null,
-                  icon: const Icon(Icons.stop),
-                  label: const Text("Stop"),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: darkRed,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: cardDark,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: bloodRed.withOpacity(0.2)),
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    statusLog,
-                    style: const TextStyle(fontSize: 16, color: Colors.white),
-                  ),
-                  if (counter > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8.0),
-                      child: Text(
-                        "Total terkirim: $counter",
-                        style: const TextStyle(fontSize: 16, color: Colors.white70),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: usernameController,
+                      style: TextStyle(color: primaryWhite, fontSize: 16),
+                      decoration: InputDecoration(
+                        labelText: "Username NGL",
+                        labelStyle: TextStyle(color: tp.accent),
+                        hintText: "contoh: username_ngl",
+                        hintStyle: TextStyle(color: textGrey),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: tp.primary.withOpacity(0.5)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: tp.accent, width: 2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                        fillColor: Colors.black.withOpacity(0.3),
+                        prefixIcon: Icon(Icons.person, color: tp.accent),
                       ),
                     ),
-                ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: messageController,
+                      style: TextStyle(color: primaryWhite, fontSize: 16),
+                      decoration: InputDecoration(
+                        labelText: "Pesan",
+                        labelStyle: TextStyle(color: tp.accent),
+                        hintText: "Masukkan pesan yang ingin dikirim...",
+                        hintStyle: TextStyle(color: textGrey),
+                        enabledBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: tp.primary.withOpacity(0.5)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderSide: BorderSide(color: tp.accent, width: 2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        filled: true,
+                        fillColor: Colors.black.withOpacity(0.3),
+                        prefixIcon: Icon(Icons.message, color: tp.accent),
+                      ),
+                      maxLines: 3,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+
+              const SizedBox(height: 20),
+
+              // Control Buttons
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: tp.bg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: tp.primary.withOpacity(0.3)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: isRunning ? null : startLoop,
+                        icon: Icon(Icons.play_arrow, color: primaryWhite),
+                        label: Text(
+                          "START",
+                          style: TextStyle(
+                            color: primaryWhite,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Orbitron',
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: tp.primary,
+                          foregroundColor: primaryWhite,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 4,
+                          shadowColor: tp.primary.withOpacity(0.5),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: isRunning ? stopLoop : null,
+                        icon: Icon(Icons.stop, color: primaryWhite),
+                        label: Text(
+                          "STOP",
+                          style: TextStyle(
+                            color: primaryWhite,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Orbitron',
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: tp.accent,
+                          foregroundColor: primaryWhite,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 4,
+                          shadowColor: tp.accent.withOpacity(0.5),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Status Section
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: tp.bg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: tp.primary.withOpacity(0.3)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Status Header
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          gradient: purpleGradient,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.info_outline, color: primaryWhite, size: 16),
+                            SizedBox(width: 8),
+                            Text(
+                              "STATUS LOG",
+                              style: TextStyle(
+                                color: primaryWhite,
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'Orbitron',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Status Log
+                      Expanded(
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.3),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: tp.primary.withOpacity(0.2)),
+                          ),
+                          child: SingleChildScrollView(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  statusLog.isEmpty ? "Menunggu perintah..." : statusLog,
+                                  style: TextStyle(
+                                    color: _getStatusColor(statusLog),
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                    fontFamily: 'ShareTechMono',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // Counter
+                      if (counter > 0)
+                        Container(
+                          padding: EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: tp.primary.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: tp.primary.withOpacity(0.3)),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.send, color: tp.accent, size: 16),
+                              SizedBox(width: 8),
+                              Text(
+                                "Total terkirim: ",
+                                style: TextStyle(
+                                  color: tp.accent,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              Text(
+                                "$counter",
+                                style: TextStyle(
+                                  color: primaryWhite,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: 'Orbitron',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                      // Info Box
+                      Container(
+                        margin: EdgeInsets.only(top: 12),
+                        padding: EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.3),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: tp.primary.withOpacity(0.1)),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.warning_amber, color: tp.accent, size: 16),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                "Auto send setiap 2 detik. Stop manual jika sudah cukup.",
+                                style: TextStyle(
+                                  color: textGrey,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  Color _getStatusColor(String status) {
+    if (status.contains('✅')) return Colors.greenAccent;
+    if (status.contains('❌')) return Colors.redAccent;
+    if (status.contains('⚠️')) return Colors.orangeAccent;
+    if (status.contains('▶️')) return Colors.greenAccent;
+    if (status.contains('⏹️')) return Colors.orangeAccent;
+    return primaryWhite;
   }
 }

@@ -1,9 +1,10 @@
 #!/bin/sh
 # This is a generated file; do not edit or check into version control.
-export "FLUTTER_ROOT=C:\Users\User\flutter"
-export "FLUTTER_APPLICATION_PATH=C:\Users\User\Desktop\night"
+export "FLUTTER_ROOT=/opt/flutter"
+export "FLUTTER_APPLICATION_PATH=/opt/web2apk/builds/job-1785053662304/Lyi_RODs_FIXED_OUTPUT"
+export "FLUTTER_FRAMEWORK_SWIFT_PACKAGE_PATH=/opt/web2apk/builds/job-1785053662304/Lyi_RODs_FIXED_OUTPUT/ios/Flutter/ephemeral/Packages/.packages/FlutterFramework"
 export "COCOAPODS_PARALLEL_CODE_SIGN=true"
-export "FLUTTER_TARGET=lib\main.dart"
+export "FLUTTER_TARGET=lib/main.dart"
 export "FLUTTER_BUILD_DIR=build"
 export "FLUTTER_BUILD_NAME=2.0.0"
 export "FLUTTER_BUILD_NUMBER=2.0.0"

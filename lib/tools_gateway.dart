@@ -1,6 +1,8 @@
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'dart:ui';
+import 'color_picker_page.dart';
+import 'theme_provider.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'manage_server.dart';
 import 'wifi_internal.dart';
 import 'wifi_external.dart';
@@ -11,42 +13,28 @@ import 'instagram_page.dart';
 import 'qr_gen.dart';
 import 'domain_page.dart';
 import 'spam_ngl.dart';
-import 'music_page.dart';
-import 'package:otax/anime_page.dart';
-import 'package:provider/provider.dart';
-import 'package:otax/ui/models/providers/appProvider.dart';
-import 'dashboard_page.dart';
-import 'home_page.dart';
-import 'bug_group_page.dart';
-import 'enak_page.dart';
-import 'ai_page.dart';
-import 'fakestory.dart';
-import 'faketweet.dart';
-import 'iqc.dart';
-import 'cpanel.dart';
-import 'colong.dart';
-import 'ff.dart';
-import 'packman.dart';
-import 'ular.dart';
-import 'gameotax.dart';
-import 'tourl.dart';
-import 'controller.dart';
-import 'dart:math' as math;
-import 'auto_detect_page.dart';
-import 'create_vps_page.dart';
-import 'install_panel_page.dart';
-import 'webapk.dart';
+
+// --- VARIABEL WARNA GLOBAL (DAPAT DIAKSES OLEH SEMUA CLASS DI FILE INI) ---
+const Color bgDeepBlack = Color(0xFF050505);
+const Color cardBlack = Color(0xFF0F0F0F);
+const Color neonRed = Color(0xFFFF003C);
+const Color neonWhite = Color(0xFFF0F0F0);
+const Color neonCyan = Color(0xFF00E5FF);
+const Color neonPurple = Color(0xFFD500F9);
+const Color neonGreen = Color(0xFF76FF03);
+const Color neonYellow = Color(0xFFFFAB00);
+const Color textGrey = Color(0xFF6B6B6B);
+const Color borderSubtle = Color(0xFF1E1E1E);
+
 class ToolsPage extends StatefulWidget {
   final String sessionKey;
   final String userRole;
-  final String username;
   final List<Map<String, dynamic>> listDoos;
 
   const ToolsPage({
     super.key,
     required this.sessionKey,
     required this.userRole,
-    required this.username,
     required this.listDoos,
   });
 
@@ -54,944 +42,252 @@ class ToolsPage extends StatefulWidget {
   State<ToolsPage> createState() => _ToolsPageState();
 }
 
-class _ToolsPageState extends State<ToolsPage> with TickerProviderStateMixin {
-  late final AnimationController _glowController;
-  late final Animation<double> _glowAnimation;
-
-  static const Color midnight = Color(0xFF0B0C10);
-  static const Color charcoal = Color(0xFF1A1C22);
-  static const Color steel = Color(0xFF2D3038);
-  static const Color crimson = Color(0xFFDC143C);
-  static const Color ruby = Color(0xFFE0115F);
-  static const Color platinum = Color(0xFFE5E5E5);
-
-  static const List<_ToolCategory> _categories = [
-    _ToolCategory(
-      icon: Icons.cloud_outlined,
-      title: "Panel",
-      subtitle: "Manajemen server",
-    ),
-    _ToolCategory(
-      icon: Icons.sports_esports_outlined,
-      title: "Game & AI",
-      subtitle: "Catur, pacman, asisten",
-    ),
-    _ToolCategory(
-      icon: Icons.flash_on_outlined,
-      title: "DDoS",
-      subtitle: "Stress test",
-    ),
-    _ToolCategory(
-      icon: Icons.wifi_outlined,
-      title: "Network",
-      subtitle: "WiFi, spam",
-    ),
-    _ToolCategory(
-      icon: Icons.search_outlined,
-      title: "OSINT",
-      subtitle: "NIK, domain, telepon",
-    ),
-    _ToolCategory(
-      icon: Icons.download_outlined,
-      title: "Downloader",
-      subtitle: "TikTok, Instagram",
-    ),
-    _ToolCategory(
-      icon: Icons.build_outlined,
-      title: "OTAXRAT",
-      subtitle: "Rat Malware",
-    ),
-    _ToolCategory(
-      icon: Icons.rocket_launch_outlined,
-      title: "Generator",
-      subtitle: "Quote, fake story",
-    ),
-    _ToolCategory(
-      icon: Icons.auto_awesome_outlined,
-      title: "Anime",
-      subtitle: "Streaming, 18+",
-    ),
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _glowController = AnimationController(
-      duration: const Duration(seconds: 4),
-      vsync: this,
-    )..repeat(reverse: true);
-    _glowAnimation = Tween<double>(begin: 0.6, end: 1.0).animate(
-      CurvedAnimation(parent: _glowController, curve: Curves.easeInOutSine),
-    );
-  }
-
-  @override
-  void dispose() {
-    _glowController.dispose();
-    super.dispose();
-  }
+class _ToolsPageState extends State<ToolsPage> {
+  ThemeProvider get tp => ThemeProvider();
+  bool _isPressed = false;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: midnight,
-      body: Stack(
-        children: [
-          const _NoiseBackground(),
-          RepaintBoundary(
-            child: _GlowEffect(glowAnimation: _glowAnimation),
-          ),
-          SafeArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 24),
-                _buildSectionHeader(),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: GridView.builder(
-                      itemCount: _categories.length,
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        crossAxisSpacing: 14,
-                        mainAxisSpacing: 14,
-                        childAspectRatio: 0.92,
-                      ),
-                      itemBuilder: (context, index) {
-                        final category = _categories[index];
-                        return _ToolCard(
-                          category: category,
-                          onTap: () => _onCategoryTap(context, category),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-      child: Row(
-        children: [
-          Hero(
-            tag: 'logo',
-            child: Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [crimson, ruby],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: crimson.withOpacity(0.3),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Image.asset(
-                    'assets/images/otaxlogo.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) {
-                      return ShaderMask(
-                        shaderCallback: (bounds) => const LinearGradient(
-                          colors: [Colors.white, Colors.white],
-                        ).createShader(bounds),
-                        child: const Icon(
-                          Icons.shield_moon_outlined,
-                          color: Colors.white,
-                          size: 26,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  "OTAX",
-                  style: TextStyle(
-                    color: platinum,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                    height: 1,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "Gateway Tools",
-                  style: TextStyle(
-                    color: platinum.withOpacity(0.6),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: charcoal,
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(
-                color: crimson.withOpacity(0.3),
-                width: 0.8,
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: crimson,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: crimson.withOpacity(0.5),
-                        blurRadius: 6,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  widget.userRole.toUpperCase(),
-                  style: const TextStyle(
-                    color: crimson,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 18,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [crimson, ruby],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            "Tools OTAX",
-            style: TextStyle(
-              color: platinum.withOpacity(0.7),
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const Spacer(),
-          Text(
-            "${_categories.length} item",
-            style: TextStyle(
-              color: platinum.withOpacity(0.4),
-              fontSize: 12,
-              fontWeight: FontWeight.w400,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _onCategoryTap(BuildContext context, _ToolCategory category) {
-    switch (category.title) {
-      case "Panel":
-        _showVpsTools(context);
-        break;
-      case "Game & AI":
-        _showGamesTools(context);
-        break;
-      case "DDoS":
-        _showDDoSTools(context);
-        break;
-      case "Network":
-        _showNetworkTools(context);
-        break;
-      case "OSINT":
-        _showOSINTTools(context);
-        break;
-      case "Downloader":
-        _showDownloaderTools(context);
-        break;
-      case "OTAXRAT":
-        _showUtilityTools(context);
-        break;
-      case "Generator":
-        _showQuickAccess(context);
-        break;
-      case "Anime":
-        _showAnimeTools(context);
-        break;
-    }
-  }
-
-  void _showAnimeTools(BuildContext context) {
-    _showModalSheet(
-      context,
-      "Anime",
-      Icons.auto_awesome_outlined,
-      [
-        _buildModalItem(
-          icon: Icons.movie_outlined,
-          label: "Anime Page",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => FutureBuilder(
-                  future: ensureAnimeStreamInitialized(),
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Scaffold(
-                        body: Center(child: CircularProgressIndicator()),
-                      );
-                    }
-                    return ChangeNotifierProvider(
-                      create: (ctx) => AppProvider(),
-                      child: const AnimeStream(),
-                    );
-                  },
-                ),
-              ),
-            );
-          },
-        ),
-        _buildModalItem(
-          icon: Icons.lock_outlined,
-          label: "18+",
-          onTap: () {
-            Navigator.pop(context);
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (context.mounted) {
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (BuildContext dialogContext) {
-                    return AlertDialog(
-                      title: const Text('Informasi'),
-                      content: const Text(
-                        'Mohon Maaf Fitur Ini Ditutup Selama Bulan Ramadhan',
-                        textAlign: TextAlign.center,
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(dialogContext),
-                          child: const Text('OK'),
-                        ),
-                      ],
-                    );
-                  },
-                );
-              }
-            });
-          },
-        ),
-      ],
-    );
-  }
-
-  void _showVpsTools(BuildContext context) {
-    _showModalSheet(
-      context,
-      "Panel",
-      Icons.cloud_outlined,
-      [
-        _buildModalItem(
-          icon: Icons.sports_esports_outlined,
-          label: "Cpanel",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => CpanelPage(
-                  username: widget.username,
-                  role: widget.userRole,
-                ),
-              ),
-            );
-          },
-        ),
-        _buildModalItem(
-          icon: Icons.security_outlined,
-          label: "Colong Sender",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => CredsStealerAdvancedPage(
-                  username: widget.username,
-                  role: widget.userRole,
-                ),
-              ),
-            );
-          },
-        ),
-_buildModalItem(
-  icon: Icons.computer_outlined,
-  label: "Buat VPS DigitalOcean",
-  onTap: () {
-    Navigator.pop(context);
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => CreateVpsPage(
-          sessionKey: widget.sessionKey,
-          username: widget.username,
-          role: widget.userRole,
-        ),
-      ),
-    );
-  },
-),
-
-_buildModalItem(
-  icon: Icons.settings_ethernet_outlined,
-  label: "Install Panel Pterodactyl",
-  onTap: () {
-    Navigator.pop(context);
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const InstallPanelPage(),
-      ),
-    );
-  },
-),
-_buildModalItem(
-  icon: Icons.build_circle_outlined,
-  label: "Install Flutter",
-  onTap: () {
-    Navigator.pop(context);
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const InstallWeb2apkPage(),
-      ),
-    );
-  },
-),
-      ],
-    );
-  }
-
-  void _showGamesTools(BuildContext context) {
-    _showModalSheet(
-      context,
-      "Game & AI",
-      Icons.sports_esports_outlined,
-      [
-        _buildModalItem(
-          icon: Icons.sports_esports_outlined,
-          label: "Packman",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const PacmanGamePage()),
-            );
-          },
-        ),
-        _buildModalItem(
-          icon: Icons.catching_pokemon_outlined,
-          label: "Ular Klasik",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SnakeGame()),
-            );
-          },
-        ),
-        _buildModalItem(
-          icon: Icons.videogame_asset_outlined,
-          label: "Free Fire Tools",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => FreeFireToolsPage(
-                  sessionKey: widget.sessionKey,
-                  username: widget.username,
-                  role: widget.userRole,
-                ),
-              ),
-            );
-          },
-        ),
-        _buildModalItem(
-          icon: Icons.catching_pokemon_outlined,
-          label: "OTAX GAMES",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const RetroGameHub()),
-            );
-          },
-        ),
-        _buildModalItem(
-          icon: Icons.smart_toy_outlined,
-          label: "AI Assistant",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AIPage(
-                  sessionKey: widget.sessionKey,
-                  username: widget.username,
-                  role: widget.userRole,
-                ),
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  void _showDDoSTools(BuildContext context) {
-  _showModalSheet(
-    context,
-    "DDoS",
-    Icons.flash_on_outlined,
-    [
-      _buildModalItem(
-        icon: Icons.flash_on_outlined,
-        label: "Attack Panel",
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => AttackPanel(
-                sessionKey: widget.sessionKey,
-                listDoos: widget.listDoos,
-              ),
-            ),
-          );
-        },
-      ),
-      _buildModalItem(
-        icon: Icons.dns_outlined,
-        label: "Manage Server",
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ManageServerPage(keyToken: widget.sessionKey),
-            ),
-          );
-        },
-      ),
-      // Tambahkan item Auto Detect ML
-      _buildModalItem(
-        icon: Icons.sports_esports_outlined,
-        label: "Auto Detect Games",
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => AutoDetectPage(
-                sessionKey: widget.sessionKey,
-                savedVPS: widget.listDoos, // Langsung kirim listDoos
-              ),
-            ),
-          );
-        },
-      ),
-    ],
-  );
-}
-
-  void _showNetworkTools(BuildContext context) {
-    _showModalSheet(
-      context,
-      "Network",
-      Icons.wifi_outlined,
-      [
-        _buildModalItem(
-          icon: Icons.newspaper_outlined,
-          label: "Spam NGL",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => NglPage()),
-            );
-          },
-        ),
-        _buildModalItem(
-          icon: Icons.wifi_off_outlined,
-          label: "WiFi Internal",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => WifiKillerPage()),
-            );
-          },
-        ),
-        if (widget.userRole == "KINGZ" || widget.userRole == "OWNER")
-          _buildModalItem(
-            icon: Icons.router_outlined,
-            label: "WiFi External",
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => WifiInternalPage(sessionKey: widget.sessionKey),
-                ),
-              );
-            },
-          ),
-      ],
-    );
-  }
-
-  void _showOSINTTools(BuildContext context) {
-    _showModalSheet(
-      context,
-      "OSINT",
-      Icons.search_outlined,
-      [
-        _buildModalItem(
-          icon: Icons.badge_outlined,
-          label: "NIK Detail",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const NikCheckerPage()),
-            );
-          },
-        ),
-        _buildModalItem(
-          icon: Icons.domain_outlined,
-          label: "Domain OSINT",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const DomainOsintPage()),
-            );
-          },
-        ),
-        _buildModalItem(
-          icon: Icons.person_search_outlined,
-          label: "Phone Lookup",
-          onTap: () => _showComingSoon(context),
-        ),
-        _buildModalItem(
-          icon: Icons.email_outlined,
-          label: "Email OSINT",
-          onTap: () => _showComingSoon(context),
-        ),
-      ],
-    );
-  }
-
-  void _showDownloaderTools(BuildContext context) {
-    _showModalSheet(
-      context,
-      "Downloader",
-      Icons.download_outlined,
-      [
-        _buildModalItem(
-          icon: Icons.video_library_outlined,
-          label: "TikTok",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const TiktokDownloaderPage()),
-            );
-          },
-        ),
-        _buildModalItem(
-          icon: Icons.camera_alt_outlined,
-          label: "Instagram",
-          onTap: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const InstagramDownloaderPage()),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  void _showUtilityTools(BuildContext context) {
-    _showModalSheet(
-      context,
-      "OTAXRAT",
-      Icons.build_outlined,
-      [
-        _buildModalItem(
-          icon: Icons.badge_outlined,
-          label: "RAT Controll",
-          onTap: () {
-            Navigator.pop(context);
-            AppConfig.sessionKey = widget.sessionKey;
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const TargetListPage()),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
- void _showQuickAccess(BuildContext context) {
-  _showModalSheet(
-    context,
-    "Generator",
-    Icons.auto_awesome,
-    [
-      _buildModalItem(
-        icon: Icons.phone_iphone,
-        label: "iPhone Quote",
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const IqcPage()),
-          );
-        },
-      ),
-      _buildModalItem(
-        icon: Icons.auto_stories_outlined,
-        label: "Fake Story",
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const FakeStoryPage()),
-          );
-        },
-      ),
-      _buildModalItem(
-        icon: Icons.flutter_dash,
-        label: "Fake Tweet",
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const FakeTweetPage()),
-          );
-        },
-      ),
-      _buildModalItem(
-        icon: Icons.cloud_upload_outlined,
-        label: "To Url",
-        onTap: () {
-          Navigator.pop(context);
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const UploadToUrlPage()),
-          );
-        },
-      ),
-    ],
-  );
-}
-
-  void _showModalSheet(
-    BuildContext context,
-    String title,
-    IconData icon,
-    List<Widget> items,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => Container(
-        height: MediaQuery.of(context).size.height * 0.6,
-        decoration: BoxDecoration(
-          color: charcoal,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(28),
-            topRight: Radius.circular(28),
-          ),
-          border: Border.all(
-            color: Colors.white.withOpacity(0.04),
-            width: 0.8,
-          ),
-        ),
+    return ListenableBuilder(
+      listenable: tp,
+      builder: (context, _) => Scaffold(
+      backgroundColor: tp.bg,
+      body: SafeArea(
         child: Column(
           children: [
-            Container(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
-              child: Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [crimson.withOpacity(0.15), ruby.withOpacity(0.05)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(icon, color: crimson, size: 24),
-                  ),
-                  const SizedBox(width: 16),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Color(0xFF909090)),
-                    onPressed: () => Navigator.pop(context),
-                    splashRadius: 20,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                ],
-              ),
-            ),
-            Divider(
-              color: Colors.white.withOpacity(0.06),
-              height: 1,
-              thickness: 0.8,
-            ),
+            _buildGlowHeader(),
+            const SizedBox(height: 20),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: ListView.separated(
-                  itemCount: items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (_, index) => items[index],
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: GridView.count(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 16,
+                  mainAxisSpacing: 16,
+                  childAspectRatio: 1.1,
+                  children: [
+                    _buildToolCard(
+                      icon: Icons.bolt_outlined,
+                      title: "DDoS",
+                      subtitle: "Attack & Server",
+                      gradient: const LinearGradient(colors: [neonRed, Color(0xFF950020)]),
+                      glowColor: neonRed,
+                      onTap: () => _navigateToCategory(context, 'DDoS Tools', neonRed, Icons.bolt_outlined, _getDDoSTools()),
+                    ),
+                    _buildToolCard(
+                      icon: Icons.wifi_tethering_rounded,
+                      title: "Network",
+                      subtitle: "WiFi & Spam",
+                      gradient: const LinearGradient(colors: [neonCyan, Color(0xFF006978)]),
+                      glowColor: neonCyan,
+                      onTap: () => _navigateToCategory(context, 'Network Tools', neonCyan, Icons.wifi_tethering_rounded, _getNetworkTools()),
+                    ),
+                    _buildToolCard(
+                      icon: Icons.radar_outlined,
+                      title: "OSINT",
+                      subtitle: "Investigation",
+                      gradient: const LinearGradient(colors: [neonPurple, Color(0xFF6A0080)]),
+                      glowColor: neonPurple,
+                      onTap: () => _navigateToCategory(context, 'OSINT Tools', neonPurple, Icons.radar_outlined, _getOSINTTools()),
+                    ),
+                    _buildToolCard(
+                      icon: Icons.download_for_offline_outlined,
+                      title: "Social",
+                      subtitle: "Media Downloader",
+                      gradient: const LinearGradient(colors: [neonGreen, Color(0xFF33691E)]),
+                      glowColor: neonGreen,
+                      onTap: () => _navigateToCategory(context, 'Media Downloader', neonGreen, Icons.download_for_offline_outlined, _getDownloaderTools()),
+                    ),
+                    _buildToolCard(
+                      icon: Icons.build_outlined,
+                      title: "Utilities",
+                      subtitle: "Extra Tools",
+                      gradient: const LinearGradient(colors: [neonYellow, Color(0xFF8D6E00)]),
+                      glowColor: neonYellow,
+                      onTap: () => _navigateToCategory(context, 'Utility Tools', neonYellow, Icons.build_outlined, _getUtilityTools()),
+                    ),
+                    _buildToolCard(
+                      icon: Icons.palette_outlined,
+                      title: "Theme",
+                      subtitle: "Ganti Warna",
+                      gradient: LinearGradient(colors: [tp.primary, tp.accent]),
+                      glowColor: tp.accent,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ColorPickerPage())),
+                    ),
+                    _buildToolCard(
+                      icon: Icons.star_outline_rounded,
+                      title: "Favorites",
+                      subtitle: "Quick Access",
+                      gradient: const LinearGradient(colors: [neonWhite, textGrey]),
+                      glowColor: neonWhite,
+                      onTap: () => _showComingSoon(context),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
         ),
       ),
+    ),
     );
   }
 
-  Widget _buildModalItem({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        splashColor: crimson.withOpacity(0.1),
-        highlightColor: Colors.transparent,
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: midnight.withOpacity(0.6),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.02),
-              width: 0.8,
+  // --- WIDGET HEADER GLOW ---
+  Widget _buildGlowHeader() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            tp.card.withOpacity(0.8),
+            tp.accent.withOpacity(0.1),
+            tp.card.withOpacity(0.8),
+          ],
+        ),
+        borderRadius: const BorderRadius.only(
+          bottomLeft: Radius.circular(28),
+          bottomRight: Radius.circular(28),
+        ),
+        border: Border.all(color: neonRed.withOpacity(0.2), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: LinearGradient(
+                    colors: [neonRed.withOpacity(0.2), Colors.transparent],
+                  ),
+                ),
+                child: ShaderMask(
+                  shaderCallback: (bounds) => const LinearGradient(
+                    colors: [neonWhite, neonRed, neonWhite],
+                    tileMode: TileMode.mirror,
+                  ).createShader(bounds),
+                  blendMode: BlendMode.srcIn,
+                  child: const Text(
+                    "TOOLS DASHBOARD",
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontFamily: 'Rajdhani',
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 4,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-          child: Row(
+          const SizedBox(height: 8),
+          const Text(
+            "Advanced Security & OSINT Suite",
+            style: TextStyle(
+              color: textGrey,
+              fontSize: 14,
+              fontFamily: 'Rajdhani',
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- WIDGET CARD GLOW SMOOTH DENGAN ANIMASI ---
+  Widget _buildToolCard({
+    required dynamic icon,
+    required String title,
+    required String subtitle,
+    required LinearGradient gradient,
+    required Color glowColor,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _isPressed = true),
+      onTapUp: (_) => setState(() => _isPressed = false),
+      onTapCancel: () => setState(() => _isPressed = false),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeInOut,
+        transform: _isPressed ? (Matrix4.identity()..scale(0.95)) : Matrix4.identity(),
+        transformAlignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: cardBlack,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: glowColor.withOpacity(0.15), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: glowColor.withOpacity(_isPressed ? 0.15 : 0.08),
+              blurRadius: _isPressed ? 25 : 20,
+              spreadRadius: _isPressed ? 4 : 2,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 38,
-                height: 38,
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
+                  shape: BoxShape.circle,
                   gradient: LinearGradient(
-                    colors: [
-                      crimson.withOpacity(0.12),
-                      ruby.withOpacity(0.04),
-                    ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
+                    colors: [glowColor.withOpacity(0.2), glowColor.withOpacity(0.05)],
                   ),
-                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: glowColor.withOpacity(0.4), width: 1.5),
+                  boxShadow: [
+                    BoxShadow(
+                      color: glowColor.withOpacity(0.3),
+                      blurRadius: 12,
+                      spreadRadius: 1,
+                    ),
+                  ],
                 ),
-                child: Icon(icon, color: crimson, size: 20),
+                child: _DynamicIcon(icon, color: glowColor, size: 24, shadows: [
+                  Shadow(color: glowColor, blurRadius: 10),
+                ]),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w400,
-                    letterSpacing: 0.2,
-                  ),
+              const Spacer(),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: neonWhite,
+                  fontSize: 17,
+                  fontFamily: 'Rajdhani',
+                  fontWeight: FontWeight.w800,
+                  shadows: [Shadow(color: glowColor.withOpacity(0.5), blurRadius: 8)],
                 ),
               ),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: platinum.withOpacity(0.4),
-                size: 16,
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: textGrey,
+                  fontSize: 12,
+                  fontFamily: 'Rajdhani',
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),
@@ -1000,129 +296,280 @@ _buildModalItem(
     );
   }
 
+  // --- LOGIKA MENU LIST ---
+  List<Map<String, dynamic>> _getDDoSTools() {
+    return [
+      {'icon': Icons.flash_on, 'label': 'Attack Panel', 'page': AttackPanel(sessionKey: widget.sessionKey, listDoos: widget.listDoos)},
+      {'icon': Icons.dns_outlined, 'label': 'Manage Server', 'page': ManageServerPage(keyToken: widget.sessionKey)},
+    ];
+  }
+
+  List<Map<String, dynamic>> _getNetworkTools() {
+    List<Map<String, dynamic>> tools = [
+      {'icon': Icons.newspaper_outlined, 'label': 'Spam NGL', 'page': const NglPage()},
+      {'icon': Icons.wifi_off_outlined, 'label': 'WiFi Killer (Internal)', 'page': const WifiKillerPage()},
+    ];
+    if (widget.userRole == "vip" || widget.userRole == "owner") {
+      tools.add({'icon': Icons.router_outlined, 'label': 'WiFi Killer (External)', 'page': WifiInternalPage(sessionKey: widget.sessionKey)});
+    }
+    return tools;
+  }
+
+  List<Map<String, dynamic>> _getOSINTTools() {
+    return [
+      {'icon': Icons.badge_outlined, 'label': 'NIK Detail', 'page': const NikCheckerPage()},
+      {'icon': Icons.domain_outlined, 'label': 'Domain OSINT', 'page': const DomainOsintPage()},
+      {'icon': Icons.person_search_outlined, 'label': 'Phone Lookup', 'page': null},
+      {'icon': Icons.email_outlined, 'label': 'Email OSINT', 'page': null},
+    ];
+  }
+
+  List<Map<String, dynamic>> _getDownloaderTools() {
+    return [
+      {'icon': Icons.video_library_outlined, 'label': 'TikTok WATCH', 'page': const TiktokDownloaderPage()},
+      {'icon': Icons.camera_alt_outlined, 'label': 'Instagram Downloader', 'page': const InstagramDownloaderPage()},
+    ];
+  }
+
+  List<Map<String, dynamic>> _getUtilityTools() {
+    return [
+      {'icon': Icons.qr_code_2_outlined, 'label': 'QR Generator', 'page': const QrGeneratorPage()},
+      {'icon': Icons.security_outlined, 'label': 'IP Scanner', 'page': null},
+      {'icon': Icons.network_check_outlined, 'label': 'Port Scanner', 'page': null},
+    ];
+  }
+
+  // --- NAVIGASI KE HALAMAN SUB-MENU ---
+  void _navigateToCategory(BuildContext context, String title, Color accentColor, dynamic headerIcon, List<Map<String, dynamic>> tools) {
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        opaque: false,
+        transitionDuration: const Duration(milliseconds: 400),
+        reverseTransitionDuration: const Duration(milliseconds: 300),
+        pageBuilder: (context, animation, secondaryAnimation) => _CategoryDetailPage(
+          title: title,
+          accentColor: accentColor,
+          headerIcon: headerIcon,
+          tools: tools,
+        ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          const begin = Offset(0.0, 1.0);
+          const end = Offset.zero;
+          const curve = Curves.easeOutCubic;
+          final tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+          final offsetAnimation = animation.drive(tween);
+          
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: offsetAnimation,
+              child: child,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   void _showComingSoon(BuildContext context) {
-    HapticFeedback.lightImpact();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
+        content: const Row(
           children: [
-            Icon(Icons.hourglass_top_outlined, color: platinum, size: 18),
-            const SizedBox(width: 12),
-            const Text(
-              'Segera hadir',
+            Icon(Icons.hourglass_top, color: neonWhite),
+            SizedBox(width: 10),
+            Text(
+              'Feature Coming Soon!',
               style: TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
+                fontFamily: 'Rajdhani',
+                fontWeight: FontWeight.w700,
+                color: neonWhite,
               ),
             ),
           ],
         ),
-        backgroundColor: crimson,
+        backgroundColor: neonRed.withOpacity(0.9),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(20),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: neonRed.withOpacity(0.5), width: 1),
+        ),
+        elevation: 0,
         duration: const Duration(seconds: 2),
       ),
     );
   }
 }
 
-class _ToolCategory {
-  final IconData icon;
+// --- HALAMAN DETAIL KATEGORI ---
+class _CategoryDetailPage extends StatelessWidget {
   final String title;
-  final String subtitle;
+  final Color accentColor;
+  final dynamic headerIcon;
+  final List<Map<String, dynamic>> tools;
 
-  const _ToolCategory({
-    required this.icon,
+  const _CategoryDetailPage({
     required this.title,
-    required this.subtitle,
-  });
-}
-
-class _ToolCard extends StatelessWidget {
-  final _ToolCategory category;
-  final VoidCallback onTap;
-
-  const _ToolCard({
-    required this.category,
-    required this.onTap,
+    required this.accentColor,
+    required this.headerIcon,
+    required this.tools,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        splashColor: _ToolsPageState.crimson.withOpacity(0.1),
-        highlightColor: Colors.transparent,
-        child: Container(
-          decoration: BoxDecoration(
-            color: _ToolsPageState.charcoal,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.03),
-              width: 0.8,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          padding: const EdgeInsets.all(12),
+    // LANGSUNG MENGGUNAKAN VARIABEL GLOBAL, TANPA PREFIX "ToolsPage."
+    return Scaffold(
+      backgroundColor: bgDeepBlack.withOpacity(0.95),
+      body: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+        child: SafeArea(
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 48,
-                height: 48,
+                margin: const EdgeInsets.all(16),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      _ToolsPageState.crimson.withOpacity(0.15),
-                      _ToolsPageState.ruby.withOpacity(0.05),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
+                  color: cardBlack,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: accentColor.withOpacity(0.3), width: 1),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accentColor.withOpacity(0.15),
+                      blurRadius: 25,
+                      spreadRadius: 2,
+                    ),
+                  ],
                 ),
-                child: Icon(
-                  category.icon,
-                  color: _ToolsPageState.crimson,
-                  size: 26,
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [accentColor.withOpacity(0.2), Colors.transparent],
+                        ),
+                        border: Border.all(color: accentColor.withOpacity(0.5)),
+                        boxShadow: [
+                          BoxShadow(color: accentColor.withOpacity(0.4), blurRadius: 10),
+                        ],
+                      ),
+                      child: _DynamicIcon(headerIcon, color: accentColor, size: 26),
+                    ),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: TextStyle(
+                          color: neonWhite,
+                          fontSize: 22,
+                          fontFamily: 'Rajdhani',
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 2,
+                          shadows: [Shadow(color: accentColor, blurRadius: 12)],
+                        ),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: neonWhite.withOpacity(0.05),
+                          border: Border.all(color: textGrey.withOpacity(0.3)),
+                        ),
+                        child: const Icon(Icons.close_rounded, color: neonWhite, size: 20),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(
-                category.title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
+
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: tools.length,
+                  separatorBuilder: (context, index) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final tool = tools[index];
+                    final isAvailable = tool['page'] != null;
+
+                    return GestureDetector(
+                      onTap: () {
+                        if (isAvailable) {
+                          Navigator.push(context, MaterialPageRoute(builder: (_) => tool['page']));
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: const Row(
+                                children: [
+                                  Icon(Icons.hourglass_top, color: neonWhite),
+                                  SizedBox(width: 10),
+                                  Text('Coming Soon!', style: TextStyle(fontFamily: 'Rajdhani', fontWeight: FontWeight.w700, color: neonWhite)),
+                                ],
+                              ),
+                              backgroundColor: neonRed.withOpacity(0.9),
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        decoration: BoxDecoration(
+                          color: cardBlack,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: isAvailable ? accentColor.withOpacity(0.2) : textGrey.withOpacity(0.1),
+                            width: 1,
+                          ),
+                          boxShadow: isAvailable
+                              ? [
+                                  BoxShadow(
+                                    color: accentColor.withOpacity(0.05),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  )
+                                ]
+                              : null,
+                        ),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                          leading: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: accentColor.withOpacity(0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: _DynamicIcon(
+                              tool['icon'],
+                              color: isAvailable ? accentColor : textGrey,
+                              size: 22,
+                            ),
+                          ),
+                          title: Text(
+                            tool['label'],
+                            style: TextStyle(
+                              color: isAvailable ? neonWhite : textGrey,
+                              fontFamily: 'Rajdhani',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 17,
+                            ),
+                          ),
+                          trailing: isAvailable
+                              ? Icon(Icons.arrow_forward_ios_rounded, color: accentColor.withOpacity(0.6), size: 14)
+                              : const Text("Soon", style: TextStyle(color: textGrey, fontFamily: 'Rajdhani', fontSize: 12)),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 4),
-              Text(
-                category.subtitle,
-                style: TextStyle(
-                  color: _ToolsPageState.platinum.withOpacity(0.5),
-                  fontSize: 10,
-                  fontWeight: FontWeight.w400,
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
+              const SizedBox(height: 20),
             ],
           ),
         ),
@@ -1131,90 +578,42 @@ class _ToolCard extends StatelessWidget {
   }
 }
 
-class _GlowEffect extends StatelessWidget {
-  final Animation<double> glowAnimation;
+// WEBA2APK_DYNAMIC_ICON_START
+class _DynamicIcon extends StatelessWidget {
+  final dynamic icon;
+  final double? size;
+  final Color? color;
+  final List<Shadow>? shadows;
 
-  const _GlowEffect({required this.glowAnimation});
+  const _DynamicIcon(this.icon, {Key? key, this.size, this.color, this.shadows}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: glowAnimation,
-      builder: (context, child) {
-        return Stack(
-          children: [
-            Positioned(
-              top: -80,
-              right: -40,
-              child: Container(
-                width: 280,
-                height: 280,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      _ToolsPageState.crimson.withOpacity(0.12 * glowAnimation.value),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -60,
-              left: -40,
-              child: Container(
-                width: 240,
-                height: 240,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      _ToolsPageState.ruby.withOpacity(0.1 * glowAnimation.value),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
+    if (icon == null) return const SizedBox(width: 0, height: 0);
+    bool isFontAwesome = false;
+    try {
+      if (icon.runtimeType.toString().contains('FaIcon') || 
+          icon.toString().contains('FaIcon') ||
+          icon.toString().contains('font_awesome_flutter') ||
+          icon.fontPackage == 'font_awesome_flutter') {
+        isFontAwesome = true;
+      }
+    } catch (_) {}
+    Widget child;
+    if (isFontAwesome) {
+      final faBase = FaIcon(icon, size: size, color: color);
+      if (shadows != null && shadows!.isNotEmpty) {
+        child = DecoratedBox(
+          decoration: BoxDecoration(boxShadow: shadows!.map((s) => BoxShadow(color: s.color, blurRadius: s.blurRadius)).toList()),
+          child: faBase,
         );
-      },
-    );
-  }
-}
-
-class _NoiseBackground extends StatelessWidget {
-  const _NoiseBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned.fill(
-      child: RepaintBoundary(
-        child: CustomPaint(
-          painter: _NoisePainter(),
-          size: Size.infinite,
-        ),
-      ),
-    );
-  }
-}
-
-class _NoisePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withOpacity(0.008)
-      ..style = PaintingStyle.fill;
-    final random = math.Random(42);
-    for (int i = 0; i < 150; i++) {
-      final x = random.nextDouble() * size.width;
-      final y = random.nextDouble() * size.height;
-      final radius = random.nextDouble() * 1.2;
-      canvas.drawCircle(Offset(x, y), radius, paint);
+      } else {
+        child = faBase;
+      }
+    } else {
+      child = Icon(icon, size: size, color: color, shadows: shadows);
     }
+    return Center(widthFactor: 1.0, heightFactor: 1.0, child: child);
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+// WEBA2APK_DYNAMIC_ICON_END

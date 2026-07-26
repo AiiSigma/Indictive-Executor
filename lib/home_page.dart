@@ -1280,18 +1280,22 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [Color(0xFF60A5FA), Color(0xFF2563EB), ],
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              FontAwesomeIcons.whatsapp,
-                              color: Colors.white,
-                              size: 12,
-                            ),
-                          ),
+                           padding: const EdgeInsets.all(6),
+                           decoration: BoxDecoration(
+                           gradient: LinearGradient(
+                             colors: [
+                              Color(0xFF60A5FA),
+                                Color(0xFF2563EB),
+                          ],
+                       ),
+                    borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                       FontAwesomeIcons.whatsapp,
+                           color: Colors.white,
+                               size: 12,
+                                 ),
+                                 ),
                           const SizedBox(width: 10),
                           Text(
                             "WHATSAPP SENDER",

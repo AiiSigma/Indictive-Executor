@@ -1389,7 +1389,7 @@ class _ViewControlState extends State<_ViewControl> {
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), gradient: const LinearGradient(colors: [Color(0xFF141414), Color(0xFF0a0a0a)]), border: Border.all(color: const Color(0xFF2a2a2a))),
               child: Stack(
                 children: [
-                  Positioned(top: -50, right: -20, child: Container(width: 200, height: 200, decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [const Color(0x1FE63946), Colors.transparent]))))),
+                  Positioned(top: -50, right: -20, child: Container(width: 200, height: 200, decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [const Color(0x1FE63946), Colors.transparent])))),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

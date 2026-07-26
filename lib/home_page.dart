@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -88,7 +89,7 @@ TextStyle _mono({
 );
 
 // ═══ PAYLOAD DATA (default info) ════════════════════════════════════════
-Map<String, Map<String, dynamic>> _payloadData(String name) {
+Map<String, dynamic> _payloadData(String name) {
   final defaults = {
     'Infinite Crash': {
       'desc': 'Mengirim paket loop tak terbatas yang menyebabkan aplikasi target mengalami force close berulang.',
@@ -461,7 +462,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           child: Center(
             child: Container(
               width: MediaQuery.of(ctx).size.width * 0.82,
-              maxWidth: 320,
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 color: _C.bgCard,
@@ -530,7 +530,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           child: Center(
             child: Container(
               width: MediaQuery.of(ctx).size.width * 0.82,
-              maxWidth: 320,
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 color: _C.bgCard,
@@ -633,7 +632,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           child: Center(
             child: Container(
               width: MediaQuery.of(ctx).size.width * 0.85,
-              maxWidth: 320,
               padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
                 color: _C.bgCard,
@@ -786,7 +784,6 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: 450,
                       minHeight: MediaQuery.of(context).size.height,
                     ),
                     child: Column(
@@ -1350,7 +1347,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 30),
             child: Center(child: Text('NO PAYLOAD AVAILABLE',
-                style: _orbitron(size: 11, color: _C.textDim ?? _C.textFaint, spacing: 1))),
+                style: _orbitron(size: 11, color: _C.textFaint, spacing: 1))),
           )
         else
           SizedBox(
@@ -1570,7 +1567,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
 
   Widget _buildSenderOption({
     required String label,
-    required IconData icon,
+    required FaIconData icon,
     required bool active,
     required String subtitle,
     required VoidCallback onTap,
@@ -1600,7 +1597,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, color: active ? _C.primary : _C.textFaint, size: 16),
+                FaIcon(icon, color: active ? _C.primary : _C.textFaint, size: 16),
                 const SizedBox(width: 6),
                 Text(label,
                   style: _orbitron(size: 11, color: active ? _C.textWhite : _C.textFaint, weight: FontWeight.w800, spacing: 1)),

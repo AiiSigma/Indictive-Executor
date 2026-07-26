@@ -30,17 +30,17 @@ class _LoginPageState extends State<LoginPage>
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
 
-  // Video Player
   late VideoPlayerController _videoController;
 
-  // --- Palet Warna Silver/White ---
-  final Color bgDark = const Color(0xFF000000);
-  final Color bgSecondary = const Color(0xFF1A1A1A);
-  final Color primarySilver = const Color(0xFF9E9E9E); // Silver Sedang
-  final Color accentSilver = const Color(0xFFE0E0E0); // Silver Terang
-  final Color softWhite = const Color(0xFFF5F5F5); // Putih Lembut
-  final Color whiteText = Colors.white;
-  final Color grayText = Colors.white70;
+  // ===== COLOR PALETTE (INDICTIVE CORE - RED THEME) =====
+  final Color primary = const Color(0xFFFF3B3B);
+  final Color primaryDark = const Color(0xFF8B1A1A);
+  final Color bgMain = const Color(0xFF050505);
+  final Color bgCard = const Color(0xE0141417);
+  final Color borderColor = const Color(0xFF27272A);
+  final Color textWhite = Colors.white;
+  final Color textMuted = const Color(0xFFA1A1AA);
+  final Color textFaint = const Color(0xFF71717A);
 
   @override
   void initState() {
@@ -150,7 +150,7 @@ class _LoginPageState extends State<LoginPage>
         _showPopup(
           title: "⏳ Access Expired",
           message: "Masa akses Anda telah habis.\nSilakan perpanjang akses.",
-          color: Colors.orange,
+          color: primary,
           showContact: true,
         );
       } else if (validData['valid'] != true) {
@@ -163,13 +163,13 @@ class _LoginPageState extends State<LoginPage>
             title: "⚠️ Sesi Aktif",
             message:
                 "Akun ini sedang login di perangkat lain.\nSilakan logout terlebih dahulu di perangkat lama.",
-            color: Colors.orangeAccent,
+            color: primary,
           );
         } else {
           _showPopup(
             title: "❌ Login Gagal",
             message: "Username atau password salah.",
-            color: Colors.redAccent,
+            color: primary,
           );
         }
       } else {
@@ -206,7 +206,7 @@ class _LoginPageState extends State<LoginPage>
       _showPopup(
         title: "⚠️ Connection Error",
         message: "Gagal terhubung ke server.\nPeriksa koneksi internet Anda.",
-        color: Colors.red,
+        color: primary,
       );
     }
 
@@ -222,38 +222,37 @@ class _LoginPageState extends State<LoginPage>
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
+        backgroundColor: bgCard,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: accentSilver.withOpacity(0.3)),
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: borderColor, width: 1),
         ),
         title: Text(
           title,
           style: TextStyle(
-              color: color, fontWeight: FontWeight.bold, fontSize: 20),
+              color: color, fontWeight: FontWeight.bold, fontSize: 18, fontFamily: 'Orbitron'),
         ),
         content: Text(
           message,
-          style: const TextStyle(color: Colors.white70, fontSize: 15),
+          style: TextStyle(color: textMuted, fontSize: 14, height: 1.5),
         ),
         actions: [
           if (showContact)
             TextButton(
               onPressed: () async {
-                await launchUrl(Uri.parse("https://t.me/hafz_reals"),
+                await launchUrl(Uri.parse("https://t.me/AiiSigma"),
                     mode: LaunchMode.externalApplication);
               },
-              child: const Text(
+              child: Text(
                 "Contact Admin",
-                style:
-                    TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                style: TextStyle(color: primary, fontWeight: FontWeight.bold),
               ),
             ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
+            child: Text(
               "Close",
-              style: TextStyle(color: Colors.white54),
+              style: TextStyle(color: textFaint, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -273,6 +272,7 @@ class _LoginPageState extends State<LoginPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: bgMain,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -281,7 +281,27 @@ class _LoginPageState extends State<LoginPage>
 
           // === DARK OVERLAY AGAR TEKS TERBACA ===
           Container(
-            color: Colors.black.withOpacity(0.55),
+            color: Colors.black.withOpacity(0.65),
+          ),
+
+          // === RED RADIAL GLOW (Netherite Style) ===
+          Positioned(
+            top: -150,
+            left: 0,
+            right: 0,
+            child: Container(
+              height: 500,
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: [
+                    primaryDark.withOpacity(0.4),
+                    Colors.transparent,
+                  ],
+                  center: Alignment.topCenter,
+                  radius: 0.8,
+                ),
+              ),
+            ),
           ),
 
           // === GRADIENT OVERLAY BAWAH UNTUK EFEK FADE ===
@@ -295,8 +315,8 @@ class _LoginPageState extends State<LoginPage>
                   end: Alignment.bottomCenter,
                   colors: [
                     Colors.transparent,
-                    Colors.black.withOpacity(0.7),
-                    Colors.black.withOpacity(0.95),
+                    bgMain.withOpacity(0.8),
+                    bgMain,
                   ],
                 ),
               ),
@@ -313,48 +333,45 @@ class _LoginPageState extends State<LoginPage>
                   padding: const EdgeInsets.symmetric(horizontal: 28),
                   child: Column(
                     children: [
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 40),
 
                       // === JUDUL APLIKASI ===
                       Text(
-                        "Hoxten",
+                        "INDICTIVE CORE",
                         style: TextStyle(
-                          fontSize: 30,
+                          fontSize: 32,
                           fontWeight: FontWeight.w900,
-                          color: whiteText,
+                          color: textWhite,
                           letterSpacing: 4,
                           fontFamily: 'Orbitron',
                           shadows: [
                             Shadow(
-                              // GLOW SILVER
-                              color: accentSilver.withOpacity(0.6),
+                              color: primary.withOpacity(0.8),
                               blurRadius: 20,
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 5),
+                            horizontal: 16, vertical: 6),
                         decoration: BoxDecoration(
-                          // BADGE BACKGROUND SILVER TRANSPARAN
-                          color: accentSilver.withOpacity(0.1),
+                          color: primary.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            // BORDER SILVER
-                            color: accentSilver.withOpacity(0.3),
+                            color: primary.withOpacity(0.4),
                             width: 1,
                           ),
                         ),
                         child: Text(
-                          "APK BUG X SADAP",
+                          "NEW UPDATE VERSION",
                           style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            // TEKS SILVER TERANG
-                            color: softWhite.withOpacity(0.9),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: primary,
                             letterSpacing: 3,
+                            fontFamily: 'Orbitron',
                           ),
                         ),
                       ),
@@ -368,7 +385,7 @@ class _LoginPageState extends State<LoginPage>
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(
-                            color: accentSilver.withOpacity(0.2),
+                            color: primary.withOpacity(0.3),
                             width: 1.5,
                           ),
                           boxShadow: [
@@ -378,8 +395,7 @@ class _LoginPageState extends State<LoginPage>
                               offset: const Offset(0, 10),
                             ),
                             BoxShadow(
-                              // GLOW SILVER PADA FOTO
-                              color: accentSilver.withOpacity(0.15),
+                              color: primary.withOpacity(0.2),
                               blurRadius: 40,
                               spreadRadius: -5,
                             ),
@@ -392,11 +408,11 @@ class _LoginPageState extends State<LoginPage>
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
                               return Container(
-                                color: bgSecondary,
+                                color: bgCard,
                                 child: Center(
                                   child: Icon(
                                     Icons.image_not_supported_outlined,
-                                    color: accentSilver.withOpacity(0.4),
+                                    color: textFaint,
                                     size: 30,
                                   ),
                                 ),
@@ -414,10 +430,10 @@ class _LoginPageState extends State<LoginPage>
                         child: Column(
                           children: [
                             _buildInput(
-                                userController, "USERNAME", Icons.person_outline),
+                                userController, "Username", Icons.person_outline),
                             const SizedBox(height: 18),
                             _buildInput(
-                                passController, "PASSWORD", Icons.lock_outline, true),
+                                passController, "Password", Icons.lock_outline, true),
                             const SizedBox(height: 28),
                             _buildButton(),
                           ],
@@ -451,8 +467,8 @@ class _LoginPageState extends State<LoginPage>
       );
     } else {
       return Container(
-        decoration: const BoxDecoration(
-          color: Colors.black,
+        decoration: BoxDecoration(
+          color: bgMain,
         ),
       );
     }
@@ -464,10 +480,10 @@ class _LoginPageState extends State<LoginPage>
     return Container(
       height: 56,
       decoration: BoxDecoration(
-        color: const Color(0xFF0D0D0D).withOpacity(0.85),
+        color: bgCard.withOpacity(0.95),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: accentSilver.withOpacity(0.12),
+          color: borderColor,
           width: 1,
         ),
         boxShadow: [
@@ -490,7 +506,7 @@ class _LoginPageState extends State<LoginPage>
         decoration: InputDecoration(
           labelText: label,
           labelStyle: TextStyle(
-            color: Colors.white38,
+            color: textFaint,
             fontSize: 13,
             fontWeight: FontWeight.w600,
             letterSpacing: 2,
@@ -499,7 +515,7 @@ class _LoginPageState extends State<LoginPage>
             padding: const EdgeInsets.only(left: 18, right: 12),
             child: Icon(
               icon,
-              color: accentSilver.withOpacity(0.6),
+              color: primary.withOpacity(0.8),
               size: 22,
             ),
           ),
@@ -511,7 +527,7 @@ class _LoginPageState extends State<LoginPage>
                     _obscurePassword
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
-                    color: Colors.white38,
+                    color: textFaint,
                     size: 20,
                   ),
                   onPressed: () {
@@ -539,27 +555,20 @@ class _LoginPageState extends State<LoginPage>
       width: isLoading ? 56 : fullButtonWidth,
       height: 56,
       decoration: BoxDecoration(
-        // GRADIENT SILVER PUTIH
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF9E9E9E), // Silver Sedang
-            Color(0xFFE0E0E0), // Silver Terang
-            Color(0xFFF5F5F5), // Putih Lembut
-          ],
+        gradient: LinearGradient(
+          colors: [primary, primaryDark],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            // GLOW SILVER
-            color: accentSilver.withOpacity(0.35),
+            color: primary.withOpacity(0.4),
             blurRadius: 25,
             offset: const Offset(0, 10),
           ),
           BoxShadow(
-            // GLOW LUAR SILVER HALUS
-            color: accentSilver.withOpacity(0.15),
+            color: primary.withOpacity(0.2),
             blurRadius: 50,
             spreadRadius: -10,
           ),
@@ -578,16 +587,17 @@ class _LoginPageState extends State<LoginPage>
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
                       valueColor:
-                          AlwaysStoppedAnimation<Color>(Colors.black), // Spinner hitam kontras dengan tombol silver
+                          AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
                 : const Text(
                     "LOGIN",
                     style: TextStyle(
-                      color: Colors.black, // Teks hitam agar kontras dengan tombol silver/putih
-                      fontSize: 17,
+                      color: Colors.white,
+                      fontSize: 16,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 4,
+                      fontFamily: 'Orbitron',
                     ),
                   ),
           ),

@@ -168,7 +168,7 @@ class _DashboardPageState extends State<DashboardPage>
   void _connectToWebSocket() {
     try {
       channel =
-          WebSocketChannel.connect(Uri.parse('wss://ws-dark.darkverse.my.id'));
+          WebSocketChannel.connect(Uri.parse('ws://127.0.0.1:3000'));
       channel.sink.add(jsonEncode({"type": "stats"}));
       channel.stream.listen((event) {
         final data = jsonDecode(event);
@@ -487,7 +487,7 @@ class _DashboardPageState extends State<DashboardPage>
                                               child: Row(
                                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                                 children: [
-                                                  Expanded(child: _statBox(icon: Icons.group, value: "$onlineUsers/1500", label: "Users", color: primary)),
+                                                  Expanded(child: _statBox(icon: Icons.group, value: "$onlineUsers", label: "Users", color: primary)),
                                                   const SizedBox(width: 8),
                                                   Expanded(child: _statBox(icon: Icons.power, value: "$activeConnections", label: "Active", color: primary)),
                                                 ],
@@ -671,34 +671,60 @@ class _DashboardPageState extends State<DashboardPage>
 
                                   Column(
                                     children: [
-                                      SizedBox(
-                                        width: 70,
-                                        height: 70,
-                                        child: Stack(
-                                          alignment: Alignment.center,
-                                          children: [
-                                            SizedBox(
-                                              width: 70,
-                                              height: 70,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 6,
-                                                value: 0.85,
-                                                backgroundColor: Colors.white.withOpacity(0.1),
-                                                valueColor: AlwaysStoppedAnimation<Color>(primary),
+                                      // Hitung sisa hari secara dinamis
+                                      Builder(builder: (context) {
+                                        double progress = 0.0;
+                                        int percent = 0;
+                                        try {
+                                          final expDate = DateTime.parse(expiredDate);
+                                          // Asumsi masa aktif 30 hari
+                                          final startDate = expDate.subtract(const Duration(days: 30));
+                                          final now = DateTime.now();
+
+                                          if (now.isAfter(expDate)) {
+                                            progress = 0.0; // Sudah expired
+                                          } else if (now.isBefore(startDate)) {
+                                            progress = 1.0; // Baru banget dibuat
+                                          } else {
+                                            final totalDays = expDate.difference(startDate).inDays;
+                                            final remainingDays = expDate.difference(now).inDays;
+                                            progress = remainingDays / totalDays;
+                                          }
+                                          percent = (progress * 100).round();
+                                        } catch (_) {
+                                          progress = 0.0;
+                                          percent = 0;
+                                        }
+
+                                        return SizedBox(
+                                          width: 70,
+                                          height: 70,
+                                          child: Stack(
+                                            alignment: Alignment.center,
+                                            children: [
+                                              SizedBox(
+                                                width: 70,
+                                                height: 70,
+                                                child: CircularProgressIndicator(
+                                                  strokeWidth: 6,
+                                                  value: progress, // Pakai progress dinamis
+                                                  backgroundColor: Colors.white.withOpacity(0.1),
+                                                  valueColor: AlwaysStoppedAnimation<Color>(primary),
+                                                ),
                                               ),
-                                            ),
-                                            Text(
-                                              "85%",
-                                              style: TextStyle(
-                                                color: textWhite,
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.bold,
-                                                fontFamily: 'Orbitron',
+                                              Text(
+                                                "$percent%", // Pakai persen dinamis
+                                                style: TextStyle(
+                                                  color: textWhite,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.bold,
+                                                  fontFamily: 'Orbitron',
+                                                ),
                                               ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
+                                            ],
+                                          ),
+                                        );
+                                      }),
                                       const SizedBox(height: 8),
                                       Text(
                                         "SESSION AKTIF",

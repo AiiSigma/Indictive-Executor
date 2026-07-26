@@ -5,6 +5,7 @@ allprojects {
     }
 }
 
+// Redirect build dir ke ../../build agar Flutter tool bisa menemukan APK
 val newBuildDir: Directory = rootProject.layout.buildDirectory.dir("../../build").get()
 rootProject.layout.buildDirectory.value(newBuildDir)
 

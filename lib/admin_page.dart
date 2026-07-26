@@ -1,35 +1,25 @@
-// admin_page.dart
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:provider/provider.dart';
-import 'theme_provider.dart';
-import 'role_helper.dart';
+import 'dart:ui';
+import 'main.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 class AdminPage extends StatefulWidget {
   final String sessionKey;
-  final String username;
-  final String role;
 
-  const AdminPage({super.key, required this.sessionKey, required this.username, required this.role});
+  const AdminPage({super.key, required this.sessionKey});
 
   @override
   State<AdminPage> createState() => _AdminPageState();
 }
 
-class _AdminPageState extends State<AdminPage> {
+class _AdminPageState extends State<AdminPage> with SingleTickerProviderStateMixin {
   late String sessionKey;
-  late String currentUserRole;
   List<dynamic> fullUserList = [];
   List<dynamic> filteredList = [];
-
-  List<String> filterRoleOptions = [];
-  List<String> creatableRoleList = [];
-  String selectedFilterRole = 'all';
-  String newUserRole = 'member';
-
+  final List<String> roleOptions = ['KINGZ', 'OWNER', 'TK', 'PT', 'RESELLER', 'FULLUP', 'member'];
+  String selectedRole = 'member';
   int currentPage = 1;
   int itemsPerPage = 25;
 
@@ -37,39 +27,50 @@ class _AdminPageState extends State<AdminPage> {
   final createUsernameController = TextEditingController();
   final createPasswordController = TextEditingController();
   final createDayController = TextEditingController();
+  String newUserRole = 'member';
   bool isLoading = false;
+  int _currentCarouselIndex = 0;
+  late TabController _tabController;
+
+  // --- Warna Tema Merah-Hitam Premium ---
+  final Color primaryRed = const Color(0xFFE53935);
+  final Color darkRed = const Color(0xFFB71C1C);
+  final Color lightRed = const Color(0xFFFF5252);
+  final Color deepBlack = const Color(0xFF121212);
+  final Color cardBlack = const Color(0xFF1E1E1E);
+  final Color surfaceBlack = const Color(0xFF252525);
+  final Color accentGold = const Color(0xFFFFD700);
+  final Color accentBlue = const Color(0xFF2196F3);
 
   @override
   void initState() {
     super.initState();
     sessionKey = widget.sessionKey;
-    currentUserRole = widget.role;
-    creatableRoleList = creatableRoles(currentUserRole);
-    filterRoleOptions = ['all', ...getAllRoles()];
-    if (creatableRoleList.isNotEmpty) {
-      newUserRole = creatableRoleList.first;
-    }
+    _tabController = TabController(length: 3, vsync: this);
     _fetchUsers();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchUsers() async {
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse('http://alerddebug-x-invictus.xantherxzv.my.id:4003/listUsers?key=$sessionKey'),
+        Uri.parse('$baseUrl/listUsers?key=$sessionKey'),
       );
       final data = jsonDecode(res.body);
       if (data['valid'] == true && data['authorized'] == true) {
         fullUserList = data['users'] ?? [];
         _filterAndPaginate();
       } else {
-        _alert(
-          "⚠️ Error",
-          data['message'] ?? 'Tidak diizinkan melihat daftar user.',
-        );
+        _showDialog("⚠️ Error", data['message'] ?? 'Tidak diizinkan melihat daftar user.');
       }
     } catch (_) {
-      _alert("🌐 Error", "Gagal memuat user list.");
+      _showDialog("🌐 Error", "Gagal memuat user list.");
     }
     setState(() => isLoading = false);
   }
@@ -77,23 +78,14 @@ class _AdminPageState extends State<AdminPage> {
   void _filterAndPaginate() {
     setState(() {
       currentPage = 1;
-      if (selectedFilterRole == 'all') {
-        filteredList = List.from(fullUserList);
-      } else {
-        filteredList = fullUserList
-            .where((u) => u['role'].toString().toLowerCase() == selectedFilterRole.toLowerCase())
-            .toList();
-      }
+      filteredList = fullUserList.where((u) => u['role'] == selectedRole).toList();
     });
   }
 
   List<dynamic> _getCurrentPageData() {
     final start = (currentPage - 1) * itemsPerPage;
     final end = (start + itemsPerPage);
-    return filteredList.sublist(
-      start,
-      end > filteredList.length ? filteredList.length : end,
-    );
+    return filteredList.sublist(start, end > filteredList.length ? filteredList.length : end);
   }
 
   int get totalPages => (filteredList.length / itemsPerPage).ceil();
@@ -101,856 +93,1035 @@ class _AdminPageState extends State<AdminPage> {
   Future<void> _deleteUser() async {
     final username = deleteController.text.trim();
     if (username.isEmpty) {
-      _alert("⚠️ Error", "Masukkan username yang ingin dihapus.");
+      _showDialog("⚠️ Error", "Masukkan username yang ingin dihapus.");
       return;
     }
 
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse(
-          'http://alerddebug-x-invictus.xantherxzv.my.id:4003/deleteUser?key=$sessionKey&username=$username',
-        ),
+        Uri.parse('$baseUrl/deleteUser?key=$sessionKey&username=$username'),
       );
       final data = jsonDecode(res.body);
       if (data['deleted'] == true) {
-        _alert(
-          "✅ Berhasil",
-          "User '${data['user']['username']}' telah dihapus.",
-        );
+        _showDialog("✅ Berhasil", "User '${data['user']['username']}' telah dihapus.");
         deleteController.clear();
         _fetchUsers();
       } else {
-        _alert("❌ Gagal", data['message'] ?? 'Gagal menghapus user.');
+        _showDialog("❌ Gagal", data['message'] ?? 'Gagal menghapus user.');
       }
     } catch (_) {
-      _alert("🌐 Error", "Tidak dapat menghubungi server.");
+      _showDialog("🌐 Error", "Tidak dapat menghubungi server.");
     }
     setState(() => isLoading = false);
   }
 
   Future<void> _createAccount() async {
-    final username = createUsernameController.text.trim();
-    final password = createPasswordController.text.trim();
-    final day = createDayController.text.trim();
+  final username = createUsernameController.text.trim();
+  final password = createPasswordController.text.trim();
+  final day = createDayController.text.trim();
 
-    if (username.isEmpty || password.isEmpty || day.isEmpty) {
-      _alert("⚠️ Error", "Semua field wajib diisi.");
-      return;
-    }
-
-    setState(() => isLoading = true);
-    try {
-      final url = Uri.parse(
-        'http://alerddebug-x-invictus.xantherxzv.my.id:4003/userAdd?key=$sessionKey&username=$username&password=$password&day=$day&role=$newUserRole',
-      );
-      final res = await http.get(url);
-      final data = jsonDecode(res.body);
-
-      if (data['created'] == true) {
-        _alert(
-          "✅ Sukses",
-          "Akun '${data['user']['username']}' berhasil dibuat.",
-        );
-        createUsernameController.clear();
-        createPasswordController.clear();
-        createDayController.clear();
-        newUserRole = 'member';
-        _fetchUsers();
-      } else {
-        _alert("❌ Gagal", data['message'] ?? 'Gagal membuat akun.');
-      }
-    } catch (_) {
-      _alert("🌐 Error", "Gagal menghubungi server.");
-    }
-    setState(() => isLoading = false);
+  if (username.isEmpty || password.isEmpty || day.isEmpty) {
+    _showDialog("⚠️ Error", "Semua field wajib diisi.");
+    return;
   }
 
-  void _alert(String title, String message) {
-    final theme = Provider.of<ThemeProvider>(context, listen: false);
+  setState(() => isLoading = true);
+
+  try {
+    final res = await http.post(
+      Uri.parse('$baseUrl/createAccount'),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'key': sessionKey,
+        'newUser': username,
+        'pass': password,
+        'day': day,
+      }),
+    );
+
+    final data = jsonDecode(res.body);
+
+    if (data['created'] == true) {
+      _showDialog("✅ Sukses", "Akun '${data['user']['username']}' berhasil dibuat.");
+      createUsernameController.clear();
+      createPasswordController.clear();
+      createDayController.clear();
+      _fetchUsers();
+    } else {
+      _showDialog("❌ Gagal", data['message'] ?? 'Gagal membuat akun.');
+    }
+  } catch (e) {
+    _showDialog("🌐 Error", "Gagal menghubungi server.");
+  }
+
+  setState(() => isLoading = false);
+}
+
+  void _showDialog(String title, String message) {
     showDialog(
       context: context,
-      builder: (_) => Dialog(
-        backgroundColor: Colors.transparent,
-        child: TweenAnimationBuilder(
-          duration: const Duration(milliseconds: 300),
-          tween: Tween<double>(begin: 0, end: 1),
-          builder: (context, double scale, child) {
-            return Transform.scale(scale: scale, child: child);
-          },
-          child: Container(
-            margin: const EdgeInsets.all(20),
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [theme.backgroundColor, theme.backgroundColor.withOpacity(0.95)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(32),
-              border: Border.all(color: theme.primaryColor.withOpacity(0.3), width: 1.5),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: theme.primaryColor.withOpacity(0.4),
-                        blurRadius: 15,
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    title.contains("Berhasil") || title.contains("Sukses")
-                        ? Icons.check_circle
-                        : Icons.warning_rounded,
-                    color: Colors.white,
-                    size: 32,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: theme.textPrimaryColor,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: theme.textSecondaryColor, fontSize: 14),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: theme.primaryColor.withOpacity(0.3),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
-                      child: Center(
-                        child: Text(
-                          "OK",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+      builder: (_) => BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: AlertDialog(
+          backgroundColor: cardBlack,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: primaryRed, width: 2),
+          ),
+          title: Text(
+            title,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: primaryRed,
+              fontSize: 22,
+              shadows: [
+                Shadow(
+                  color: primaryRed.withOpacity(0.3),
+                  blurRadius: 10,
                 ),
               ],
             ),
           ),
+          content: Text(message, style: const TextStyle(color: Colors.white, fontSize: 16)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              style: TextButton.styleFrom(
+                backgroundColor: primaryRed.withOpacity(0.1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text("OK", style: TextStyle(color: primaryRed, fontWeight: FontWeight.bold, fontSize: 16)),
+            )
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildInput({
-    required String label,
-    required TextEditingController controller,
-    required IconData icon,
-    TextInputType type = TextInputType.text,
-  }) {
-    final theme = Provider.of<ThemeProvider>(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Container(
-        decoration: BoxDecoration(
-          color: theme.glassSecondary,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.textPrimaryColor.withOpacity(0.1)),
+  Widget _buildGlassCard({required Widget child, EdgeInsetsGeometry? padding}) {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 10),
+      padding: padding ?? const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: cardBlack,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withOpacity(0.1),
+          width: 1,
         ),
-        child: TextField(
-          controller: controller,
-          keyboardType: type,
-          style: TextStyle(color: theme.textPrimaryColor),
-          decoration: InputDecoration(
-            labelText: label,
-            labelStyle: TextStyle(color: theme.textSecondaryColor),
-            prefixIcon: Icon(icon, color: theme.primaryColor, size: 20),
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.5),
+            blurRadius: 25,
+            spreadRadius: 0,
           ),
-        ),
+          BoxShadow(
+            color: primaryRed.withOpacity(0.05),
+            blurRadius: 40,
+            spreadRadius: 5,
+          ),
+        ],
       ),
-    );
+      child: child,
+    ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.1, end: 0);
   }
 
-  Widget _buildGlassCard({
-    required String title,
-    required IconData icon,
-    required List<Widget> children,
-  }) {
-    final theme = Provider.of<ThemeProvider>(context);
-    return TweenAnimationBuilder(
-      duration: const Duration(milliseconds: 500),
-      tween: Tween<double>(begin: 0, end: 1),
-      builder: (context, double value, child) {
-        return Opacity(
-          opacity: value,
-          child: Transform.translate(
-            offset: Offset(0, 20 * (1 - value)),
-            child: child,
+  Widget _buildUserItem(Map user, int index) {
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+      decoration: BoxDecoration(
+        color: surfaceBlack,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: primaryRed.withOpacity(0.2),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.3),
+            blurRadius: 10,
+            spreadRadius: 2,
           ),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 24),
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: theme.glassPrimary,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: theme.textPrimaryColor.withOpacity(0.08)),
-          boxShadow: [
-            BoxShadow(
-              color: theme.primaryColor.withOpacity(0.1),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+        ],
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        leading: Container(
+          width: 50,
+          height: 50,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [primaryRed.withOpacity(0.3), Colors.transparent],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: primaryRed.withOpacity(0.3)),
+          ),
+          child: Icon(Icons.person, color: Colors.white, size: 24),
+        ),
+        title: Text(
+          user['username'],
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: _getRoleColor(user['role']),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                "Role: ${user['role']}",
+                style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              "Exp: ${user['expiredDate']}",
+              style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 13),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              "Parent: ${user['parent'] ?? 'SYSTEM'}",
+              style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 12),
             ),
           ],
         ),
+        trailing: IconButton(
+          icon: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Colors.red.shade700, Colors.red.shade900],
+              ),
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.red.withOpacity(0.3),
+                  blurRadius: 8,
+                ),
+              ],
+            ),
+            child: const Icon(Icons.delete, color: Colors.white, size: 22),
+          ),
+          onPressed: () async {
+            final confirm = await showDialog<bool>(
+              context: context,
+              builder: (_) => AlertDialog(
+                backgroundColor: cardBlack,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: BorderSide(color: Colors.red, width: 2),
+                ),
+                title: const Text(
+                  "Konfirmasi Hapus",
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.redAccent,
+                    fontSize: 22,
+                  ),
+                ),
+                content: Text(
+                  "Yakin ingin menghapus user '${user['username']}'?",
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.grey.shade800,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text("Batal", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    style: TextButton.styleFrom(
+                      backgroundColor: Colors.red.shade800,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text("Hapus", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ),
+                ],
+              ),
+            );
+
+            if (confirm == true) {
+              deleteController.text = user['username'];
+              _deleteUser();
+            }
+          },
+        ),
+      ),
+    ).animate().fadeIn(delay: (index * 100).ms);
+  }
+
+  Color _getRoleColor(String role) {
+    switch (role) {
+      case 'OWNER':
+        return accentGold.withOpacity(0.3);
+      case 'TK':
+        return Colors.green.withOpacity(0.3);
+      case 'PT':
+        return Colors.blue.withOpacity(0.3);
+      case 'RESELLER':
+        return Colors.purple.withOpacity(0.3);
+      case 'FULLUP':
+        return Colors.orange.withOpacity(0.3);
+      default:
+        return Colors.grey.withOpacity(0.3);
+    }
+  }
+
+  Widget _buildPagination() {
+  if (totalPages <= 1) return const SizedBox();
+
+  return Container(
+    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16), // Kurangi horizontal padding
+    decoration: BoxDecoration(
+      color: surfaceBlack,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(
+        color: Colors.white.withOpacity(0.1),
+        width: 1,
+      ),
+    ),
+    child: Column(
+      children: [
+        // Info Total Users dan Halaman
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            color: cardBlack,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: primaryRed.withOpacity(0.2), width: 1.5),
+          ),
+          child: Column(
+            children: [
+              Text(
+                'PAGE $currentPage OF $totalPages',
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.7),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1,
+                ),
+              ),
+              const SizedBox(height: 4),
+              RichText(
+                text: TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '$currentPage',
+                      style: TextStyle(
+                        color: primaryRed,
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    TextSpan(
+                      text: ' / $totalPages',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.6),
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${filteredList.length} users • ${_getCurrentPageData().length} on this page',
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.5),
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Tombol Pagination
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Tombol Previous
+            Flexible(
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: currentPage > 1
+                      ? () => setState(() => currentPage--)
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryRed.withOpacity(0.1),
+                    foregroundColor: primaryRed,
+                    disabledForegroundColor: primaryRed.withOpacity(0.3),
+                    disabledBackgroundColor: primaryRed.withOpacity(0.05),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: currentPage > 1
+                            ? primaryRed.withOpacity(0.3)
+                            : primaryRed.withOpacity(0.1),
+                      ),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.chevron_left, size: 20),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Prev',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(width: 12),
+
+            // Indicator Halaman (untuk mobile)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: cardBlack,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: primaryRed.withOpacity(0.2), width: 1),
+              ),
+              child: Text(
+                '$currentPage',
+                style: TextStyle(
+                  color: primaryRed,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+
+            const SizedBox(width: 12),
+
+            // Tombol Next
+            Flexible(
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: currentPage < totalPages
+                      ? () => setState(() => currentPage++)
+                      : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryRed.withOpacity(0.1),
+                    foregroundColor: primaryRed,
+                    disabledForegroundColor: primaryRed.withOpacity(0.3),
+                    disabledBackgroundColor: primaryRed.withOpacity(0.05),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: currentPage < totalPages
+                            ? primaryRed.withOpacity(0.3)
+                            : primaryRed.withOpacity(0.1),
+                      ),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Next',
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(Icons.chevron_right, size: 20),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+  Widget _buildCarouselSection() {
+    final List<Widget> carouselItems = [
+      // Delete User Card
+      _buildGlassCard(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color: theme.primaryColor.withOpacity(0.3),
-                        blurRadius: 8,
-                      ),
-                    ],
+                    gradient: LinearGradient(
+                      colors: [Colors.red.shade700, Colors.red.shade900],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: Colors.white, size: 20),
+                  child: const Icon(Icons.delete, color: Colors.white, size: 28),
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: theme.textPrimaryColor,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1,
+                const SizedBox(width: 15),
+                Expanded(
+                  child: Text(
+                    "DELETE USER",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            ...children,
+            const SizedBox(height: 25),
+            _buildInputField(
+              controller: deleteController,
+              label: "Username untuk dihapus",
+              icon: Icons.person,
+            ),
+            const SizedBox(height: 25),
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: ElevatedButton(
+                onPressed: isLoading ? null : _deleteUser,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.red.shade700,
+                  foregroundColor: Colors.white,
+                  elevation: 8,
+                  shadowColor: Colors.red.withOpacity(0.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.delete, size: 24),
+                    const SizedBox(width: 12),
+                    Text(
+                      "DELETE USER",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
-    );
-  }
 
-  Widget _buildUserItem(Map user, int index) {
-    final theme = Provider.of<ThemeProvider>(context);
-    return TweenAnimationBuilder(
-      duration: Duration(milliseconds: 300 + (index * 50)),
-      tween: Tween<double>(begin: 0, end: 1),
-      builder: (context, double value, child) {
-        return Opacity(
-          opacity: value,
-          child: Transform.translate(
-            offset: Offset(0, 20 * (1 - value)),
-            child: child,
-          ),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: theme.glassSecondary,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: theme.textPrimaryColor.withOpacity(0.05)),
-        ),
-        child: Row(
+      // Create Account Card
+      _buildGlassCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: theme.primaryColor.withOpacity(0.3),
-                    blurRadius: 8,
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Colors.green.shade700, Colors.green.shade900],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                ],
-              ),
-              child: Text(
-                user['username'][0].toUpperCase(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                  child: const Icon(Icons.person_add, color: Colors.white, size: 28),
                 ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    user['username'],
+                const SizedBox(width: 15),
+                Expanded(
+                  child: Text(
+                    "CREATE ACCOUNT",
                     style: TextStyle(
-                      color: theme.textPrimaryColor,
+                      color: Colors.white,
+                      fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      fontSize: 15,
+                      letterSpacing: 1,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: theme.primaryColor.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: theme.primaryColor.withOpacity(0.3)),
-                        ),
-                        child: Text(
-                          user['role'].toString().toUpperCase(),
-                          style: TextStyle(
-                            color: theme.primaryColor,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        "Exp: ${user['expiredDate']}",
-                        style: TextStyle(color: theme.textSecondaryColor, fontSize: 11),
-                      ),
-                      Text(
-                        "Parent: ${user['parent'] ?? 'SYSTEM'}",
-                        style: TextStyle(color: theme.textSecondaryColor, fontSize: 11),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            GestureDetector(
-              onTap: () async {
-                final confirm = await showDialog<bool>(
-                  context: context,
-                  builder: (_) => Dialog(
-                    backgroundColor: Colors.transparent,
-                    child: TweenAnimationBuilder(
-                      duration: const Duration(milliseconds: 300),
-                      tween: Tween<double>(begin: 0, end: 1),
-                      builder: (context, double scale, child) {
-                        return Transform.scale(scale: scale, child: child);
-                      },
-                      child: Container(
-                        margin: const EdgeInsets.all(20),
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [theme.backgroundColor, theme.backgroundColor.withOpacity(0.95)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(32),
-                          border: Border.all(color: const Color(0xFF2563EB).withOpacity(0.3), width: 1.5),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF2563EB).withOpacity(0.1),
-                                shape: BoxShape.circle,
-                                border: Border.all(color: const Color(0xFF2563EB).withOpacity(0.3)),
-                              ),
-                              child: const Icon(Icons.warning_amber_rounded, color: Color(0xFF2563EB), size: 32),
-                            ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              "Konfirmasi Hapus",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 20,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              "Hapus user '${user['username']}'?",
-                              style: TextStyle(color: theme.textSecondaryColor, fontSize: 14),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 24),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () => Navigator.pop(context, false),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 12),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.05),
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(color: Colors.white.withOpacity(0.1)),
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          "BATAL",
-                                          style: TextStyle(color: theme.textSecondaryColor, fontWeight: FontWeight.w600),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () => Navigator.pop(context, true),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 12),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF2563EB).withOpacity(0.1),
-                                        borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(color: const Color(0xFF2563EB).withOpacity(0.3)),
-                                      ),
-                                      child: const Center(
-                                        child: Text(
-                                          "HAPUS",
-                                          style: TextStyle(color: Color(0xFF2563EB), fontWeight: FontWeight.w600),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-
-                if (confirm == true) {
-                  deleteController.text = user['username'];
-                  _deleteUser();
-                }
-              },
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2563EB).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF2563EB).withOpacity(0.2)),
                 ),
-                child: const Icon(Icons.delete_outline, color: Color(0xFF2563EB), size: 20),
+              ],
+            ),
+            const SizedBox(height: 25),
+            _buildInputField(
+              controller: createUsernameController,
+              label: "Username",
+              icon: Icons.person_outline,
+            ),
+            const SizedBox(height: 15),
+            _buildInputField(
+              controller: createPasswordController,
+              label: "Password",
+              icon: Icons.lock_outline,
+              isPassword: true,
+            ),
+            const SizedBox(height: 15),
+            Row(
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: _buildInputField(
+                    controller: createDayController,
+                    label: "Durasi (hari)",
+                    icon: Icons.calendar_today,
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+                const SizedBox(width: 15),
+                Expanded(
+                  flex: 3,
+                  child: _buildDropdown(
+                    value: newUserRole,
+                    onChanged: (val) => setState(() => newUserRole = val ?? 'member'),
+                    label: "Role",
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 25),
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: ElevatedButton(
+                onPressed: isLoading ? null : _createAccount,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green.shade700,
+                  foregroundColor: Colors.white,
+                  elevation: 8,
+                  shadowColor: Colors.green.withOpacity(0.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.person_add, size: 24),
+                    const SizedBox(width: 12),
+                    Text(
+                      "CREATE ACCOUNT",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
       ),
-    );
-  }
+    ];
 
-  Widget _buildPagination() {
-    final theme = Provider.of<ThemeProvider>(context);
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: List.generate(totalPages, (index) {
-        final page = index + 1;
-        return GestureDetector(
-          onTap: () => setState(() => currentPage = page),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              gradient: currentPage == page 
-                  ? LinearGradient(colors: [theme.primaryColor, theme.accentColor])
-                  : null,
-              color: currentPage == page ? null : theme.glassSecondary,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: currentPage == page 
-                    ? theme.primaryColor 
-                    : theme.textPrimaryColor.withOpacity(0.1),
-              ),
-            ),
-            child: Text(
-              "$page",
-              style: TextStyle(
-                color: currentPage == page ? Colors.white : theme.textSecondaryColor,
-                fontSize: 12,
-                fontWeight: currentPage == page ? FontWeight.bold : FontWeight.normal,
-              ),
-            ),
+    return Column(
+      children: [
+        SizedBox(
+          height: 480,
+          child: PageView.builder(
+            itemCount: carouselItems.length,
+            controller: PageController(viewportFraction: 0.9),
+            onPageChanged: (index) {
+              setState(() => _currentCarouselIndex = index);
+            },
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5.0),
+                child: carouselItems[index],
+              );
+            },
           ),
-        );
-      }),
+        ),
+        const SizedBox(height: 20),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(
+            carouselItems.length,
+            (index) => AnimatedContainer(
+              duration: 300.ms,
+              width: _currentCarouselIndex == index ? 32 : 12,
+              height: 12,
+              margin: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(
+                color: _currentCarouselIndex == index ? primaryRed : Colors.white.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ).animate().scale(delay: (index * 100).ms),
+          ),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Provider.of<ThemeProvider>(context);
-    
     return Scaffold(
-      backgroundColor: theme.backgroundColor,
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.topLeft,
-            radius: 1.5,
-            colors: [theme.primaryColor.withOpacity(0.15), theme.backgroundColor, theme.backgroundColor],
-            stops: const [0.0, 0.4, 1.0],
-          ),
-        ),
-        child: CustomPaint(
-          painter: _GridPainter(accentColor: theme.primaryColor),
-          child: SafeArea(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
+      backgroundColor: deepBlack,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Header
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+              decoration: BoxDecoration(
+                color: cardBlack,
+                border: Border(
+                  bottom: BorderSide(color: Colors.white.withOpacity(0.1), width: 1),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.5),
+                    blurRadius: 20,
+                    spreadRadius: 5,
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Header
-                  TweenAnimationBuilder(
-                    duration: const Duration(milliseconds: 600),
-                    tween: Tween<double>(begin: 0, end: 1),
-                    builder: (context, double value, child) {
-                      return Opacity(
-                        opacity: value,
-                        child: Transform.scale(scale: value, child: child),
-                      );
-                    },
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 70,
-                          height: 70,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: theme.primaryColor.withOpacity(0.5),
-                                blurRadius: 30,
-                                spreadRadius: 5,
-                              ),
-                            ],
-                          ),
-                          child: const Center(
-                            child: Icon(
-                              Icons.admin_panel_settings,
-                              color: Colors.white,
-                              size: 36,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        ShaderMask(
-                          shaderCallback: (bounds) => LinearGradient(colors: [theme.primaryColor, theme.accentColor]).createShader(bounds),
-                          child: const Text(
-                            "ADMIN DASHBOARD",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 2,
-                            ),
-                          ),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [primaryRed, darkRed],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: primaryRed.withOpacity(0.4),
+                          blurRadius: 15,
+                          spreadRadius: 2,
                         ),
                       ],
                     ),
+                    child: const Icon(Icons.admin_panel_settings, color: Colors.white, size: 32),
                   ),
-                  const SizedBox(height: 24),
-
-                  // DELETE USER CARD
-                  _buildGlassCard(
-                    title: "DELETE USER",
-                    icon: FontAwesomeIcons.userSlash,
+                  const SizedBox(width: 20),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildInput(
-                        label: "Username Target",
-                        controller: deleteController,
-                        icon: FontAwesomeIcons.user,
-                      ),
-                      const SizedBox(height: 8),
-                      Container(
-                        height: 50,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFF2563EB), Color(0xFFB91C1C)],
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFF2563EB).withOpacity(0.3),
-                              blurRadius: 8,
+                      Text(
+                        "ADMIN PAGE",
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.5,
+                          color: Colors.white,
+                          shadows: [
+                            Shadow(
+                              color: primaryRed.withOpacity(0.5),
+                              blurRadius: 10,
                             ),
                           ],
                         ),
-                        child: ElevatedButton(
-                          onPressed: isLoading ? null : _deleteUser,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            shadowColor: Colors.transparent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.delete, size: 18, color: Colors.white),
-                              SizedBox(width: 8),
-                              Text(
-                                "DELETE ACCOUNT",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        "User OTAX Management",
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.white.withOpacity(0.7),
                         ),
                       ),
                     ],
                   ),
+                ],
+              ),
+            ).animate().fadeIn(duration: 800.ms),
 
-                  // CREATE ACCOUNT CARD
-                  _buildGlassCard(
-                    title: "CREATE ACCOUNT",
-                    icon: FontAwesomeIcons.userPlus,
-                    children: [
-                      _buildInput(
-                        label: "Username",
-                        controller: createUsernameController,
-                        icon: FontAwesomeIcons.user,
-                      ),
-                      _buildInput(
-                        label: "Password",
-                        controller: createPasswordController,
-                        icon: FontAwesomeIcons.lock,
-                      ),
-                      _buildInput(
-                        label: "Durasi (Hari)",
-                        controller: createDayController,
-                        icon: FontAwesomeIcons.calendarDay,
-                        type: TextInputType.number,
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: theme.glassSecondary,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: theme.textPrimaryColor.withOpacity(0.1)),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: newUserRole,
-                            dropdownColor: theme.backgroundColor,
-                            style: TextStyle(color: theme.textPrimaryColor),
-                            items: creatableRoleList.map((role) {
-                              return DropdownMenuItem(
-                                value: role,
-                                child: Text(role.toUpperCase()),
-                              );
-                            }).toList(),
-                            onChanged: (val) =>
-                                setState(() => newUserRole = val ?? 'member'),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Container(
-                        height: 50,
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(colors: [theme.primaryColor, theme.accentColor]),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: theme.primaryColor.withOpacity(0.3),
-                              blurRadius: 8,
-                            ),
-                          ],
-                        ),
-                        child: ElevatedButton(
-                          onPressed: isLoading ? null : _createAccount,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            shadowColor: Colors.transparent,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          ),
-                          child: isLoading
-                              ? SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text(
-                                  "CREATE ACCOUNT",
+            // Main Content
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    // Carousel Section
+                    _buildCarouselSection().animate().fadeIn(delay: 300.ms),
+
+                    const SizedBox(height: 40),
+
+                    // User Management Section
+                    _buildGlassCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: accentBlue.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: accentBlue.withOpacity(0.3)),
+                                ),
+                                child: Icon(Icons.people, color: accentBlue, size: 28),
+                              ),
+                              const SizedBox(width: 15),
+                              Expanded(
+                                child: Text(
+                                  "USER OTAX",
                                   style: TextStyle(
                                     color: Colors.white,
+                                    fontSize: 18,
                                     fontWeight: FontWeight.bold,
                                     letterSpacing: 1,
                                   ),
                                 ),
-                        ),
-                      ),
-                    ],
-                  ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: surfaceBlack,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: Colors.white.withOpacity(0.1)),
+                                ),
+                                child: Text(
+                                  "Total: ${filteredList.length} users",
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.8),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 25),
 
-                  // USER MANAGEMENT CARD
-                  _buildGlassCard(
-                    title: "USER MANAGEMENT",
-                    icon: FontAwesomeIcons.users,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: theme.glassSecondary,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: theme.textPrimaryColor.withOpacity(0.1)),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            value: selectedFilterRole,
-                            dropdownColor: theme.backgroundColor,
-                            style: TextStyle(color: theme.textPrimaryColor),
-                            items: filterRoleOptions.map((role) {
-                              return DropdownMenuItem(
-                                value: role,
-                                child: Text(role == 'all' ? 'SEMUA ROLE' : role.toUpperCase()),
-                              );
-                            }).toList(),
+                          _buildDropdown(
+                            value: selectedRole,
                             onChanged: (val) {
                               if (val != null) {
-                                selectedFilterRole = val;
+                                selectedRole = val;
                                 _filterAndPaginate();
                               }
                             },
+                            label: "Filter by Role",
                           ),
-                        ),
+
+                          const SizedBox(height: 25),
+
+                          isLoading
+                              ? Center(
+                                  child: Column(
+                                    children: [
+                                      SizedBox(
+                                        width: 50,
+                                        height: 50,
+                                        child: CircularProgressIndicator(
+                                          color: primaryRed,
+                                          strokeWidth: 4,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 20),
+                                      Text(
+                                        "Loading users...",
+                                        style: TextStyle(
+                                          color: Colors.white.withOpacity(0.7),
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : Column(
+                                  children: [
+                                    if (filteredList.isEmpty)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(vertical: 60),
+                                        child: Column(
+                                          children: [
+                                            Icon(Icons.people_outline, color: Colors.white.withOpacity(0.3), size: 80),
+                                            const SizedBox(height: 20),
+                                            Text(
+                                              "No users found for role: $selectedRole",
+                                              style: TextStyle(
+                                                color: Colors.white.withOpacity(0.5),
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      )
+                                    else
+                                      Column(
+                                        children: [
+                                          ..._getCurrentPageData()
+                                              .asMap()
+                                              .entries
+                                              .map((entry) => _buildUserItem(entry.value, entry.key))
+                                              .toList(),
+                                          const SizedBox(height: 30),
+                                          _buildPagination(),
+                                        ],
+                                      ),
+                                  ],
+                                ),
+                        ],
                       ),
-                      const SizedBox(height: 20),
-                      isLoading
-                          ? Center(
-                              child: CircularProgressIndicator(
-                                color: theme.primaryColor,
-                                strokeWidth: 3,
-                              ),
-                            )
-                          : Column(
-                              children: [
-                                ..._getCurrentPageData()
-                                    .asMap()
-                                    .entries
-                                    .map((entry) => _buildUserItem(entry.value, entry.key))
-                                    .toList(),
-                                const SizedBox(height: 16),
-                                _buildPagination(),
-                              ],
+                    ).animate().fadeIn(delay: 600.ms),
+
+                    const SizedBox(height: 20),
+
+                    // Footer Info
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: surfaceBlack,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.white.withOpacity(0.05)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.info, color: Colors.white.withOpacity(0.6), size: 18),
+                          const SizedBox(width: 10),
+                          Text(
+                            "OTAX | ${fullUserList.length} Total Users",
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.6),
+                              fontSize: 14,
                             ),
-                    ],
-                  ),
-                  const SizedBox(height: 30),
-                ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
-}
 
-// Custom Grid Painter for background (DIUBAH AGAR PAKAI WARNA DARI THEME)
-class _GridPainter extends CustomPainter {
-  final Color accentColor;
-  
-  _GridPainter({required this.accentColor});
-  
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white.withOpacity(0.02)
-      ..strokeWidth = 0.8
-      ..style = PaintingStyle.stroke;
-
-    const gridSize = 30.0;
-
-    for (double x = 0; x <= size.width; x += gridSize) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-
-    for (double y = 0; y <= size.height; y += gridSize) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-
-    final accentPaint = Paint()
-      ..color = accentColor.withOpacity(0.08)
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-
-    for (double x = 0; x <= size.width; x += gridSize * 5) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), accentPaint);
-    }
-
-    for (double y = 0; y <= size.height; y += gridSize * 5) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), accentPaint);
-    }
-
-    final dotPaint = Paint()
-      ..color = accentColor.withOpacity(0.1)
-      ..style = PaintingStyle.fill;
-
-    for (double x = 0; x <= size.width; x += gridSize) {
-      for (double y = 0; y <= size.height; y += gridSize) {
-        canvas.drawCircle(Offset(x, y), 1.5, dotPaint);
-      }
-    }
+  Widget _buildInputField({
+    required TextEditingController controller,
+    required String label,
+    required IconData icon,
+    TextInputType keyboardType = TextInputType.text,
+    bool isPassword = false,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: surfaceBlack,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
+      ),
+      child: TextField(
+        controller: controller,
+        keyboardType: keyboardType,
+        obscureText: isPassword,
+        style: const TextStyle(color: Colors.white, fontSize: 16),
+        cursorColor: primaryRed,
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 14),
+          prefixIcon: Icon(icon, color: primaryRed.withOpacity(0.8), size: 24),
+          filled: false,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: primaryRed, width: 2),
+          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        ),
+      ),
+    );
   }
 
-  @override
-  bool shouldRepaint(covariant _GridPainter oldDelegate) {
-    return oldDelegate.accentColor != accentColor;
+  Widget _buildDropdown({
+    required String value,
+    required Function(String?) onChanged,
+    required String label,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: surfaceBlack,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withOpacity(0.1), width: 1),
+      ),
+      child: DropdownButtonFormField<String>(
+        value: value,
+        dropdownColor: cardBlack,
+        icon: Icon(Icons.arrow_drop_down, color: primaryRed, size: 32),
+        style: const TextStyle(color: Colors.white, fontSize: 16),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(color: Colors.white.withOpacity(0.7), fontSize: 14),
+          prefixIcon: Icon(Icons.category, color: primaryRed.withOpacity(0.8), size: 24),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide.none,
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: primaryRed, width: 2),
+          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        ),
+        items: roleOptions.map((role) {
+          return DropdownMenuItem(
+            value: role,
+            child: Row(
+              children: [
+                Container(
+                  width: 12,
+                  height: 12,
+                  margin: const EdgeInsets.only(right: 12),
+                  decoration: BoxDecoration(
+                    color: _getRoleColor(role).withOpacity(0.5),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                Text(
+                  role.toUpperCase(),
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+        onChanged: onChanged,
+      ),
+    );
   }
 }

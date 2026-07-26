@@ -1,27 +1,43 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:http/http.dart' as http;
 
 import 'login_page.dart';
 import 'dashboard_page.dart';
 import 'home_page.dart';
 import 'seller_page.dart';
 import 'admin_page.dart';
-import 'owner_page.dart';
 import 'landing.dart';
-import 'theme_provider.dart';
-import 'wa_report_page.dart';
-import 'tools_page.dart';
-import 'notification_service.dart';
 
-void main() async {
+String baseUrl = "";
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await NotificationService().init();
-  runApp(
-    ChangeNotifierProvider(
-      create: (_) => ThemeProvider(),
-      child: const MyApp(),
-    ),
-  );
+  await loadConfig();
+
+  runApp(const MyApp());
+}
+Future<void> loadConfig() async {
+  while (true) {
+    try {
+      final githubRes = await http
+          .get(Uri.parse(
+              "https://raw.githubusercontent.com/prayongas-cmyk/OTAX-APPP/main/config.json"))
+          .timeout(const Duration(seconds: 8));
+
+      if (githubRes.statusCode == 200) {
+        final data = jsonDecode(githubRes.body);
+        if (data["base_url"] != null &&
+            data["base_url"].toString().isNotEmpty) {
+          baseUrl = data["base_url"];
+          return;
+        }
+      }
+    } catch (_) {}
+
+    await Future.delayed(const Duration(seconds: 3));
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -29,116 +45,75 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'DEBUGX - INVICTUS',
+      title: 'OTAX',
       theme: ThemeData(
-        brightness: themeProvider.isDarkMode
-            ? Brightness.dark
-            : Brightness.light,
+        brightness: Brightness.dark,
         fontFamily: 'ShareTechMono',
-        scaffoldBackgroundColor: themeProvider.backgroundColor,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: themeProvider.primaryColor,
-          brightness: themeProvider.isDarkMode
-              ? Brightness.dark
-              : Brightness.light,
-        ).copyWith(
-          primary: themeProvider.primaryColor,
-          secondary: themeProvider.accentColor,
+        scaffoldBackgroundColor: Colors.black,
+        colorScheme: const ColorScheme.dark().copyWith(
+          secondary: Colors.purple,
         ),
       ),
       initialRoute: '/',
       onGenerateRoute: (settings) {
         switch (settings.name) {
+
           case '/':
-            return MaterialPageRoute(builder: (_) => LandingPage());
+            return MaterialPageRoute(builder: (_) => const LandingPage());
 
           case '/login':
             return MaterialPageRoute(builder: (_) => const LoginPage());
 
           case '/dashboard':
-            final args = settings.arguments as Map<String, dynamic>;
+            final args = settings.arguments as Map<String, dynamic>? ?? {};
             return MaterialPageRoute(
               builder: (_) => DashboardPage(
-                username: args['username'],
-                password: args['password'],
-                role: args['role'],
-                sessionKey: args['key'],
-                expiredDate: args['expiredDate'],
+                username: args['username'] ?? '',
+                password: args['password'] ?? '',
+                role: args['role'] ?? '',
+                sessionKey: args['key'] ?? '',
+                expiredDate: args['expiredDate'] ?? '',
                 listBug: List<Map<String, dynamic>>.from(args['listBug'] ?? []),
+                listDoos: List<Map<String, dynamic>>.from(args['listDoos'] ?? []),
                 news: List<Map<String, dynamic>>.from(args['news'] ?? []),
               ),
             );
 
           case '/home':
-            final args = settings.arguments as Map<String, dynamic>;
+            final args = settings.arguments as Map<String, dynamic>? ?? {};
             return MaterialPageRoute(
               builder: (_) => HomePage(
-                username: args['username'],
-                password: args['password'],
+                username: args['username'] ?? '',
+                password: args['password'] ?? '',
                 listBug: List<Map<String, dynamic>>.from(args['listBug'] ?? []),
-                role: args['role'],
-                expiredDate: args['expiredDate'],
-                sessionKey: args['sessionKey'],
+                role: args['role'] ?? '',
+                expiredDate: args['expiredDate'] ?? '',
+                sessionKey: args['sessionKey'] ?? '',
               ),
             );
 
           case '/seller':
-            final args = settings.arguments as Map<String, dynamic>;
+            final args = settings.arguments as Map<String, dynamic>? ?? {};
             return MaterialPageRoute(
               builder: (_) => SellerPage(
-                keyToken: args['keyToken'],
+                keyToken: args['keyToken'] ?? '',
               ),
             );
 
           case '/admin':
-            final args = settings.arguments as Map<String, dynamic>;
+            final args = settings.arguments as Map<String, dynamic>? ?? {};
             return MaterialPageRoute(
               builder: (_) => AdminPage(
-                sessionKey: args['sessionKey'],
-                username: args['username'],
-                role: args['role'],
-              ),
-            );
-
-          case '/owner':
-            final args = settings.arguments as Map<String, dynamic>;
-            return MaterialPageRoute(
-              builder: (_) => OwnerPage(
-                sessionKey: args['sessionKey'],
-                username: args['username'],
-              ),
-            );
-
-          case '/waReport':
-            final args = settings.arguments as Map<String, dynamic>;
-            return MaterialPageRoute(
-              builder: (_) => WaReportPage(
-                sessionKey: args['sessionKey'],
-                username: args['username'],
-                role: args['role'],
-              ),
-            );
-
-          case '/tools':
-            final args = settings.arguments as Map<String, dynamic>;
-            return MaterialPageRoute(
-              builder: (_) => ToolsPage(
-                sessionKey: args['sessionKey'],
-                username: args['username'],
-                role: args['role'],
+                sessionKey: args['sessionKey'] ?? '',
               ),
             );
 
           default:
             return MaterialPageRoute(
               builder: (_) => const Scaffold(
-                body: Center(
-                  child: Text('404 - Not Found'),
-                ),
+                body: Center(child: Text("404 - Not Found")),
               ),
             );
         }

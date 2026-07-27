@@ -10,7 +10,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'contact_page.dart';
 import 'profile_page.dart';
 
-const _baseUrl = 'http://hoxtenhafz.jscloud.my.id:2004';
+const _baseUrl = 'http://127.0.0.1:3000';
 
 // ═══ PALETTE (sesuai HTML) ═══════════════════════════════════════════════
 class _C {

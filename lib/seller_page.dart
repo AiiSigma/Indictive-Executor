@@ -6,6 +6,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'fa_icon_ext.dart';
+import 'api_config.dart';
 
 class SellerPage extends StatefulWidget {
   final String keyToken;
@@ -57,7 +58,7 @@ class _SellerPageState extends State<SellerPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/listUsers?key=${widget.keyToken}'),
+        Uri.parse(ApiConfig.get('/listUsers?key=${widget.keyToken}')),
       );
       final data = jsonDecode(res.body);
       if (data['valid'] == true && data['authorized'] == true) {
@@ -241,7 +242,7 @@ class _SellerPageState extends State<SellerPage> {
       final prefs = await SharedPreferences.getInstance();
       final sessionKey = prefs.getString('session_key') ?? widget.keyToken;
 
-      final url = Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/submitPending');
+      final url = Uri.parse(ApiConfig.get('/submitPending'));
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
@@ -298,7 +299,7 @@ class _SellerPageState extends State<SellerPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(Uri.parse(
-          "http://hoxtenhafz.jscloud.my.id:2004/editUser?key=${widget.keyToken}&username=$u&addDays=$d"));
+          ApiConfig.get("/editUser?key=${widget.keyToken}&username=$u&addDays=$d"));
       final data = jsonDecode(res.body);
 
       if (data['edited'] == true) {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'api_config.dart';
 
-const String baseUrl = "http://hoxtenhafz.jscloud.my.id:2004";
 
 class ChangePasswordPage extends StatefulWidget {
   final String username;
@@ -60,7 +60,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
     try {
       final res = await http.post(
-        Uri.parse("$baseUrl/changepass"),
+        Uri.parse("ApiConfig.get('/changepass')"),
         body: {
           "username": widget.username,
           "oldPass": oldPass,

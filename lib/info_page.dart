@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'api_config.dart';
 
 class InfoPage extends StatefulWidget {
   final String sessionKey;
@@ -106,7 +107,7 @@ class _InfoPageState extends State<InfoPage> with TickerProviderStateMixin {
     final start = DateTime.now();
     try {
       final res = await http.get(
-        Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/ping?key=${widget.sessionKey}'),
+        Uri.parse(ApiConfig.get('/ping?key=${widget.sessionKey}')),
       ).timeout(const Duration(seconds: 3));
 
       final end = DateTime.now();

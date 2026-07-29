@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'fa_icon_ext.dart';
+import 'api_config.dart';
 
 // ─── Palette ──────────────────────────────────────────────────────────────────
 class _C {
@@ -128,7 +129,7 @@ class _BugSenderPageState extends State<BugSenderPage>
     setState(() { isLoading = true; errorMessage = null; });
     try {
       final res = await http.get(
-        Uri.parse("http://hoxtenhafz.jscloud.my.id:2004/mySender?key=${widget.sessionKey}"),
+        Uri.parse(ApiConfig.get('/mySender?key=${widget.sessionKey}')),
         headers: {'Content-Type': 'application/json'},
       );
       if (res.statusCode == 200) {
@@ -158,7 +159,7 @@ class _BugSenderPageState extends State<BugSenderPage>
     setState(() => isLoading = true);
     try {
       final res = await http.get(Uri.parse(
-          "http://hoxtenhafz.jscloud.my.id:2004/getPairing?key=${widget.sessionKey}&number=$number"));
+          ApiConfig.get("/getPairing?key=${widget.sessionKey}&number=$number"));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (data["valid"] == true) {
@@ -181,7 +182,7 @@ class _BugSenderPageState extends State<BugSenderPage>
     setState(() => isLoading = true);
     try {
       final res = await http.delete(Uri.parse(
-          "http://hoxtenhafz.jscloud.my.id:2004/deleteSender?key=${widget.sessionKey}&id=$senderId"));
+          ApiConfig.get("/deleteSender?key=${widget.sessionKey}&id=$senderId"));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (data["valid"] == true) {

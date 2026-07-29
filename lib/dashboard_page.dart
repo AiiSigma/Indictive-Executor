@@ -43,6 +43,7 @@ import 'hijri_doa_page.dart';
 import 'tiktok_booster.dart';
 import 'admin_control.dart';
 import 'hoxten_controller.dart';
+import 'api_config.dart';
 
 class DashboardPage extends StatefulWidget {
   final String username;
@@ -168,7 +169,7 @@ class _DashboardPageState extends State<DashboardPage>
   void _connectToWebSocket() {
     try {
       channel =
-          WebSocketChannel.connect(Uri.parse('ws://hoxtenhafz.jscloud.my.id:2004'));
+          WebSocketChannel.connect(Uri.parse(ApiConfig.wsUrl));
       channel.sink.add(jsonEncode({"type": "stats"}));
       channel.stream.listen((event) {
         final data = jsonDecode(event);

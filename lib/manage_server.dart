@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'api_config.dart';
 
 class ManageServerPage extends StatefulWidget {
   final String keyToken;
@@ -32,7 +33,7 @@ class _ManageServerPageState extends State<ManageServerPage> {
 
   Future<void> _fetchVpsList() async {
     setState(() => isLoading = true);
-    final uri = Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/myServer?key=${widget.keyToken}');
+    final uri = Uri.parse(ApiConfig.get('/myServer?key=${widget.keyToken}'));
     try {
       final res = await http.get(uri);
       final data = jsonDecode(res.body);
@@ -55,7 +56,7 @@ class _ManageServerPageState extends State<ManageServerPage> {
       return;
     }
 
-    final uri = Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/addServer');
+    final uri = Uri.parse(ApiConfig.get('/addServer'));
     try {
       final res = await http.post(uri, body: {
         'key': widget.keyToken,
@@ -78,7 +79,7 @@ class _ManageServerPageState extends State<ManageServerPage> {
   }
 
   Future<void> _deleteVps(String host) async {
-    final uri = Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/delServer');
+    final uri = Uri.parse(ApiConfig.get('/delServer'));
     try {
       final res = await http.post(uri, body: {
         'key': widget.keyToken,

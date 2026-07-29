@@ -6,6 +6,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'fa_icon_ext.dart';
+import 'api_config.dart';
 
 class DeveloperPage extends StatefulWidget {
   final String sessionKey;
@@ -66,7 +67,7 @@ class _DeveloperPageState extends State<DeveloperPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/listUsers?key=$sessionKey'),
+        Uri.parse(ApiConfig.get('/listUsers?key=$sessionKey')),
       );
       final data = jsonDecode(res.body);
       if (data['valid'] == true && data['authorized'] == true) {
@@ -108,7 +109,7 @@ class _DeveloperPageState extends State<DeveloperPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/deleteUser?key=$sessionKey&username=$username'),
+        Uri.parse(ApiConfig.get('/deleteUser?key=$sessionKey&username=$username')),
       );
       final data = jsonDecode(res.body);
       if (data['deleted'] == true) {
@@ -275,7 +276,7 @@ class _DeveloperPageState extends State<DeveloperPage> {
       final prefs = await SharedPreferences.getInstance();
       final sessionKey = prefs.getString('session_key') ?? widget.sessionKey;
 
-      final url = Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/submitPending');
+      final url = Uri.parse(ApiConfig.get('/submitPending'));
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
@@ -327,7 +328,7 @@ class _DeveloperPageState extends State<DeveloperPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse('http://hoxtenhafz.jscloud.my.id:2004/editUser?key=$sessionKey&username=$username&day=$day'),
+        Uri.parse(ApiConfig.get('/editUser?key=$sessionKey&username=$username&day=$day')),
       );
       final data = jsonDecode(res.body);
       if (data['edited'] == true || data['updated'] == true) {

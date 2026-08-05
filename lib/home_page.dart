@@ -1620,7 +1620,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             Expanded(
               child: _buildSenderOption(
                 label: 'PRIVATE',
-                icon: FontAwesomeIcons.userSecret.icon,
+                icon: Icons.lock_person,
                 active: _senderType == 'private',
                 subtitle: 'My Session',
                 onTap: () {
@@ -1633,7 +1633,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             Expanded(
               child: _buildSenderOption(
                 label: 'GLOBAL',
-                icon: FontAwesomeIcons.globe.icon,
+                icon: Icons.public,
                 active: _senderType == 'global',
                 subtitle: _isLoadingSenders ? '...' : '${_globalSenders.length} Active',
                 onTap: () {

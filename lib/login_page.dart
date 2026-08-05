@@ -85,7 +85,7 @@ class _LoginPageState extends State<LoginPage>
 
     if (savedUser != null && savedPass != null && savedKey != null) {
       final uri = Uri.parse(
-          "ApiConfig.get('/myInfo?username=$savedUser&password=$savedPass&androidId=$androidId&key=$savedKey')");
+          ApiConfig.get('/myInfo?username=$savedUser&password=$savedPass&androidId=$androidId&key=$savedKey'));
 
       try {
         final res = await http.get(uri);
@@ -136,7 +136,7 @@ class _LoginPageState extends State<LoginPage>
 
     try {
       final validate = await http.post(
-        Uri.parse("ApiConfig.get('/validate')"),
+        Uri.parse(ApiConfig.get('/validate')),
         body: {
           "username": username,
           "password": password,

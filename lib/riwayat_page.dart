@@ -40,14 +40,10 @@ class _RiwayatPageState extends State<RiwayatPage> {
   }
 
   Future<void> _loadActivities() async {
-    // Definisikan baseUrl di dalam fungsi (Local Variable)
-    // Ganti dengan IP dan PORT server Anda
-    const baseUrl = ApiConfig.baseUrl;
-
     try {
       // Request ke endpoint baru yang kita buat
       final response = await http.get(
-        Uri.parse('ApiConfig.get('/getMyActivity?key=${widget.sessionKey}')'),
+        Uri.parse(ApiConfig.get('/getMyActivity?key=${widget.sessionKey}')),
       ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {

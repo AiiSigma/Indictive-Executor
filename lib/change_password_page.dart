@@ -60,7 +60,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
     try {
       final res = await http.post(
-        Uri.parse("ApiConfig.get('/changepass')"),
+        Uri.parse(ApiConfig.get('/changepass')),
         body: {
           "username": widget.username,
           "oldPass": oldPass,

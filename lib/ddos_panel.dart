@@ -61,7 +61,7 @@ class _AttackPanelState extends State<AttackPanel> with TickerProviderStateMixin
 
     try {
       final uri = Uri.parse(
-          "ApiConfig.get('/cncSend?key=$key&target=$target&ddos=$selectedDoosId&port=${port.isEmpty') ? 0 : port}&duration=$duration");
+          ApiConfig.get('/cncSend?key=$key&target=$target&ddos=$selectedDoosId&port=${port.isEmpty ? 0 : port}&duration=$duration'));
       final res = await http.get(uri);
       final data = jsonDecode(res.body);
       print(data);

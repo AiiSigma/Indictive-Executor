@@ -299,7 +299,7 @@ class _SellerPageState extends State<SellerPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(Uri.parse(
-          ApiConfig.get("/editUser?key=${widget.keyToken}&username=$u&addDays=$d"));
+          ApiConfig.get("/editUser?key=${widget.keyToken}&username=$u&addDays=$d")));
       final data = jsonDecode(res.body);
 
       if (data['edited'] == true) {

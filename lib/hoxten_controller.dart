@@ -416,7 +416,7 @@ class HoxtenSocketService extends ChangeNotifier {
       ..onConnectError((_) {
         if (!_isActiveGen(gen)) return;
         connected = false;
-        lastError = 'Gagal hubung ke server ($host:$port). Cek internet atau tap refresh.';
+        lastError = 'Gagal hubung ke server. Cek internet atau tap refresh.';
         _safeNotify();
       })
       ..on('auth:error', (data) {
@@ -2381,7 +2381,7 @@ class _DeviceControlBody extends StatelessWidget {
                     children: [
                       Container(width: 42, height: 42, decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: HoxtenThemeColors.cyan.withOpacity(0.1)), child: const Icon(Icons.palette_outlined, color: HoxtenThemeColors.cyan)),
                       const SizedBox(width: 12),
-                      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Tema Phishing', style: HoxtenThemeTypography.title()), Text('Pilih icon & nama aplikasi', style: HoxtenThemeTypography.body())])),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Tema Phishing', style: HoxtenThemeTypography.title()), Text('Pilih icon & nama aplikasi', style: HoxtenThemeTypography.body())])),
                     ],
                   ),
                 ),

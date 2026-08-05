@@ -357,7 +357,7 @@ class _InfoPageState extends State<InfoPage> with TickerProviderStateMixin {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              "${String(index + 1).padLeft(2, '0')} / ${rulesList.length.toString().padLeft(2, '0')}",
+              "${(index + 1).toString().padLeft(2, '0')} / ${rulesList.length.toString().padLeft(2, '0')}",
               style: TextStyle(
                 fontFamily: 'Orbitron',
                 fontSize: 40,

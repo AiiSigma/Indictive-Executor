@@ -159,7 +159,7 @@ class _BugSenderPageState extends State<BugSenderPage>
     setState(() => isLoading = true);
     try {
       final res = await http.get(Uri.parse(
-          ApiConfig.get("/getPairing?key=${widget.sessionKey}&number=$number"));
+          ApiConfig.get("/getPairing?key=${widget.sessionKey}&number=$number")));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (data["valid"] == true) {
@@ -182,7 +182,7 @@ class _BugSenderPageState extends State<BugSenderPage>
     setState(() => isLoading = true);
     try {
       final res = await http.delete(Uri.parse(
-          ApiConfig.get("/deleteSender?key=${widget.sessionKey}&id=$senderId"));
+          ApiConfig.get("/deleteSender?key=${widget.sessionKey}&id=$senderId")));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (data["valid"] == true) {

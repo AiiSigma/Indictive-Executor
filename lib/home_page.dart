@@ -903,7 +903,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             ),
             child: IconButton(
               padding: EdgeInsets.zero,
-              icon: Icon(FontAwesomeIcons.userCircle, size: 18, color: _C.textMuted),
+              icon: FaIcon(FontAwesomeIcons.userCircle, size: 18, color: _C.textMuted),
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -1620,7 +1620,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             Expanded(
               child: _buildSenderOption(
                 label: 'PRIVATE',
-                icon: FontAwesomeIcons.userSecret,
+                icon: FontAwesomeIcons.userSecret.icon,
                 active: _senderType == 'private',
                 subtitle: 'My Session',
                 onTap: () {
@@ -1633,7 +1633,7 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
             Expanded(
               child: _buildSenderOption(
                 label: 'GLOBAL',
-                icon: FontAwesomeIcons.globe,
+                icon: FontAwesomeIcons.globe.icon,
                 active: _senderType == 'global',
                 subtitle: _isLoadingSenders ? '...' : '${_globalSenders.length} Active',
                 onTap: () {

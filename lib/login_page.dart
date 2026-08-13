@@ -1,13 +1,13 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'dart:convert';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:video_player/video_player.dart';
-import 'splash.dart';
-import 'api_config.dart';
+import 'dart:ui';
 
+const String baseUrl = "http://sanzganteng.serverkuu.my.id:2091";
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -16,63 +16,66 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage>
-    with SingleTickerProviderStateMixin {
+class _LoginPageState extends State<LoginPage> with TickerProviderStateMixin {
   final userController = TextEditingController();
   final passController = TextEditingController();
-  final _formKey = GlobalKey<FormState>();
-
   bool isLoading = false;
-  bool _obscurePassword = true;
   String? androidId;
-
-  late AnimationController _controller;
-  late Animation<double> _fadeAnim;
-  late Animation<Offset> _slideAnim;
+  bool _isObscure = true; // Tambahan untuk fitur toggle mata password
 
   late VideoPlayerController _videoController;
-
-  // ===== COLOR PALETTE (INDICTIVE CORE - RED THEME) =====
-  final Color primary = const Color(0xFFFF3B3B);
-  final Color primaryDark = const Color(0xFF8B1A1A);
-  final Color bgMain = const Color(0xFF050505);
-  final Color bgCard = const Color(0xE0141417);
-  final Color borderColor = const Color(0xFF27272A);
-  final Color textWhite = Colors.white;
-  final Color textMuted = const Color(0xFFA1A1AA);
-  final Color textFaint = const Color(0xFF71717A);
+  late AnimationController _fadeController;
+  late AnimationController _slideController;
+  late Animation<double> _fadeAnimation;
+  late Animation<Offset> _slideAnimation;
 
   @override
   void initState() {
     super.initState();
-    _initAnim();
-    _initVideo();
     initLogin();
-  }
 
-  void _initAnim() {
-    _controller = AnimationController(
+    // Initialize animation controllers
+    _fadeController = AnimationController(
+      duration: const Duration(milliseconds: 1500),
       vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..forward();
+    );
 
-    _fadeAnim = CurvedAnimation(parent: _controller, curve: Curves.easeOut);
-    _slideAnim = Tween<Offset>(
+    _slideController = AnimationController(
+      duration: const Duration(milliseconds: 800),
+      vsync: this,
+    );
+
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _fadeController, curve: Curves.easeInOut),
+    );
+
+    _slideAnimation = Tween<Offset>(
       begin: const Offset(0, 0.3),
       end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
-  }
+    ).animate(
+      CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
+    );
 
-  void _initVideo() {
-    _videoController = VideoPlayerController.asset('assets/videos/banner.mp4')
+    // Start animations
+    _fadeController.forward();
+    _slideController.forward();
+
+    // Initialize video controller
+    _videoController = VideoPlayerController.asset('assets/videos/login.mp4')
       ..initialize().then((_) {
         setState(() {});
         _videoController.setLooping(true);
-        _videoController.setVolume(0);
         _videoController.play();
-      }).catchError((e) {
-        debugPrint("Video init error: $e");
+        _videoController.setVolume(0);
       });
+  }
+
+  @override
+  void dispose() {
+    _videoController.dispose();
+    _fadeController.dispose();
+    _slideController.dispose();
+    super.dispose();
   }
 
   Future<void> initLogin() async {
@@ -85,36 +88,29 @@ class _LoginPageState extends State<LoginPage>
 
     if (savedUser != null && savedPass != null && savedKey != null) {
       final uri = Uri.parse(
-          ApiConfig.get('/myInfo?username=$savedUser&password=$savedPass&androidId=$androidId&key=$savedKey'));
-
+        "$baseUrl/api/auth/myInfo?username=$savedUser&password=$savedPass&androidId=$androidId&key=$savedKey",
+      );
       try {
         final res = await http.get(uri);
         final data = jsonDecode(res.body);
 
         if (data['valid'] == true) {
-          if (mounted) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => SplashScreen(
-                  username: savedUser,
-                  password: savedPass,
-                  role: data['role'],
-                  sessionKey: data['key'],
-                  expiredDate: data['expiredDate'],
-                  listBug: (data['listBug'] as List? ?? [])
-                      .map((e) => Map<String, dynamic>.from(e as Map))
-                      .toList(),
-                  listDoos: (data['listDDoS'] as List? ?? [])
-                      .map((e) => Map<String, dynamic>.from(e as Map))
-                      .toList(),
-                  news: (data['news'] as List? ?? [])
-                      .map((e) => Map<String, dynamic>.from(e as Map))
-                      .toList(),
-                ),
-              ),
-            );
-          }
+          // DIUBAH: Navigasi ke splash screen setelah auto-login
+          Navigator.pushReplacementNamed(
+            context,
+            '/splash', 
+            arguments: {
+              'username': savedUser,
+              'password': savedPass,
+              'role': data['role'],
+              'key': data['key'],
+              'expiredDate': data['expiredDate'],
+              'listBug': data['listBug'] ?? [],
+              'listPayload': data['listPayload'] ?? [],
+              'listDDoS': data['listDDoS'] ?? [],
+              'news': data['news'] ?? [],
+            },
+          );
         }
       } catch (_) {}
     }
@@ -127,16 +123,19 @@ class _LoginPageState extends State<LoginPage>
   }
 
   Future<void> login() async {
-    if (!_formKey.currentState!.validate()) return;
-
     final username = userController.text.trim();
     final password = passController.text.trim();
+
+    if (username.isEmpty || password.isEmpty) {
+      _showAlert("⚠️ Error", "Username and password are required.");
+      return;
+    }
 
     setState(() => isLoading = true);
 
     try {
       final validate = await http.post(
-        Uri.parse(ApiConfig.get('/validate')),
+        Uri.parse("$baseUrl/api/auth/validate"),
         body: {
           "username": username,
           "password": password,
@@ -147,112 +146,131 @@ class _LoginPageState extends State<LoginPage>
       final validData = jsonDecode(validate.body);
 
       if (validData['expired'] == true) {
-        _showPopup(
-          title: "⏳ Access Expired",
-          message: "Masa akses Anda telah habis.\nSilakan perpanjang akses.",
-          color: primary,
-          showContact: true,
-        );
+        _showAlert("⛔ Access Expired", "Your access has expired.\nPlease renew it.", showContact: true);
       } else if (validData['valid'] != true) {
-        final String errorMsg = (validData['message'] ?? "").toLowerCase();
-
-        if (errorMsg.contains("perangkat") ||
-            errorMsg.contains("device") ||
-            errorMsg.contains("another")) {
-          _showPopup(
-            title: "⚠️ Sesi Aktif",
-            message:
-                "Akun ini sedang login di perangkat lain.\nSilakan logout terlebih dahulu di perangkat lama.",
-            color: primary,
-          );
-        } else {
-          _showPopup(
-            title: "❌ Login Gagal",
-            message: "Username atau password salah.",
-            color: primary,
-          );
-        }
+        _showAlert("🚫 Login Failed", "Invalid username or password.", showContact: true);
       } else {
         final prefs = await SharedPreferences.getInstance();
         prefs.setString("username", username);
         prefs.setString("password", password);
         prefs.setString("key", validData['key']);
 
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (_) => SplashScreen(
-                username: username,
-                password: password,
-                role: validData['role'],
-                sessionKey: validData['key'],
-                expiredDate: validData['expiredDate'],
-                listBug: (validData['listBug'] as List? ?? [])
-                    .map((e) => Map<String, dynamic>.from(e as Map))
-                    .toList(),
-                listDoos: (validData['listDDoS'] as List? ?? [])
-                    .map((e) => Map<String, dynamic>.from(e as Map))
-                    .toList(),
-                news: (validData['news'] as List? ?? [])
-                    .map((e) => Map<String, dynamic>.from(e as Map))
-                    .toList(),
-              ),
-            ),
-          );
-        }
+        // DIUBAH: Navigasi ke splash screen setelah tombol login ditekan
+        Navigator.pushNamed(
+          context,
+          '/splash',
+          arguments: {
+            'username': username,
+            'password': password,
+            'role': validData['role'],
+            'key': validData['key'],
+            'expiredDate': validData['expiredDate'],
+            'listBug': validData['listBug'] ?? [],
+            'listPayload': validData['listPayload'] ?? [],
+            'listDDoS': validData['listDDoS'] ?? [],
+            'news': validData['news'] ?? [],
+          },
+        );
       }
-    } catch (e) {
-      _showPopup(
-        title: "⚠️ Connection Error",
-        message: "Gagal terhubung ke server.\nPeriksa koneksi internet Anda.",
-        color: primary,
-      );
+    } catch (_) {
+      _showAlert("🌐 Connection Error", "Failed to connect to the server.");
     }
 
     setState(() => isLoading = false);
   }
 
-  void _showPopup({
-    required String title,
-    required String message,
-    Color color = Colors.redAccent,
-    bool showContact = false,
-  }) {
+  void _showAlert(String title, String msg, {bool showContact = false}) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: bgCard,
+        backgroundColor: const Color(0xFF1E1E1E),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: borderColor, width: 1),
+          borderRadius: BorderRadius.circular(16),
         ),
-        title: Text(
-          title,
-          style: TextStyle(
-              color: color, fontWeight: FontWeight.bold, fontSize: 18, fontFamily: 'Orbitron'),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                title.contains("Error") || title.contains("Failed")
+                    ? Icons.error_outline
+                    : title.contains("Expired")
+                    ? Icons.timer_off
+                    : Icons.info_outline,
+                color: title.contains("Error") || title.contains("Failed")
+                    ? Colors.redAccent
+                    : title.contains("Expired")
+                    ? Colors.amber
+                    : const Color(0xFFE0E0E0), // Glowing gray
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                fontFamily: 'Orbitron',
+              ),
+            ),
+          ],
         ),
         content: Text(
-          message,
-          style: TextStyle(color: textMuted, fontSize: 14, height: 1.5),
+          msg,
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 14,
+            fontFamily: 'ShareTechMono',
+          ),
         ),
         actions: [
           if (showContact)
-            TextButton(
+            TextButton.icon(
               onPressed: () async {
-                await launchUrl(Uri.parse("https://t.me/AiiSigma"),
-                    mode: LaunchMode.externalApplication);
+                final uri = Uri.parse("tg://resolve?domain=RaldzzXyz");
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                } else {
+                  await launchUrl(Uri.parse("https://t.me/mizukisnji"),
+                      mode: LaunchMode.externalApplication);
+                }
               },
-              child: Text(
+              icon: const Icon(Icons.message, size: 18),
+              label: const Text(
                 "Contact Admin",
-                style: TextStyle(color: primary, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontFamily: 'Orbitron',
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                backgroundColor: const Color(0xFFE0E0E0).withOpacity(0.2), // Glowing gray
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
             ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(
-              "Close",
-              style: TextStyle(color: textFaint, fontWeight: FontWeight.bold),
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.white.withOpacity(0.1),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: const Text(
+              "CLOSE",
+              style: TextStyle(
+                color: Colors.white,
+                fontFamily: 'Orbitron',
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],
@@ -260,187 +278,240 @@ class _LoginPageState extends State<LoginPage>
     );
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    _videoController.dispose();
-    userController.dispose();
-    passController.dispose();
-    super.dispose();
+  // Fungsi untuk membuka bot Telegram
+  Future<void> _openTelegramBot() async {
+    final uri = Uri.parse("tg://resolve?domain=permen_md");
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else {
+      await launchUrl(Uri.parse("https://t.me/mizukisnji"),
+          mode: LaunchMode.externalApplication);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgMain,
+      backgroundColor: const Color(0xFF050505), // Dark mode base
       body: Stack(
-        fit: StackFit.expand,
         children: [
-          // === BACKGROUND VIDEO ===
-          _buildVideoBackground(),
-
-          // === DARK OVERLAY AGAR TEKS TERBACA ===
+          // Background video with strong dark overlay
+          SizedBox(
+            height: double.infinity,
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: _videoController.value.isInitialized
+                  ? SizedBox(
+                width: _videoController.value.size.width,
+                height: _videoController.value.size.height,
+                child: VideoPlayer(_videoController),
+              )
+                  : Container(color: Colors.black),
+            ),
+          ),
+          // Gradient overlay for screenshot-like darkness
           Container(
-            color: Colors.black.withOpacity(0.65),
-          ),
-
-          // === RED RADIAL GLOW (Netherite Style) ===
-          Positioned(
-            top: -150,
-            left: 0,
-            right: 0,
-            child: Container(
-              height: 500,
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  colors: [
-                    primaryDark.withOpacity(0.4),
-                    Colors.transparent,
-                  ],
-                  center: Alignment.topCenter,
-                  radius: 0.8,
-                ),
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(0, -0.4),
+                radius: 1.2,
+                colors: [
+                  const Color(0xFFE0E0E0).withOpacity(0.15), // Subtle gray glow center
+                  Colors.black.withOpacity(0.85),
+                  Colors.black.withOpacity(0.98),
+                ],
               ),
             ),
           ),
-
-          // === GRADIENT OVERLAY BAWAH UNTUK EFEK FADE ===
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              height: MediaQuery.of(context).size.height * 0.65,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    bgMain.withOpacity(0.8),
-                    bgMain,
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // === KONTEN UTAMA ===
-          SafeArea(
-            child: FadeTransition(
-              opacity: _fadeAnim,
-              child: SlideTransition(
-                position: _slideAnim,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
+          // Login form
+          Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+              child: FadeTransition(
+                opacity: _fadeAnimation,
+                child: SlideTransition(
+                  position: _slideAnimation,
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const SizedBox(height: 40),
+                      // Logo menyerupai screenshot (Circle dengan glowing outline)
+                      Hero(
+                        tag: 'logo',
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFFE0E0E0).withOpacity(0.8), // Gray border
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFE0E0E0).withOpacity(0.4), // Gray glow
+                                blurRadius: 30,
+                                spreadRadius: 5,
+                              ),
+                            ],
+                          ),
+                          child: ClipOval(
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              height: 120,
+                              width: 120,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 30),
 
-                      // === JUDUL APLIKASI ===
-                      Text(
-                        "INDICTIVE CORE",
+                      // Text RONOVA
+                      const Text(
+                        "PARAPAM",
                         style: TextStyle(
-                          fontSize: 32,
+                          color: Color(0xFFE0E0E0), // Glowing gray text
+                          fontSize: 28,
                           fontWeight: FontWeight.w900,
-                          color: textWhite,
-                          letterSpacing: 4,
                           fontFamily: 'Orbitron',
+                          letterSpacing: 4.0,
                           shadows: [
                             Shadow(
-                              color: primary.withOpacity(0.8),
-                              blurRadius: 20,
-                            ),
+                              color: Color(0xFFE0E0E0),
+                              blurRadius: 10,
+                            )
                           ],
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: primary.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: primary.withOpacity(0.4),
-                            width: 1,
-                          ),
-                        ),
-                        child: Text(
-                          "NEW UPDATE VERSION",
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: primary,
-                            letterSpacing: 3,
-                            fontFamily: 'Orbitron',
-                          ),
+                      // Text Secure Access System
+                      const Text(
+                        "Halaman Sebelum Anda Login",
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 14,
+                          fontFamily: 'ShareTechMono',
+                          letterSpacing: 1.5,
                         ),
                       ),
+                      const SizedBox(height: 40),
 
-                      const SizedBox(height: 30),
-
-                      // === FOTO RANGERS.PNG ===
+                      // Login form container menyerupai desain foto
                       Container(
-                        width: double.infinity,
-                        height: 220,
+                        padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(18),
+                          color: const Color(0xFF0F0F0F).withOpacity(0.85), // Dark fill
+                          borderRadius: BorderRadius.circular(24),
                           border: Border.all(
-                            color: primary.withOpacity(0.3),
+                            color: const Color(0xFFE0E0E0).withOpacity(0.2), // Thin outline
                             width: 1.5,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.6),
-                              blurRadius: 25,
-                              offset: const Offset(0, 10),
-                            ),
-                            BoxShadow(
-                              color: primary.withOpacity(0.2),
-                              blurRadius: 40,
-                              spreadRadius: -5,
+                              color: Colors.black.withOpacity(0.5),
+                              blurRadius: 15,
+                              spreadRadius: 2,
                             ),
                           ],
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16.5),
-                          child: Image.asset(
-                            'assets/images/Rangers.png',
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                color: bgCard,
-                                child: Center(
-                                  child: Icon(
-                                    Icons.image_not_supported_outlined,
-                                    color: textFaint,
-                                    size: 30,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 35),
-
-                      // === FORM LOGIN ===
-                      Form(
-                        key: _formKey,
                         child: Column(
                           children: [
-                            _buildInput(
-                                userController, "Username", Icons.person_outline),
-                            const SizedBox(height: 18),
-                            _buildInput(
-                                passController, "Password", Icons.lock_outline, true),
-                            const SizedBox(height: 28),
-                            _buildButton(),
+                            _neonInput("Username", userController, Icons.person),
+                            const SizedBox(height: 16),
+                            _neonInput("Password", passController, Icons.lock_outline, isPassword: true),
+                            const SizedBox(height: 30),
+
+                            // SIGN IN Button menyerupai di foto
+                            Container(
+                              width: double.infinity,
+                              height: 55,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(16),
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFF8A8A8A), // Gray gradient
+                                    Color(0xFFE0E0E0), // Glowing gray
+                                  ],
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFFE0E0E0).withOpacity(0.5),
+                                    blurRadius: 20,
+                                    spreadRadius: 2,
+                                    offset: const Offset(0, 5),
+                                  ),
+                                ],
+                              ),
+                              child: ElevatedButton(
+                                onPressed: isLoading ? null : login,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.transparent,
+                                  shadowColor: Colors.transparent,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                                child: isLoading
+                                    ? const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                          color: Colors.black,
+                                          strokeWidth: 2.5,
+                                        ),
+                                      )
+                                    : const Text(
+                                        "SIGN IN",
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          color: Colors.black, // Dark text for contrast
+                                          fontFamily: 'Orbitron',
+                                          letterSpacing: 2.0,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
+                      const SizedBox(height: 24),
 
-                      const SizedBox(height: 30),
+                      // Start Bot Button (Tetap dipertahankan tanpa dihapus)
+                      Container(
+                        width: double.infinity,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(25),
+                          border: Border.all(
+                            color: const Color(0xFFE0E0E0).withOpacity(0.3), // Glowing gray border
+                            width: 1,
+                          ),
+                        ),
+                        child: OutlinedButton.icon(
+                          onPressed: _openTelegramBot,
+                          label: const Text(
+                            "Buy Account",
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Color(0xFFE0E0E0), // Glowing gray text
+                              fontFamily: 'Orbitron',
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(25),
+                            ),
+                            side: BorderSide.none,
+                          ),
+                          icon: const Icon(Icons.shopping_cart, color: Color(0xFFE0E0E0), size: 18),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -452,155 +523,52 @@ class _LoginPageState extends State<LoginPage>
     );
   }
 
-  // === WIDGET VIDEO BACKGROUND ===
-  Widget _buildVideoBackground() {
-    if (_videoController.value.isInitialized) {
-      return SizedBox.expand(
-        child: FittedBox(
-          fit: BoxFit.cover,
-          child: SizedBox(
-            width: _videoController.value.size.width,
-            height: _videoController.value.size.height,
-            child: VideoPlayer(_videoController),
-          ),
-        ),
-      );
-    } else {
-      return Container(
-        decoration: BoxDecoration(
-          color: bgMain,
-        ),
-      );
-    }
-  }
-
-  // === WIDGET INPUT ===
-  Widget _buildInput(TextEditingController controller, String label,
-      IconData icon, [bool isPassword = false]) {
+  // Desain TextField menyerupai di foto (Dark slot shape)
+  Widget _neonInput(String hint, TextEditingController controller, IconData icon,
+      {bool isPassword = false}) {
     return Container(
-      height: 56,
       decoration: BoxDecoration(
-        color: bgCard.withOpacity(0.95),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: borderColor,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.4),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: const Color(0xFF141414), // Sangat gelap menyerupai di screenshot
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: TextFormField(
+      child: TextField(
         controller: controller,
-        obscureText: isPassword ? _obscurePassword : false,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-          letterSpacing: 1.5,
-        ),
+        obscureText: isPassword ? _isObscure : false,
+        style: const TextStyle(color: Colors.white, fontSize: 16),
+        cursorColor: const Color(0xFFE0E0E0), // Glowing gray cursor
         decoration: InputDecoration(
-          labelText: label,
-          labelStyle: TextStyle(
-            color: textFaint,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 2,
+          prefixIcon: Icon(
+            icon,
+            color: const Color(0xFFE0E0E0).withOpacity(0.8), // Gray icon
           ),
-          prefixIcon: Padding(
-            padding: const EdgeInsets.only(left: 18, right: 12),
-            child: Icon(
-              icon,
-              color: primary.withOpacity(0.8),
-              size: 22,
-            ),
-          ),
-          prefixIconConstraints:
-              const BoxConstraints(minWidth: 20, minHeight: 20),
+          // Tambahan mata jika form ini adalah password
           suffixIcon: isPassword
               ? IconButton(
                   icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    color: textFaint,
-                    size: 20,
+                    _isObscure ? Icons.visibility_off : Icons.visibility,
+                    color: Colors.white.withOpacity(0.5),
                   ),
                   onPressed: () {
                     setState(() {
-                      _obscurePassword = !_obscurePassword;
+                      _isObscure = !_isObscure;
                     });
                   },
                 )
               : null,
-          border: InputBorder.none,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        ),
-      ),
-    );
-  }
-
-  // === WIDGET TOMBOL LOGIN ===
-  Widget _buildButton() {
-    final double fullButtonWidth = MediaQuery.of(context).size.width - 56;
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeInOutCubic,
-      width: isLoading ? 56 : fullButtonWidth,
-      height: 56,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [primary, primaryDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: primary.withOpacity(0.4),
-            blurRadius: 25,
-            offset: const Offset(0, 10),
+          hintText: hint,
+          hintStyle: TextStyle(
+            color: Colors.white.withOpacity(0.4),
+            fontFamily: 'ShareTechMono',
           ),
-          BoxShadow(
-            color: primary.withOpacity(0.2),
-            blurRadius: 50,
-            spreadRadius: -10,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: isLoading ? null : login,
-          borderRadius: BorderRadius.circular(14),
-          child: Center(
-            child: isLoading
-                ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                  )
-                : const Text(
-                    "LOGIN",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 4,
-                      fontFamily: 'Orbitron',
-                    ),
-                  ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: const Color(0xFFE0E0E0).withOpacity(0.5), width: 1),
           ),
+          contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 20),
         ),
       ),
     );

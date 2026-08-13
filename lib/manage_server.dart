@@ -1,237 +1,336 @@
+// manage_server_page.dart
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'dart:convert';
-import 'api_config.dart';
 
 class ManageServerPage extends StatefulWidget {
-  final String keyToken;
-  const ManageServerPage({super.key, required this.keyToken});
+  final String sessionKey;
+
+  const ManageServerPage({super.key, required this.sessionKey});
 
   @override
   State<ManageServerPage> createState() => _ManageServerPageState();
 }
 
 class _ManageServerPageState extends State<ManageServerPage> {
-  List<Map<String, dynamic>> vpsList = [];
-  bool isLoading = false;
+  static const String baseUrl = "http://sanzganteng.serverkuu.my.id:2091/api/vps";
+  
+  // --- Theme Colors (Glowing Silver) ---
+  static const Color primaryColor = Color(0xFFE0E0E0); // Silver/Abu-abu Menyala
+  static const Color secondaryColor = Color(0xFF1A1A1A); // Abu-abu Gelap (Card/Dialog)
+  static const Color accentColor = Color(0xFFFFFFFF); // Putih Terang
+  static const Color backgroundColor = Color(0xFF050505); // Hitam Pekat
+
+  bool _isLoading = true;
+  List<Map<String, dynamic>> _servers = [];
 
   final _hostController = TextEditingController();
-  final _userController = TextEditingController();
-  final _passController = TextEditingController();
-
-  // --- Warna Tema Hitam Merah ---
-  final Color primaryDark = Colors.black;
-  final Color primaryWhite = Colors.white;
-  final Color accentRed = Colors.redAccent;
-  final Color cardDark = const Color(0xFF1A1A1A);
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _fetchVpsList();
+    _fetchServers();
   }
 
-  Future<void> _fetchVpsList() async {
-    setState(() => isLoading = true);
-    final uri = Uri.parse(ApiConfig.get('/myServer?key=${widget.keyToken}'));
+  Future<void> _fetchServers() async {
+    setState(() => _isLoading = true);
     try {
-      final res = await http.get(uri);
-      final data = jsonDecode(res.body);
-      setState(() {
-        vpsList = List<Map<String, dynamic>>.from(data);
-      });
-    } catch (_) {
-      _showError("Gagal mengambil data VPS.");
+      final response = await http.get(Uri.parse("$baseUrl/myServer?key=${widget.sessionKey}"));
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['servers'] != null) {
+          setState(() {
+            _servers = List<Map<String, dynamic>>.from(data['servers']);
+          });
+        }
+      } else {
+        _showMessage("Failed to load servers.", isError: true);
+      }
+    } catch (e) {
+      _showMessage("Error fetching servers: $e", isError: true);
+    } finally {
+      setState(() => _isLoading = false);
     }
-    setState(() => isLoading = false);
   }
 
-  Future<void> _addVps() async {
+  Future<void> _addServer() async {
     final host = _hostController.text.trim();
-    final user = _userController.text.trim();
-    final pass = _passController.text.trim();
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text.trim();
 
-    if (host.isEmpty || user.isEmpty || pass.isEmpty) {
-      _showError("Isi semua field terlebih dahulu.");
+    if (host.isEmpty || username.isEmpty || password.isEmpty) {
+      _showMessage("All fields are required.", isError: true);
       return;
     }
 
-    final uri = Uri.parse(ApiConfig.get('/addServer'));
     try {
-      final res = await http.post(uri, body: {
-        'key': widget.keyToken,
-        'host': host,
-        'username': user,
-        'password': pass,
-      });
-      final data = jsonDecode(res.body);
+      final response = await http.post(
+        Uri.parse("$baseUrl/addServer"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "key": widget.sessionKey,
+          "host": host,
+          "username": username,
+          "password": password,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
       if (data['success'] == true) {
+        _showMessage("Server added successfully!");
         _hostController.clear();
-        _userController.clear();
-        _passController.clear();
-        _fetchVpsList();
+        _usernameController.clear();
+        _passwordController.clear();
+        Navigator.pop(context); // Close dialog
+        _fetchServers(); // Refresh list
       } else {
-        _showError(data['error'] ?? 'Gagal menambah VPS');
+        _showMessage(data['error'] ?? "Failed to add server.", isError: true);
       }
-    } catch (_) {
-      _showError("Gagal terhubung ke server.");
+    } catch (e) {
+      _showMessage("Error adding server: $e", isError: true);
     }
   }
 
-  Future<void> _deleteVps(String host) async {
-    final uri = Uri.parse(ApiConfig.get('/delServer'));
+  Future<void> _deleteServer(String host) async {
     try {
-      final res = await http.post(uri, body: {
-        'key': widget.keyToken,
-        'host': host,
-      });
-      final data = jsonDecode(res.body);
+      final response = await http.post(
+        Uri.parse("$baseUrl/delServer"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "key": widget.sessionKey,
+          "host": host,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
       if (data['success'] == true) {
-        _fetchVpsList();
+        _showMessage("Server deleted successfully!");
+        _fetchServers(); // Refresh list
       } else {
-        _showError("Gagal menghapus VPS.");
+        _showMessage(data['error'] ?? "Failed to delete server.", isError: true);
       }
-    } catch (_) {
-      _showError("Gagal menghubungi server.");
+    } catch (e) {
+      _showMessage("Error deleting server: $e", isError: true);
     }
   }
 
-  void _showError(String msg) {
+  void _showAddServerDialog() {
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: cardDark,
+      builder: (context) => AlertDialog(
+        backgroundColor: secondaryColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: accentRed.withOpacity(0.3)),
+          side: BorderSide(color: primaryColor.withOpacity(0.3)),
         ),
-        title: const Text("Error", style: TextStyle(color: Colors.white)),
-        content: Text(msg, style: const TextStyle(color: Colors.white70)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("OK", style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showAddDialog() {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: cardDark,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: accentRed.withOpacity(0.3)),
+        title: const Text(
+            "Add New Server", 
+            style: TextStyle(
+                color: primaryColor, 
+                fontWeight: FontWeight.bold,
+                shadows: [Shadow(color: primaryColor, blurRadius: 5)]
+            )
         ),
-        title: const Text("Tambah VPS", style: TextStyle(color: Colors.white)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildInput("IP VPS", _hostController),
-            _buildInput("Username", _userController),
-            _buildInput("Password", _passController),
+            TextField(
+              controller: _hostController,
+              style: const TextStyle(color: primaryColor),
+              cursorColor: primaryColor,
+              decoration: _inputDecoration("Host IP"),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _usernameController,
+              style: const TextStyle(color: primaryColor),
+              cursorColor: primaryColor,
+              decoration: _inputDecoration("SSH Username"),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _passwordController,
+              style: const TextStyle(color: primaryColor),
+              cursorColor: primaryColor,
+              obscureText: true,
+              decoration: _inputDecoration("SSH Password"),
+            ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text("BATAL", style: TextStyle(color: Colors.white54)),
+            child: Text("Cancel", style: TextStyle(color: primaryColor.withOpacity(0.7))),
           ),
           ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _addVps();
-            },
+            onPressed: _addServer,
             style: ElevatedButton.styleFrom(
-              backgroundColor: accentRed,
+                backgroundColor: primaryColor, 
+                foregroundColor: Colors.black,
+                elevation: 5,
+                shadowColor: primaryColor.withOpacity(0.5)
             ),
-            child: const Text("TAMBAH", style: TextStyle(color: Colors.white)),
+            child: const Text("Add", style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildInput(String label, TextEditingController controller) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        controller: controller,
-        style: const TextStyle(color: Colors.white),
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: TextStyle(color: accentRed),
-          enabledBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: accentRed.withOpacity(0.5)),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderSide: BorderSide(color: accentRed),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          filled: true,
-          fillColor: primaryDark,
+  void _showMessage(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message, style: const TextStyle(color: Colors.white)),
+        backgroundColor: isError ? Colors.red.shade900 : secondaryColor,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: isError ? Colors.red : primaryColor.withOpacity(0.5))
         ),
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration(String hint) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(color: primaryColor.withOpacity(0.3)),
+      filled: true,
+      fillColor: Colors.black.withOpacity(0.5),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: primaryColor.withOpacity(0.2)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: primaryColor.withOpacity(0.2)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: primaryColor),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Scaffold(
-        backgroundColor: primaryDark,
-        body: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text("My VPS List",
-                      style: TextStyle(
-                          fontSize: 18,
-                          color: Colors.white,
-                          fontFamily: 'Orbitron')),
-                  IconButton(
-                    icon: const Icon(Icons.add, color: Colors.white),
-                    onPressed: _showAddDialog,
-                  )
-                ],
-              ),
-              Divider(color: accentRed),
-              Expanded(
-                child: isLoading
-                    ? const Center(child: CircularProgressIndicator(color: Colors.purpleAccent))
-                    : ListView.builder(
-                  itemCount: vpsList.length,
-                  itemBuilder: (context, index) {
-                    final vps = vpsList[index];
-                    return Card(
-                      color: cardDark,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: accentRed.withOpacity(0.2)),
-                      ),
-                      child: ListTile(
-                        title: Text("${vps['host']}", style: const TextStyle(color: Colors.white)),
-                        subtitle: Text("User: ${vps['username']}", style: const TextStyle(color: Colors.white70)),
-                        trailing: IconButton(
-                          icon: const Icon(Icons.delete, color: Colors.purpleAccent),
-                          onPressed: () => _deleteVps(vps['host']),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              )
-            ],
-          ),
+    return Scaffold(
+      backgroundColor: backgroundColor,
+      appBar: AppBar(
+        backgroundColor: backgroundColor,
+        elevation: 0,
+        title: const Text(
+            "Manage Servers", 
+            style: TextStyle(
+                color: primaryColor, 
+                fontWeight: FontWeight.bold,
+                shadows: [Shadow(color: primaryColor, blurRadius: 5)]
+            )
         ),
+        iconTheme: const IconThemeData(color: primaryColor),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: primaryColor),
+            onPressed: _fetchServers,
+          ),
+        ],
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator(color: primaryColor))
+          : _servers.isEmpty
+          ? Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.dns_outlined, size: 64, color: primaryColor.withOpacity(0.3)),
+            const SizedBox(height: 16),
+            Text(
+              "No servers found",
+              style: TextStyle(color: primaryColor.withOpacity(0.7), fontSize: 18),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Add your first VPS to get started",
+              style: TextStyle(color: primaryColor.withOpacity(0.5), fontSize: 14),
+            ),
+          ],
+        ),
+      )
+          : ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: _servers.length,
+        itemBuilder: (context, index) {
+          final server = _servers[index];
+          return Card(
+            color: secondaryColor,
+            margin: const EdgeInsets.only(bottom: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: primaryColor.withOpacity(0.1)),
+            ),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              leading: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                      color: primaryColor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8)
+                  ),
+                  child: const Icon(Icons.computer, color: primaryColor)
+              ),
+              title: Text(
+                server['host'] ?? 'Unknown Host',
+                style: const TextStyle(color: primaryColor, fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(
+                "User: ${server['username'] ?? 'N/A'}",
+                style: TextStyle(color: primaryColor.withOpacity(0.6)),
+              ),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      backgroundColor: secondaryColor,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(color: primaryColor.withOpacity(0.3))
+                      ),
+                      title: const Text("Confirm Delete", style: TextStyle(color: primaryColor)),
+                      content: Text("Are you sure you want to delete server ${server['host']}?", style: const TextStyle(color: Colors.white70)),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text("Cancel", style: TextStyle(color: primaryColor.withOpacity(0.7))),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            _deleteServer(server['host']);
+                          },
+                          style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red.shade900,
+                              foregroundColor: Colors.white
+                          ),
+                          child: const Text("Delete"),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddServerDialog,
+        backgroundColor: primaryColor,
+        elevation: 10,
+        child: const Icon(Icons.add, color: Colors.black),
       ),
     );
   }

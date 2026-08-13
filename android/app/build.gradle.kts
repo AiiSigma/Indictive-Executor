@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.dark.hoxten5"
+    namespace = "com.nullx.pp"
     compileSdk = 36
     ndkVersion = "28.2.13676358"
 
@@ -20,8 +20,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.dark.hoxten5"
-        minSdk = flutter.minSdkVersion
+        applicationId = "com.nullx.pp"
+        minSdk = flutter.minSdkVersion                         // ✅ ganti di sini
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName

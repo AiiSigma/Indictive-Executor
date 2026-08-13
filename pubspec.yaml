@@ -1,7 +1,7 @@
-name: Ray
-description: "Rangers"
+name: wongirengjembuten365
+description: "Sikma"
 publish_to: 'none'
-version: 2.0.0+1
+version: 4.1.0
 
 environment:
   sdk: ^3.8.1
@@ -9,75 +9,64 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  
-  # Core
-  http: ^1.2.2                    # UPDATED dari 0.13.5
-  intl: ^0.19.0
-  crypto: ^3.0.6                  # UPDATED
-  socket_io_client: any
-  
+
+  # Network & Utils
+  http: ^1.2.1
+  url_launcher: ^6.3.0
+  shared_preferences: ^2.3.1
+  device_info_plus: ^10.1.0
+  network_info_plus: ^6.0.0
+  web_socket_channel: ^3.0.1
+  permission_handler: ^11.3.1
+
   # UI
   cupertino_icons: ^1.0.8
-  carousel_slider: ^4.2.1         # UPDATED
-  font_awesome_flutter: ^11.0.0
-  shimmer: ^3.0.0                 # UPDATED
-  google_fonts: ^6.1.0            # UPDATED
-  
-  # Storage & Device
-  shared_preferences: ^2.3.3      # UPDATED
-  path_provider: ^2.1.5           # UPDATED
-  device_info_plus: ^11.2.0       # UPDATED
-  
-  # Network
-  web_socket_channel: ^3.0.1      # UPDATED
-  network_info_plus: ^6.1.0       # UPDATED
-  
-  # Media
-  image_picker: ^1.1.2            # UPDATED
-  video_player: ^2.9.3            # UPDATED
-  chewie: ^1.8.5                  # UPDATED
-  audioplayers: ^6.1.0            # UPDATED
-  
-  # Native Features
-  url_launcher: ^6.2.5            # UPDATED
-  permission_handler: ^11.3.1     # UPDATED
-  share_plus: ^10.1.2             # UPDATED
-  geolocator: ^13.0.2
-  
-  # ⚡ WEBVIEW - FIXED VERSION ⚡
-  webview_flutter: ^4.13.1        # STABLE VERSION, SUPPORT SDK 21
-  icons_plus: ^5.0.0
+  carousel_slider: ^4.2.1
+  shimmer: ^3.0.0
+  font_awesome_flutter: ^10.7.0
+  intl: ^0.19.0
+
+  # Media & Sensors
+  audioplayers: ^6.0.0
+  video_player: ^2.8.7
+  webview_flutter: ^4.8.0
+  camera: ^0.10.5+9
+  vibration: ^3.1.8
+  flutter_tts: ^4.1.0
+
+  # Hardware & Spy Core
+  geolocator: ^12.0.0
+  flutter_contacts: ^1.1.9+2
+  battery_plus: ^6.0.0
 
 dev_dependencies:
+  flutter_launcher_icons: ^0.13.1
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
-  flutter_launcher_icons: ^0.14.1 # UPDATED
+  flutter_lints: ^4.0.0
 
-# ICON CONFIG - FIXED
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/icon/icon.jpg
-  min_sdk_android: 24  # ⚡ HARUS 24 UNTUK WEBVIEW 4.x
-  adaptive_icon_background: "#000000"
-  adaptive_icon_foreground: assets/icon/icon.jpg
+  image_path: "assets/icon/icon.jpg"
+  min_sdk_android: 21
 
 flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/
-    - assets/videos/
-    # Atau spesifik satu-satu
-    - assets/images/logo.jpg
-    - assets/images/hoxten.jpg
+    - assets/images/title.png
+    - assets/images/bokep.png
+    - assets/images/wa.png
+    - assets/images/tele.png
+    - assets/images/home.png
+    - assets/images/ddos.png
+    - assets/images/tools.png
     - assets/images/logo.png
-    - assets/images/Rangers.png
-    - assets/videos/landing.mp4
     - assets/videos/splash.mp4
+    - assets/videos/load.mp4
+    - assets/videos/login.mp4
     - assets/videos/banner.mp4
-    - assets/videos/hoxten.mp4
 
   fonts:
     - family: Orbitron

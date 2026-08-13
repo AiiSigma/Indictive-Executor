@@ -1,334 +1,259 @@
+// phone_lookup_page.dart
+
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:html/parser.dart' as html_parser;
+import 'package:html/dom.dart' as dom;
 
 class PhoneLookupPage extends StatefulWidget {
-  const PhoneLookupPage({super.key});
+  final String sessionKey;
+
+  const PhoneLookupPage({super.key, required this.sessionKey});
 
   @override
   State<PhoneLookupPage> createState() => _PhoneLookupPageState();
 }
 
 class _PhoneLookupPageState extends State<PhoneLookupPage> {
-  final TextEditingController _phoneCtrl = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  Map<String, String>? _phoneData;
   bool _isLoading = false;
-  Map<String, dynamic>? _result;
-  String? _error;
 
-  final Color primaryDark = const Color(0xFF0D0221);
-  final Color primaryPurple = const Color(0xFF7B1FA2);
-  final Color accentPurple = const Color(0xFFAA00FF);
-  final Color lightPurple = const Color(0xFFE040FB);
-  final Color cardDark = const Color(0xFF1A1A2E);
+  // --- Theme Colors (Glowing Silver) ---
+  static const Color primaryColor = Color(0xFFE0E0E0); // Silver/Abu-abu Menyala
+  static const Color backgroundColor = Color(0xFF050505); // Hitam Pekat
+  static const Color cardColor = Color(0xFF1A1A1A); // Abu-abu Gelap
+  static const Color highlightColor = Color(0xFFFFFFFF); // Putih untuk highlight
 
-  // Prefix data Indonesia
-  final Map<String, Map<String, String>> _prefixData = {
-    // Telkomsel
-    '0811': {'operator': 'Telkomsel', 'type': 'Kartu Halo', 'emoji': '📱'},
-    '0812': {'operator': 'Telkomsel', 'type': 'SimPATI', 'emoji': '📱'},
-    '0813': {'operator': 'Telkomsel', 'type': 'SimPATI', 'emoji': '📱'},
-    '0821': {'operator': 'Telkomsel', 'type': 'AS', 'emoji': '📱'},
-    '0822': {'operator': 'Telkomsel', 'type': 'AS', 'emoji': '📱'},
-    '0823': {'operator': 'Telkomsel', 'type': 'AS', 'emoji': '📱'},
-    '0851': {'operator': 'Telkomsel', 'type': 'AS', 'emoji': '📱'},
-    '0852': {'operator': 'Telkomsel', 'type': 'AS', 'emoji': '📱'},
-    '0853': {'operator': 'Telkomsel', 'type': 'AS', 'emoji': '📱'},
-    // Indosat
-    '0814': {'operator': 'Indosat Ooredoo', 'type': 'Matrix', 'emoji': '📲'},
-    '0815': {'operator': 'Indosat Ooredoo', 'type': 'Mentari', 'emoji': '📲'},
-    '0816': {'operator': 'Indosat Ooredoo', 'type': 'Mentari', 'emoji': '📲'},
-    '0855': {'operator': 'Indosat Ooredoo', 'type': 'IM3', 'emoji': '📲'},
-    '0856': {'operator': 'Indosat Ooredoo', 'type': 'IM3', 'emoji': '📲'},
-    '0857': {'operator': 'Indosat Ooredoo', 'type': 'IM3', 'emoji': '📲'},
-    '0858': {'operator': 'Indosat Ooredoo', 'type': 'IM3', 'emoji': '📲'},
-    // XL/Axis
-    '0817': {'operator': 'XL Axiata', 'type': 'XL', 'emoji': '📡'},
-    '0818': {'operator': 'XL Axiata', 'type': 'XL', 'emoji': '📡'},
-    '0819': {'operator': 'XL Axiata', 'type': 'XL', 'emoji': '📡'},
-    '0859': {'operator': 'XL Axiata', 'type': 'XL', 'emoji': '📡'},
-    '0877': {'operator': 'XL Axiata', 'type': 'XL', 'emoji': '📡'},
-    '0878': {'operator': 'XL Axiata', 'type': 'XL', 'emoji': '📡'},
-    '0879': {'operator': 'XL Axiata', 'type': 'XL', 'emoji': '📡'},
-    '0831': {'operator': 'AXIS', 'type': 'AXIS', 'emoji': '📡'},
-    '0832': {'operator': 'AXIS', 'type': 'AXIS', 'emoji': '📡'},
-    '0833': {'operator': 'AXIS', 'type': 'AXIS', 'emoji': '📡'},
-    '0838': {'operator': 'AXIS', 'type': 'AXIS', 'emoji': '📡'},
-    // Tri
-    '0895': {'operator': 'Tri (3)', 'type': '3', 'emoji': '🔵'},
-    '0896': {'operator': 'Tri (3)', 'type': '3', 'emoji': '🔵'},
-    '0897': {'operator': 'Tri (3)', 'type': '3', 'emoji': '🔵'},
-    '0898': {'operator': 'Tri (3)', 'type': '3', 'emoji': '🔵'},
-    '0899': {'operator': 'Tri (3)', 'type': '3', 'emoji': '🔵'},
-    // Smartfren
-    '0881': {'operator': 'Smartfren', 'type': 'Smartfren', 'emoji': '🟠'},
-    '0882': {'operator': 'Smartfren', 'type': 'Smartfren', 'emoji': '🟠'},
-    '0883': {'operator': 'Smartfren', 'type': 'Smartfren', 'emoji': '🟠'},
-    '0884': {'operator': 'Smartfren', 'type': 'Smartfren', 'emoji': '🟠'},
-    '0885': {'operator': 'Smartfren', 'type': 'Smartfren', 'emoji': '🟠'},
-    '0886': {'operator': 'Smartfren', 'type': 'Smartfren', 'emoji': '🟠'},
-    '0887': {'operator': 'Smartfren', 'type': 'Smartfren', 'emoji': '🟠'},
-    '0888': {'operator': 'Smartfren', 'type': 'Smartfren', 'emoji': '🟠'},
-    '0889': {'operator': 'Smartfren', 'type': 'Smartfren', 'emoji': '🟠'},
-  };
+  // List of user agents similar to the JavaScript code
+  final List<String> _userAgents = [
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (Linux; Android 13; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 13_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36"
+  ];
 
-  Map<String, String>? _detectPrefix(String phone) {
-    String normalized = phone.replaceAll(RegExp(r'[\s\-\(\)]'), '');
-    if (normalized.startsWith('+62')) normalized = '0${normalized.substring(3)}';
-    if (normalized.startsWith('62')) normalized = '0${normalized.substring(2)}';
-    if (normalized.length < 4) return null;
-    final prefix = normalized.substring(0, 4);
-    return _prefixData[prefix];
+  // Function to get a random user agent
+  String _getRandomUA() {
+    final random = Random();
+    return _userAgents[random.nextInt(_userAgents.length)];
   }
 
-  Future<void> _lookup() async {
-    final phone = _phoneCtrl.text.trim();
-    if (phone.isEmpty) {
-      setState(() => _error = "Masukkan nomor telepon.");
-      return;
-    }
+  Future<void> _lookupPhone() async {
+    if (_phoneController.text.isEmpty) return;
 
     setState(() {
       _isLoading = true;
-      _error = null;
-      _result = null;
+      _phoneData = null;
     });
 
     try {
-      final prefixInfo = _detectPrefix(phone);
-      String normalized = phone.replaceAll(RegExp(r'[\s\-\(\)]'), '');
-      if (normalized.startsWith('+62')) normalized = '0${normalized.substring(3)}';
-      if (normalized.startsWith('62')) normalized = '0${normalized.substring(2)}';
+      final phoneNumber = _phoneController.text.trim();
+      final url = Uri.parse('https://free-lookup.net/$phoneNumber');
 
-      final result = <String, dynamic>{
-        'nomor_asli': phone,
-        'nomor_format': normalized,
-        'prefix': normalized.length >= 4 ? normalized.substring(0, 4) : '-',
-        'operator': prefixInfo?['operator'] ?? 'Tidak diketahui',
-        'tipe': prefixInfo?['type'] ?? '-',
-        'emoji': prefixInfo?['emoji'] ?? '❓',
-        'negara': 'Indonesia 🇮🇩',
-        'kode_negara': '+62',
-      };
+      final response = await http.get(
+        url,
+        headers: {
+          "User-Agent": _getRandomUA(),
+          "Accept-Language": "en-US,en;q=0.9"
+        },
+      ).timeout(const Duration(seconds: 15));
 
-      // Try numverify-compatible free API
-      try {
-        final resp = await http.get(
-          Uri.parse('https://api.siputzx.my.id/api/tools/phoneinfo?number=${Uri.encodeComponent(normalized)}'),
-        ).timeout(const Duration(seconds: 8));
-        if (resp.statusCode == 200) {
-          final data = jsonDecode(resp.body);
-          if (data['status'] == true && data['data'] != null) {
-            result.addAll(Map<String, dynamic>.from(data['data']));
+      if (response.statusCode == 200) {
+        // Parse HTML
+        final document = html_parser.parse(response.body);
+
+        // Extract information similar to the JavaScript code
+        final items = document.querySelectorAll('.report-summary__list div');
+
+        Map<String, String> info = {};
+
+        for (int i = 0; i < items.length; i += 2) {
+          if (i + 1 < items.length) {
+            final key = items[i].text.trim();
+            final value = items[i + 1].text.trim();
+            info[key] = value.isNotEmpty ? value : 'Not found';
           }
         }
-      } catch (_) {}
 
-      setState(() => _result = result);
+        setState(() {
+          _phoneData = info;
+        });
+      } else {
+        _showSnackBar('Failed to connect to phone lookup service', isError: true);
+      }
     } catch (e) {
-      setState(() => _error = "Error: $e");
+      _showSnackBar('Error: ${e.toString()}', isError: true);
     } finally {
-      setState(() => _isLoading = false);
+      setState(() {
+        _isLoading = false;
+      });
     }
+  }
+
+  void _showSnackBar(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(message, style: const TextStyle(color: Colors.white)),
+      backgroundColor: isError ? Colors.red.shade900 : cardColor,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: primaryDark,
+      backgroundColor: backgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: backgroundColor,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
+        title: const Text(
+            'Phone Lookup', 
+            style: TextStyle(
+                color: primaryColor,
+                fontWeight: FontWeight.bold,
+                shadows: [Shadow(color: primaryColor, blurRadius: 5)]
+            )
         ),
-        title: Text(
-          "PHONE LOOKUP",
-          style: TextStyle(
-            color: Colors.white,
-            fontFamily: 'Orbitron',
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            shadows: [Shadow(color: lightPurple.withOpacity(0.8), blurRadius: 10)],
-          ),
-        ),
-        centerTitle: true,
-        flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [primaryPurple.withOpacity(0.4), Colors.transparent],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-          ),
-        ),
+        iconTheme: const IconThemeData(color: primaryColor),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: primaryPurple.withOpacity(0.15),
-                  border: Border.all(color: lightPurple.withOpacity(0.5), width: 2),
-                ),
-                child: Icon(Icons.phone_android, color: lightPurple, size: 40),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: primaryColor.withOpacity(0.1))
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              "Cek informasi nomor telepon Indonesia",
-              style: TextStyle(
-                  color: Colors.grey.shade500,
-                  fontFamily: 'ShareTechMono',
-                  fontSize: 12),
-              textAlign: TextAlign.center,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                      'Enter Phone Number',
+                      style: TextStyle(color: primaryColor, fontSize: 16, fontWeight: FontWeight.bold)
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _phoneController,
+                    style: const TextStyle(color: primaryColor),
+                    cursorColor: primaryColor,
+                    keyboardType: TextInputType.phone,
+                    decoration: InputDecoration(
+                      hintText: 'Enter phone number with country code',
+                      hintStyle: TextStyle(color: primaryColor.withOpacity(0.5)),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: BorderSide.none
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: BorderSide(color: primaryColor.withOpacity(0.3))
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: primaryColor)
+                      ),
+                      filled: true,
+                      fillColor: backgroundColor,
+                      prefixIcon: Icon(Icons.phone, color: primaryColor.withOpacity(0.7)),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: _isLoading ? null : _lookupPhone,
+                    style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryColor,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        elevation: 5,
+                        shadowColor: primaryColor.withOpacity(0.3)
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                            color: Colors.black,
+                            strokeWidth: 2
+                        )
+                    )
+                        : const Text('Lookup Phone', style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 24),
-
-            Container(
-              decoration: BoxDecoration(
-                color: cardDark,
-                borderRadius: BorderRadius.circular(15),
-                border: Border.all(color: primaryPurple.withOpacity(0.5)),
-              ),
-              child: TextField(
-                controller: _phoneCtrl,
-                style: const TextStyle(
-                    color: Colors.white, fontFamily: 'ShareTechMono'),
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  hintText: "0812xxxx / +628xxxx",
-                  hintStyle: TextStyle(
-                      color: Colors.grey.shade600, fontFamily: 'ShareTechMono'),
-                  prefixIcon: Icon(Icons.phone, color: lightPurple),
-                  border: InputBorder.none,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            SizedBox(
-              width: double.infinity,
-              height: 54,
-              child: ElevatedButton(
-                onPressed: _isLoading ? null : _lookup,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryPurple,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15)),
-                ),
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.search, color: Colors.white),
-                          SizedBox(width: 10),
-                          Text("CEK NOMOR",
-                              style: TextStyle(
-                                  fontFamily: 'Orbitron',
-                                  color: Colors.white,
-                                  letterSpacing: 1.5,
-                                  fontWeight: FontWeight.bold)),
-                        ],
-                      ),
-              ),
-            ),
-
-            if (_error != null) ...[
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.red.withOpacity(0.3)),
-                ),
-                child: Text(_error!,
-                    style: const TextStyle(
-                        color: Colors.red, fontFamily: 'ShareTechMono')),
-              ),
-            ],
-
-            if (_result != null) ...[
-              const SizedBox(height: 24),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      primaryPurple.withOpacity(0.3),
-                      accentPurple.withOpacity(0.1),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: lightPurple.withOpacity(0.4)),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      _result!['emoji'] ?? '📱',
-                      style: const TextStyle(fontSize: 48),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _result!['operator'] ?? '-',
-                      style: TextStyle(
-                        color: lightPurple,
-                        fontFamily: 'Orbitron',
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      _result!['tipe'] ?? '-',
-                      style: TextStyle(
-                          color: Colors.grey.shade400,
-                          fontFamily: 'ShareTechMono'),
-                    ),
-                    const SizedBox(height: 16),
-                    ...[
-                      ['Nomor', _result!['nomor_format']],
-                      ['Prefix', _result!['prefix']],
-                      ['Negara', _result!['negara']],
-                      ['Kode Negara', _result!['kode_negara']],
-                    ].map((item) => Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: 100,
-                                child: Text("${item[0]}",
-                                    style: TextStyle(
-                                        color: Colors.grey.shade500,
-                                        fontFamily: 'ShareTechMono',
-                                        fontSize: 12)),
-                              ),
-                              Text(": ${item[1]}",
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontFamily: 'ShareTechMono',
-                                      fontSize: 12)),
-                            ],
-                          ),
-                        )),
-                  ],
-                ),
-              ),
-            ],
-
-            const SizedBox(height: 40),
+            if (_phoneData != null) _buildPhoneResult(),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildPhoneResult() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: primaryColor.withOpacity(0.1))
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+              'Phone Information',
+              style: TextStyle(color: primaryColor, fontSize: 18, fontWeight: FontWeight.bold, shadows: [Shadow(color: primaryColor, blurRadius: 2)])
+          ),
+          const SizedBox(height: 16),
+          if (_phoneData!.isNotEmpty)
+            ..._phoneData!.entries.where((entry) => entry.value != 'Not found').map((entry) {
+              return _buildInfoRow(entry.key, entry.value);
+            }).toList()
+          else
+            const Text(
+              'No information found for this phone number',
+              style: TextStyle(color: Colors.grey),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+              width: 120,
+              child: Text(
+                  '$label:',
+                  style: TextStyle(
+                      color: primaryColor.withOpacity(0.6),
+                      fontSize: 14
+                  )
+              )
+          ),
+          Expanded(
+              child: Text(
+                  value,
+                  style: const TextStyle(
+                      color: primaryColor,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500
+                  )
+              )
+          ),
+        ],
       ),
     );
   }

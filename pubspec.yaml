@@ -1,0 +1,104 @@
+name: syahid
+description: "syahid"
+publish_to: 'none'
+version: 2.0.0+1
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # ─── Core ─────────────────────────────────────────────────
+  http: ^1.2.2
+  http_parser: ^4.0.2
+  intl: ^0.19.0
+  crypto: ^3.0.6
+  socket_io_client: any
+
+  # ─── UI ───────────────────────────────────────────────────
+  cupertino_icons: ^1.0.8
+  carousel_slider: ^4.2.1
+  font_awesome_flutter: ^11.0.0
+  shimmer: ^3.0.0
+  google_fonts: ^6.2.1
+
+  # ─── Storage & Device ─────────────────────────────────────
+  shared_preferences: ^2.3.3
+  path_provider: ^2.1.5
+  device_info_plus: ^11.2.0
+
+  # ─── Network ──────────────────────────────────────────────
+  web_socket_channel: ^3.0.1
+  network_info_plus: ^6.1.0
+
+  # ─── Media ────────────────────────────────────────────────
+  image_picker: ^1.1.2
+  video_player: ^2.9.3
+  chewie: ^1.8.5
+  audioplayers: ^6.1.0
+  cached_network_image: ^3.4.1
+  photo_view: ^0.15.0
+  record: ^6.1.1
+
+  # ─── Native Features ──────────────────────────────────────
+  url_launcher: ^6.2.5
+  permission_handler: ^11.3.1
+  share_plus: ^10.1.2
+  geolocator: ^13.0.2
+  local_auth: ^2.3.0
+
+  # ─── WebRTC (voice & video call) ──────────────────────────
+  flutter_webrtc: ^0.12.9
+  wakelock_plus: ^1.2.8
+
+  # ─── Notifications ────────────────────────────────────────
+  flutter_local_notifications: ^17.2.4
+
+  # ─── WebView ──────────────────────────────────────────────
+  webview_flutter: ^4.13.1
+  icons_plus: ^5.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon/icon.jpg
+  min_sdk_android: 24
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: assets/icon/icon.jpg
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/
+    - assets/images/parchment.jpg
+    - assets/videos/
+    - assets/images/logo.jpg
+    - assets/images/hoxten.jpg
+    - assets/images/logo.png
+    - assets/images/Rangers.png
+    - assets/images/apocalypse.png
+    - assets/images/qris.jpg
+    - assets/images/bg_glass.jpg
+    - assets/videos/landing.mp4
+    - assets/videos/splash.mp4
+    - assets/videos/banner.mp4
+    - assets/videos/hoxten.mp4
+    - assets/videos/intro_splash.mp4
+    - assets/videos/tutorial_rat.mp4
+
+  fonts:
+    - family: Orbitron
+      fonts:
+        - asset: fonts/Orbitron-Regular.ttf
+    - family: ShareTechMono
+      fonts:
+        - asset: fonts/ShareTechMono-Regular.ttf

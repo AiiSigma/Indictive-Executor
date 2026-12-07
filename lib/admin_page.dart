@@ -1,3 +1,5 @@
+// admin_page.dart — NEO-BRUTALISM (FULL)
+// ✅ Logika API utuh. Tema diubah dari dark glass → Neo-Brutalism.
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -7,6 +9,19 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'fa_icon_ext.dart';
 import 'urlpanel/constants.dart';
+
+class _C {
+  static const bg     = Color(0xFFF4F4F0);
+  static const white  = Color(0xFFFFFFFF);
+  static const black  = Color(0xFF000000);
+  static const yellow = Color(0xFFFFD600);
+  static const green  = Color(0xFF00E676);
+  static const pink   = Color(0xFFFF4081);
+  static const blue   = Color(0xFF2979FF);
+  static const red    = Color(0xFFFF1744);
+  static const cyan   = Color(0xFF00E5FF);
+  static const purple = Color(0xFF7C4DFF);
+}
 
 class AdminPage extends StatefulWidget {
   final String sessionKey;
@@ -27,7 +42,15 @@ class _AdminPageState extends State<AdminPage> {
   List<dynamic> fullUserList = [];
   List<dynamic> filteredList = [];
 
-  final List<String> roleOptions = ['member', 'vip', 'reseller', 'partner', 'moderator', 'owner', 'highowner'];
+  final List<String> roleOptions = [
+    'member',
+    'vip',
+    'reseller',
+    'partner',
+    'moderator',
+    'owner',
+    'highowner'
+  ];
   String selectedRole = 'member';
 
   int currentPage = 1;
@@ -46,14 +69,6 @@ class _AdminPageState extends State<AdminPage> {
   File? _buktiImage;
   String _buktiBase64 = '';
   final ImagePicker _picker = ImagePicker();
-
-  final Color bgDark = const Color(0xFF0A0A0A);
-  final Color primaryCyan = const Color(0xFF00BCD4);
-  final Color accentCyan = const Color(0xFF26C6DA);
-  final Color primaryWhite = Colors.white;
-  final Color textGrey = Colors.grey.shade400;
-  final Color cardGlass = Colors.white.withOpacity(0.05);
-  final Color borderGlass = Colors.white.withOpacity(0.1);
 
   @override
   void initState() {
@@ -78,13 +93,14 @@ class _AdminPageState extends State<AdminPage> {
     } catch (_) {
       _alert('Error', 'Gagal terhubung ke server.');
     }
-    setState(() => isLoading = false);
+    if (mounted) setState(() => isLoading = false);
   }
 
   void _filterAndPaginate() {
     setState(() {
       currentPage = 1;
-      filteredList = fullUserList.where((u) => u['role'] == selectedRole).toList();
+      filteredList =
+          fullUserList.where((u) => u['role'] == selectedRole).toList();
     });
   }
 
@@ -108,11 +124,13 @@ class _AdminPageState extends State<AdminPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse('$kServerBaseUrl/deleteUser?key=$sessionKey&username=$username'),
+        Uri.parse(
+            '$kServerBaseUrl/deleteUser?key=$sessionKey&username=$username'),
       );
       final data = jsonDecode(res.body);
       if (data['deleted'] == true) {
-        _alert('✅ Berhasil', "User '${data['user']['username']}' telah dihapus.");
+        _alert('✅ Berhasil',
+            "User '${data['user']['username']}' telah dihapus.");
         deleteController.clear();
         _fetchUsers();
       } else {
@@ -121,7 +139,7 @@ class _AdminPageState extends State<AdminPage> {
     } catch (_) {
       _alert('🌐 Error', 'Tidak dapat menghubungi server.');
     }
-    setState(() => isLoading = false);
+    if (mounted) setState(() => isLoading = false);
   }
 
   Future<void> _pickImage(ImageSource source) async {
@@ -149,9 +167,10 @@ class _AdminPageState extends State<AdminPage> {
   void _showImagePickerDialog() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: bgDark,
+      backgroundColor: _C.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.zero,
+        side: BorderSide(color: _C.black, width: 4),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -162,7 +181,7 @@ class _AdminPageState extends State<AdminPage> {
               const Text(
                 "PILIH SUMBER GAMBAR",
                 style: TextStyle(
-                  color: Colors.white,
+                  color: _C.black,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Orbitron',
@@ -197,7 +216,7 @@ class _AdminPageState extends State<AdminPage> {
                   children: [
                     Expanded(
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(6),
                         child: Image.file(
                           _buktiImage!,
                           height: 80,
@@ -207,7 +226,8 @@ class _AdminPageState extends State<AdminPage> {
                     ),
                     const SizedBox(width: 10),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: Colors.redAccent),
+                      icon: const Icon(Icons.close_rounded,
+                          color: _C.red),
                       onPressed: () => setState(() {
                         _buktiImage = null;
                         _buktiBase64 = '';
@@ -233,17 +253,20 @@ class _AdminPageState extends State<AdminPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         decoration: BoxDecoration(
-          color: cardGlass,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: borderGlass),
+          color: _C.white,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: _C.black, width: 3),
         ),
         child: Column(
           children: [
-            Icon(icon, color: accentCyan, size: 32),
+            Icon(icon, color: _C.black, size: 32),
             const SizedBox(height: 6),
             Text(
               label,
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              style: const TextStyle(
+                  color: _C.black,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -262,7 +285,8 @@ class _AdminPageState extends State<AdminPage> {
     }
 
     if (_buktiImage == null) {
-      _alert('⚠️ Error', 'Harap upload bukti transfer terlebih dahulu!');
+      _alert('⚠️ Error',
+          'Harap upload bukti transfer terlebih dahulu!');
       return;
     }
 
@@ -270,14 +294,14 @@ class _AdminPageState extends State<AdminPage> {
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      final sessionKey = prefs.getString('session_key') ?? widget.sessionKey;
+      final sessKey = prefs.getString('session_key') ?? widget.sessionKey;
 
       final url = Uri.parse('$kServerBaseUrl/submitPending');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'key': sessionKey,
+          'key': sessKey,
           'username': username,
           'password': password,
           'day': day,
@@ -311,7 +335,7 @@ class _AdminPageState extends State<AdminPage> {
       _alert('🌐 Error', 'Gagal menghubungi server: $e');
     }
 
-    setState(() => isLoading = false);
+    if (mounted) setState(() => isLoading = false);
   }
 
   Future<void> _editUser() async {
@@ -324,11 +348,13 @@ class _AdminPageState extends State<AdminPage> {
     setState(() => isLoading = true);
     try {
       final res = await http.get(
-        Uri.parse('$kServerBaseUrl/editUser?key=$sessionKey&username=$username&day=$day'),
+        Uri.parse(
+            '$kServerBaseUrl/editUser?key=$sessionKey&username=$username&day=$day'),
       );
       final data = jsonDecode(res.body);
       if (data['edited'] == true || data['updated'] == true) {
-        _alert('✅ Berhasil', "User '$username' berhasil diperbarui.");
+        _alert('✅ Berhasil',
+            "User '$username' berhasil diperbarui.");
         editUsernameController.clear();
         editDayController.clear();
         _fetchUsers();
@@ -338,38 +364,52 @@ class _AdminPageState extends State<AdminPage> {
     } catch (_) {
       _alert('🌐 Error', 'Gagal menghubungi server.');
     }
-    setState(() => isLoading = false);
+    if (mounted) setState(() => isLoading = false);
   }
 
   void _alert(String title, String message) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: bgDark,
+        backgroundColor: _C.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: accentCyan.withOpacity(0.3)),
+          borderRadius: BorderRadius.circular(6),
+          side: const BorderSide(color: _C.black, width: 4),
         ),
         title: Row(
           children: [
-            Icon(Icons.info_outline, color: accentCyan),
+            const Icon(Icons.info_outline, color: _C.black),
             const SizedBox(width: 10),
-            Text('Information', style: TextStyle(color: primaryWhite)),
+            Expanded(
+              child: Text(title,
+                  style: const TextStyle(
+                      color: _C.black,
+                      fontFamily: 'Orbitron',
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15)),
+            ),
           ],
         ),
-        content: Text(message, style: TextStyle(color: Colors.white70)),
+        content: Text(message,
+            style: const TextStyle(
+                color: _C.black,
+                fontFamily: 'ShareTechMono',
+                fontWeight: FontWeight.bold)),
         actions: [
-          Center(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [primaryCyan, accentCyan]),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text('OK', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            style: TextButton.styleFrom(
+              backgroundColor: _C.yellow,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6),
+                side: const BorderSide(color: _C.black, width: 3),
               ),
             ),
+            child: const Text('OK',
+                style: TextStyle(
+                    color: _C.black,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Orbitron')),
           ),
         ],
       ),
@@ -384,22 +424,38 @@ class _AdminPageState extends State<AdminPage> {
     String? hint,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.only(bottom: 16),
       child: TextField(
         controller: controller,
         keyboardType: type,
-        style: TextStyle(color: primaryWhite),
+        style: const TextStyle(
+            color: _C.black,
+            fontFamily: 'ShareTechMono',
+            fontWeight: FontWeight.bold),
         decoration: InputDecoration(
           labelText: label,
           hintText: hint,
-          hintStyle: TextStyle(color: Colors.white30),
-          labelStyle: TextStyle(color: accentCyan),
-          prefixIcon: Icon(icon, color: accentCyan),
+          hintStyle: const TextStyle(color: Color(0xFF888888)),
+          labelStyle: const TextStyle(
+              color: _C.black,
+              fontFamily: 'Orbitron',
+              fontWeight: FontWeight.bold,
+              fontSize: 12),
+          prefixIcon: Icon(icon, color: _C.black),
           filled: true,
-          fillColor: cardGlass,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderGlass)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderGlass)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: accentCyan, width: 2)),
+          fillColor: _C.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(6),
+            borderSide: const BorderSide(color: _C.black, width: 3),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(6),
+            borderSide: const BorderSide(color: _C.black, width: 3),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(6),
+            borderSide: const BorderSide(color: _C.yellow, width: 3),
+          ),
         ),
       ),
     );
@@ -409,91 +465,210 @@ class _AdminPageState extends State<AdminPage> {
     required String title,
     required IconData icon,
     required List<Widget> children,
+    required Color accent,
   }) {
     return Container(
-      margin: EdgeInsets.only(bottom: 30),
-      padding: EdgeInsets.all(24),
+      margin: const EdgeInsets.only(bottom: 24),
       decoration: BoxDecoration(
-        color: cardGlass,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderGlass),
-        boxShadow: [BoxShadow(color: primaryCyan.withOpacity(0.1), blurRadius: 15, offset: Offset(0, 5))],
+        color: _C.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _C.black, width: 4),
+        boxShadow: [
+          BoxShadow(color: accent, offset: const Offset(6, 6)),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(8),
-                decoration: BoxDecoration(color: primaryCyan.withOpacity(0.2), borderRadius: BorderRadius.circular(8)),
-                child: Icon(icon, color: accentCyan),
-              ),
-              SizedBox(width: 12),
-              Text(title, style: TextStyle(color: primaryWhite, fontSize: 18, fontWeight: FontWeight.bold, fontFamily: 'Orbitron', letterSpacing: 1)),
-            ],
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: const BoxDecoration(
+              border:
+                  Border(bottom: BorderSide(color: _C.black, width: 4)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: _C.black, width: 2),
+                  ),
+                  child: Icon(icon, color: _C.black, size: 20),
+                ),
+                const SizedBox(width: 12),
+                Text(title,
+                    style: const TextStyle(
+                        color: _C.black,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Orbitron',
+                        letterSpacing: 1)),
+              ],
+            ),
           ),
-          SizedBox(height: 24),
-          ...children,
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBrutalButton({
+    required String label,
+    required IconData icon,
+    required Color color,
+    required VoidCallback? onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 50,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: _C.black, width: 3),
+          boxShadow: onTap == null
+              ? []
+              : const [
+                  BoxShadow(
+                      color: _C.black, offset: Offset(4, 4)),
+                ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: _C.black, size: 18),
+            const SizedBox(width: 8),
+            Text(label,
+                style: const TextStyle(
+                    color: _C.black,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Orbitron',
+                    letterSpacing: 1)),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildUserItem(Map user) {
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(color: cardGlass, borderRadius: BorderRadius.circular(16), border: Border.all(color: borderGlass)),
+      margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: _C.white,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: _C.black, width: 3),
+      ),
       child: Row(
         children: [
           Container(
-            padding: EdgeInsets.all(10),
-            decoration: BoxDecoration(color: primaryCyan.withOpacity(0.2), shape: BoxShape.circle),
-            child: Icon(Icons.person, color: accentCyan),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: _C.cyan,
+              shape: BoxShape.circle,
+              border: Border.all(color: _C.black, width: 2),
+            ),
+            child: const Icon(Icons.person, color: _C.black),
           ),
-          SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(user['username'], style: TextStyle(color: primaryWhite, fontWeight: FontWeight.bold, fontSize: 16)),
-                SizedBox(height: 4),
-                Text("${user['role'].toUpperCase()} | Exp: ${user['expiredDate']}", style: TextStyle(color: Colors.white70, fontSize: 13)),
-                SizedBox(height: 2),
-                Text("Parent: ${user['parent'] ?? 'SYSTEM'}", style: TextStyle(color: Colors.white54, fontSize: 12)),
+                Text(user['username'],
+                    style: const TextStyle(
+                        color: _C.black,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        fontFamily: 'Orbitron')),
+                const SizedBox(height: 2),
+                Text(
+                    "${user['role'].toString().toUpperCase()} | Exp: ${user['expiredDate']}",
+                    style: const TextStyle(
+                        color: _C.black,
+                        fontSize: 11,
+                        fontFamily: 'ShareTechMono',
+                        fontWeight: FontWeight.bold)),
+                Text("Parent: ${user['parent'] ?? 'SYSTEM'}",
+                    style: const TextStyle(
+                        color: Color(0xFF888888),
+                        fontSize: 10,
+                        fontFamily: 'ShareTechMono')),
               ],
             ),
           ),
           Container(
-            decoration: BoxDecoration(color: Colors.redAccent.withOpacity(0.1), shape: BoxShape.circle, border: Border.all(color: Colors.redAccent.withOpacity(0.3))),
+            decoration: BoxDecoration(
+              color: _C.red,
+              shape: BoxShape.circle,
+              border: Border.all(color: _C.black, width: 2),
+            ),
             child: IconButton(
-              icon: Icon(Icons.delete_outline, color: Colors.redAccent),
+              icon: const Icon(Icons.delete_outline,
+                  color: _C.white, size: 18),
               onPressed: () async {
                 final confirm = await showDialog<bool>(
                   context: context,
                   builder: (_) => AlertDialog(
-                    backgroundColor: bgDark,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: accentCyan.withOpacity(0.3))),
-                    title: Row(children: [Icon(Icons.info_outline, color: accentCyan), const SizedBox(width: 10), Text('Konfirmasi', style: TextStyle(color: primaryWhite))]),
-                    content: Text("Yakin ingin menghapus user '${user['username']}'?", style: TextStyle(color: Colors.white70)),
+                    backgroundColor: _C.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6),
+                      side: const BorderSide(
+                          color: _C.black, width: 4),
+                    ),
+                    title: const Text('Konfirmasi',
+                        style: TextStyle(
+                            color: _C.black,
+                            fontFamily: 'Orbitron',
+                            fontWeight: FontWeight.w900)),
+                    content: Text(
+                        "Yakin ingin menghapus user '${user['username']}'?",
+                        style: const TextStyle(
+                            color: _C.black,
+                            fontFamily: 'ShareTechMono',
+                            fontWeight: FontWeight.bold)),
                     actions: [
-                      Container(
-                        width: double.infinity,
-                        margin: EdgeInsets.symmetric(horizontal: 24),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(gradient: LinearGradient(colors: [primaryCyan, accentCyan]), borderRadius: BorderRadius.circular(12)),
-                              child: TextButton(onPressed: () => Navigator.pop(context, false), child: Text('Batal', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold))),
-                            ),
-                            Container(
-                              decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.redAccent, Colors.red]), borderRadius: BorderRadius.circular(12)),
-                              child: TextButton(onPressed: () => Navigator.pop(context, true), child: Text('Hapus', style: TextStyle(color: primaryWhite, fontWeight: FontWeight.bold))),
-                            ),
-                          ],
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.pop(context, false),
+                        style: TextButton.styleFrom(
+                          backgroundColor: _C.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                            side: const BorderSide(
+                                color: _C.black, width: 2),
+                          ),
                         ),
+                        child: const Text('Batal',
+                            style: TextStyle(
+                                color: _C.black,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'Orbitron')),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.pop(context, true),
+                        style: TextButton.styleFrom(
+                          backgroundColor: _C.red,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                            side: const BorderSide(
+                                color: _C.black, width: 2),
+                          ),
+                        ),
+                        child: const Text('Hapus',
+                            style: TextStyle(
+                                color: _C.white,
+                                fontWeight: FontWeight.bold,
+                                fontFamily: 'Orbitron')),
                       ),
                     ],
                   ),
@@ -516,15 +691,23 @@ class _AdminPageState extends State<AdminPage> {
       runSpacing: 8,
       children: List.generate(totalPages, (index) {
         final page = index + 1;
-        return ElevatedButton(
-          onPressed: () => setState(() => currentPage = page),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: currentPage == page ? accentCyan : Colors.transparent,
-            foregroundColor: currentPage == page ? Colors.black : Colors.white54,
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: borderGlass)),
+        return GestureDetector(
+          onTap: () => setState(() => currentPage = page),
+          child: Container(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: currentPage == page ? _C.yellow : _C.white,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: _C.black, width: 2),
+            ),
+            child: Text('$page',
+                style: const TextStyle(
+                    color: _C.black,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Orbitron')),
           ),
-          child: Text('$page', style: TextStyle(fontSize: 12)),
         );
       }),
     );
@@ -533,243 +716,275 @@ class _AdminPageState extends State<AdminPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgDark,
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [bgDark, primaryCyan.withOpacity(0.05), bgDark]),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            physics: BouncingScrollPhysics(),
-            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Icon(Icons.code_rounded, color: accentCyan, size: 50),
-                SizedBox(height: 10),
-                Text(
-                  'ADMIN DASHBOARD',
-                  style: TextStyle(color: accentCyan, fontSize: 24, fontWeight: FontWeight.bold, fontFamily: 'Orbitron', letterSpacing: 2,
-                    shadows: [Shadow(color: accentCyan.withOpacity(0.8), blurRadius: 10)]),
-                ),
-                SizedBox(height: 6),
-                Text('Bisa buat Member, Reseller, Partner, Owner, TK, Moderator, Admin — Permanen',
-                  style: TextStyle(color: textGrey, fontSize: 12), textAlign: TextAlign.center),
-                SizedBox(height: 40),
+      backgroundColor: _C.bg,
+      appBar: AppBar(
+        backgroundColor: _C.white,
+        shape: const Border(bottom: BorderSide(color: _C.black, width: 4)),
+        iconTheme: const IconThemeData(color: _C.black),
+        title: const Text('ADMIN DASHBOARD',
+            style: TextStyle(
+                color: _C.black,
+                fontFamily: 'Orbitron',
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.5)),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // ── DELETE USER ──
+              _buildGlassCard(
+                title: 'DELETE USER',
+                icon: FontAwesomeIcons.userSlash.toIcon(),
+                accent: _C.red,
+                children: [
+                  _buildInput(
+                    label: 'Username Target',
+                    controller: deleteController,
+                    icon: FontAwesomeIcons.user.toIcon(),
+                  ),
+                  _buildBrutalButton(
+                    label: 'DELETE ACCOUNT',
+                    icon: Icons.delete,
+                    color: _C.red,
+                    onTap: isLoading ? null : _deleteUser,
+                  ),
+                ],
+              ),
 
-                _buildGlassCard(
-                  title: 'DELETE USER',
-                  icon: FontAwesomeIcons.userSlash.toIcon(),
-                  children: [
-                    _buildInput(label: 'Username Target', controller: deleteController, icon: FontAwesomeIcons.user.toIcon()),
-                    SizedBox(height: 10),
-                    Container(
-                      height: 50,
-                      decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.redAccent, Colors.red]), borderRadius: BorderRadius.circular(12),
-                        boxShadow: [BoxShadow(color: Colors.red.withOpacity(0.3), blurRadius: 10, offset: Offset(0, 4))]),
-                      child: ElevatedButton(
-                        onPressed: isLoading ? null : _deleteUser,
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.transparent, shadowColor: Colors.transparent,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.delete, size: 18, color: Colors.white),
-                          SizedBox(width: 8),
-                          Text('DELETE ACCOUNT', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
-                        ]),
+              // ── CREATE ACCOUNT ──
+              _buildGlassCard(
+                title: 'CREATE ACCOUNT',
+                icon: FontAwesomeIcons.userPlus.toIcon(),
+                accent: _C.green,
+                children: [
+                  _buildInput(
+                    label: 'Username',
+                    controller: createUsernameController,
+                    icon: FontAwesomeIcons.user.toIcon(),
+                  ),
+                  _buildInput(
+                    label: 'Password',
+                    controller: createPasswordController,
+                    icon: FontAwesomeIcons.lock.toIcon(),
+                  ),
+                  _buildInput(
+                    label: 'Durasi (Hari)',
+                    controller: createDayController,
+                    icon: FontAwesomeIcons.calendarDay.toIcon(),
+                    type: TextInputType.number,
+                    hint: 'Masukkan durasi hari',
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: _C.white,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: _C.black, width: 3),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: newUserRole,
+                        isExpanded: true,
+                        dropdownColor: _C.white,
+                        style: const TextStyle(
+                            color: _C.black,
+                            fontFamily: 'Orbitron',
+                            fontWeight: FontWeight.bold),
+                        items: roleOptions
+                            .map((role) => DropdownMenuItem(
+                                value: role,
+                                child: Text(role.toUpperCase())))
+                            .toList(),
+                        onChanged: (val) => setState(
+                            () => newUserRole = val ?? 'member'),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 16),
 
-                _buildGlassCard(
-                  title: 'CREATE ACCOUNT',
-                  icon: FontAwesomeIcons.userPlus.toIcon(),
-                  children: [
-                    _buildInput(label: 'Username', controller: createUsernameController, icon: FontAwesomeIcons.user.toIcon()),
-                    _buildInput(label: 'Password', controller: createPasswordController, icon: FontAwesomeIcons.lock.toIcon()),
-                    _buildInput(label: 'Durasi (Hari)', controller: createDayController, icon: FontAwesomeIcons.calendarDay.toIcon(), type: TextInputType.number, hint: 'Masukkan durasi hari'),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.black.withOpacity(0.2), borderRadius: BorderRadius.circular(12), border: Border.all(color: borderGlass)),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: newUserRole,
-                          dropdownColor: bgDark,
-                          style: TextStyle(color: primaryWhite),
-                          items: roleOptions.map((role) => DropdownMenuItem(value: role, child: Text(role.toUpperCase()))).toList(),
-                          onChanged: (val) => setState(() => newUserRole = val ?? 'member'),
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 20),
-                    
-                    // ── UPLOAD BUKTI TF ──
-                    Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: _showImagePickerDialog,
-                            child: Container(
-                              height: 50,
-                              decoration: BoxDecoration(
-                                color: cardGlass,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: _buktiImage != null ? Colors.greenAccent : borderGlass,
-                                  width: 1.5,
+                  // ── UPLOAD BUKTI TF ──
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: _showImagePickerDialog,
+                          child: Container(
+                            height: 50,
+                            decoration: BoxDecoration(
+                              color: _C.white,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: _buktiImage != null
+                                    ? _C.green
+                                    : _C.black,
+                                width: 3,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment:
+                                  MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  _buktiImage != null
+                                      ? Icons.check_circle_rounded
+                                      : Icons.upload_file_rounded,
+                                  color: _C.black,
+                                  size: 20,
                                 ),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    _buktiImage != null ? Icons.check_circle_rounded : Icons.upload_file_rounded,
-                                    color: _buktiImage != null ? Colors.greenAccent : accentCyan,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    _buktiImage != null ? "Bukti TF Terupload" : "Upload Bukti Transfer",
-                                    style: TextStyle(
-                                      color: _buktiImage != null ? Colors.greenAccent : Colors.white70,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _buktiImage != null
+                                      ? "Bukti TF Terupload"
+                                      : "Upload Bukti TF",
+                                  style: const TextStyle(
+                                      color: _C.black,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'ShareTechMono'),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        if (_buktiImage != null) ...[
-                          const SizedBox(width: 8),
-                          GestureDetector(
-                            onTap: () {
-                              showDialog(
-                                context: context,
-                                builder: (_) => Dialog(
-                                  backgroundColor: bgDark,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Image.file(
-                                      _buktiImage!,
-                                      width: double.infinity,
-                                      fit: BoxFit.contain,
-                                    ),
+                      ),
+                      if (_buktiImage != null) ...[
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: () {
+                            showDialog(
+                              context: context,
+                              builder: (_) => Dialog(
+                                backgroundColor: _C.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius:
+                                      BorderRadius.circular(6),
+                                  side: const BorderSide(
+                                      color: _C.black, width: 4),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius:
+                                      BorderRadius.circular(4),
+                                  child: Image.file(
+                                    _buktiImage!,
+                                    width: double.infinity,
+                                    fit: BoxFit.contain,
                                   ),
                                 ),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: cardGlass,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: borderGlass),
                               ),
-                              child: const Icon(Icons.visibility_rounded, color: Colors.white70, size: 20),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: _C.cyan,
+                              borderRadius:
+                                  BorderRadius.circular(6),
+                              border: Border.all(
+                                  color: _C.black, width: 3),
                             ),
+                            child: const Icon(
+                                Icons.visibility_rounded,
+                                color: _C.black,
+                                size: 20),
                           ),
-                        ],
+                        ),
                       ],
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _buildBrutalButton(
+                    label: 'CREATE ACCOUNT',
+                    icon: Icons.add,
+                    color: _C.green,
+                    onTap: isLoading ? null : _createAccount,
+                  ),
+                ],
+              ),
+
+              // ── EDIT USER ──
+              _buildGlassCard(
+                title: 'EDIT USER / TAMBAH HARI',
+                icon: FontAwesomeIcons.userPen.toIcon(),
+                accent: _C.blue,
+                children: [
+                  _buildInput(
+                    label: 'Username Target',
+                    controller: editUsernameController,
+                    icon: FontAwesomeIcons.user.toIcon(),
+                  ),
+                  _buildInput(
+                    label: 'Tambah Hari',
+                    controller: editDayController,
+                    icon: FontAwesomeIcons.calendarPlus.toIcon(),
+                    type: TextInputType.number,
+                  ),
+                  _buildBrutalButton(
+                    label: 'UPDATE USER',
+                    icon: Icons.update,
+                    color: _C.blue,
+                    onTap: isLoading ? null : _editUser,
+                  ),
+                ],
+              ),
+
+              // ── USER MANAGEMENT ──
+              _buildGlassCard(
+                title: 'USER MANAGEMENT',
+                icon: FontAwesomeIcons.users.toIcon(),
+                accent: _C.yellow,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: _C.white,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: _C.black, width: 3),
                     ),
-                    if (_buktiImage != null) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.green.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.green.withOpacity(0.3)),
-                        ),
-                        child: Row(
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: selectedRole,
+                        isExpanded: true,
+                        dropdownColor: _C.white,
+                        style: const TextStyle(
+                            color: _C.black,
+                            fontFamily: 'Orbitron',
+                            fontWeight: FontWeight.bold),
+                        items: roleOptions
+                            .map((role) => DropdownMenuItem(
+                                value: role,
+                                child: Text(role.toUpperCase())))
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            selectedRole = val;
+                            _filterAndPaginate();
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  isLoading
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                              color: _C.black))
+                      : Column(
                           children: [
-                            const Icon(Icons.info_outline, color: Colors.greenAccent, size: 14),
-                            const SizedBox(width: 6),
-                            const Text(
-                              "Bukti TF terupload, menunggu approval Owner",
-                              style: TextStyle(color: Colors.greenAccent, fontSize: 11),
-                            ),
+                            ..._getCurrentPageData()
+                                .map((u) => _buildUserItem(u))
+                                .toList(),
+                            const SizedBox(height: 12),
+                            _buildPagination(),
                           ],
                         ),
-                      ),
-                    ],
-
-                    const SizedBox(height: 20),
-                    
-                    Container(
-                      height: 50,
-                      decoration: BoxDecoration(gradient: LinearGradient(colors: [primaryCyan, accentCyan]), borderRadius: BorderRadius.circular(12),
-                        boxShadow: [BoxShadow(color: primaryCyan.withOpacity(0.4), blurRadius: 10, offset: Offset(0, 4))]),
-                      child: ElevatedButton(
-                        onPressed: isLoading ? null : _createAccount,
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.transparent, shadowColor: Colors.transparent,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                        child: isLoading
-                            ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
-                            : Text('CREATE ACCOUNT', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, letterSpacing: 1)),
-                      ),
-                    ),
-                  ],
-                ),
-
-                _buildGlassCard(
-                  title: 'EDIT USER / TAMBAH HARI',
-                  icon: FontAwesomeIcons.userPen.toIcon(),
-                  children: [
-                    _buildInput(label: 'Username Target', controller: editUsernameController, icon: FontAwesomeIcons.user.toIcon()),
-                    _buildInput(label: 'Tambah Hari', controller: editDayController, icon: FontAwesomeIcons.calendarPlus.toIcon(), type: TextInputType.number),
-                    Container(
-                      height: 50,
-                      decoration: BoxDecoration(gradient: LinearGradient(colors: [primaryCyan, accentCyan]), borderRadius: BorderRadius.circular(12),
-                        boxShadow: [BoxShadow(color: primaryCyan.withOpacity(0.4), blurRadius: 10, offset: Offset(0, 4))]),
-                      child: ElevatedButton(
-                        onPressed: isLoading ? null : _editUser,
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.transparent, shadowColor: Colors.transparent,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                        child: Text('UPDATE USER', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, letterSpacing: 1)),
-                      ),
-                    ),
-                  ],
-                ),
-
-                _buildGlassCard(
-                  title: 'USER MANAGEMENT',
-                  icon: FontAwesomeIcons.users.toIcon(),
-                  children: [
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.black.withOpacity(0.2), borderRadius: BorderRadius.circular(12), border: Border.all(color: borderGlass)),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: selectedRole,
-                          dropdownColor: bgDark,
-                          style: TextStyle(color: primaryWhite),
-                          items: roleOptions.map((role) => DropdownMenuItem(value: role, child: Text(role.toUpperCase()))).toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              selectedRole = val;
-                              _filterAndPaginate();
-                            }
-                          },
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 20),
-                    isLoading
-                        ? Center(child: CircularProgressIndicator(color: accentCyan))
-                        : Column(
-                            children: [
-                              ..._getCurrentPageData().map((u) => _buildUserItem(u)).toList(),
-                              SizedBox(height: 20),
-                              _buildPagination(),
-                            ],
-                          ),
-                  ],
-                ),
-                SizedBox(height: 30),
-              ],
-            ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

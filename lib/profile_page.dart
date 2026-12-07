@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:video_player/video_player.dart'; // <- TAMBAHKAN IMPORT INI
+import 'package:video_player/video_player.dart';
 import 'change_password_page.dart';
 import 'fa_icon_ext.dart';
 
@@ -30,17 +30,13 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   File? _profileImage;
   final ImagePicker _picker = ImagePicker();
-  
-  // -> TAMBAHKAN CONTROLLER VIDEO DI SINI
   late VideoPlayerController _videoController;
 
-  // --- TEMA WARNA UNGU ---
   final Color bgDark = const Color(0xFF121212);
   final Color primaryPurple = const Color(0xFF9E9E9E);
   final Color accentPurple = const Color(0xFFE0E0E0);
   final Color primaryWhite = Colors.white;
 
-  // Glassmorphism Colors
   final Color cardGlass = Colors.white.withOpacity(0.05);
   final Color borderGlass = Colors.white.withOpacity(0.1);
 
@@ -48,10 +44,10 @@ class _ProfilePageState extends State<ProfilePage> {
   void initState() {
     super.initState();
     _loadProfileImage();
-    
-    // -> INISIALISASI VIDEO DI SINI
+
     _videoController = VideoPlayerController.asset('assets/videos/banner.mp4')
       ..initialize().then((_) {
+        if (!mounted) return;
         setState(() {});
         _videoController.setLooping(true);
         _videoController.play();
@@ -60,14 +56,12 @@ class _ProfilePageState extends State<ProfilePage> {
       });
   }
 
-  // -> TAMBAHKAN DISPOSE UNTUK VIDEO AGAR TIDAK MEMORY LEAK
   @override
   void dispose() {
     _videoController.dispose();
     super.dispose();
   }
 
-  // Memuat gambar yang tersimpan di SharedPreferences
   Future<void> _loadProfileImage() async {
     final prefs = await SharedPreferences.getInstance();
     final imagePath = prefs.getString('profile_image_${widget.username}');
@@ -78,18 +72,25 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // Fungsi Sensor Teks
+  // ✅ FIX: safe untuk string 1 & 2 karakter
   String _censorText(String text, {bool isPassword = false}) {
     if (text.isEmpty) return "N/A";
     if (isPassword) {
       return "••••••••";
     }
-    // Username: Tampilkan 2 huruf depan, sisanya bintang
-    if (text.length <= 2) return "${text.substring(0, 1)}••";
+    if (text.length == 1) return "${text[0]}••";
+    if (text.length == 2) return "${text.substring(0, 2)}••";
     return "${text.substring(0, 2)}${'•' * (text.length - 2)}";
   }
 
-  // Menampilkan Pilihan Sumber Gambar
+  // ✅ FIX: helper untuk safe substring sessionKey
+  String _shortSessionKey() {
+    final key = widget.sessionKey;
+    if (key.isEmpty) return '-';
+    if (key.length <= 8) return key;
+    return "${key.substring(0, 8)}...";
+  }
+
   Future<void> _showImageSourceDialog() {
     return showModalBottomSheet(
       context: context,
@@ -103,15 +104,18 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             ListTile(
               leading: const Icon(Icons.camera_alt, color: Color(0xFFEA80FC)),
-              title: const Text("Kamera", style: TextStyle(color: Colors.white)),
+              title: const Text("Kamera",
+                  style: TextStyle(color: Colors.white)),
               onTap: () {
                 Navigator.pop(context);
                 _pickImage(ImageSource.camera);
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library, color: Color(0xFFB388FF)),
-              title: const Text("Galeri", style: TextStyle(color: Colors.white)),
+              leading:
+                  const Icon(Icons.photo_library, color: Color(0xFFB388FF)),
+              title: const Text("Galeri",
+                  style: TextStyle(color: Colors.white)),
               onTap: () {
                 Navigator.pop(context);
                 _pickImage(ImageSource.gallery);
@@ -123,7 +127,6 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // Mengambil dan Menyimpan Gambar
   Future<void> _pickImage(ImageSource source) async {
     try {
       final XFile? pickedFile = await _picker.pickImage(
@@ -134,16 +137,16 @@ class _ProfilePageState extends State<ProfilePage> {
       if (pickedFile != null) {
         final File imageFile = File(pickedFile.path);
 
-        // Simpan path ke SharedPreferences
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('profile_image_${widget.username}', imageFile.path);
+        await prefs.setString(
+            'profile_image_${widget.username}', imageFile.path);
 
         setState(() {
           _profileImage = imageFile;
         });
       }
     } catch (e) {
-      print("Error picking image: $e");
+      debugPrint("Error picking image: $e");
     }
   }
 
@@ -167,31 +170,23 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         centerTitle: true,
       ),
-      // -> GANTI BODY MENJADI STACK UNTUK MENUMPUK VIDEO
       body: Stack(
         children: [
-          // 1. LAYER VIDEO BACKGROUND
           Positioned.fill(
             child: _videoController.value.isInitialized
                 ? VideoPlayer(_videoController)
-                : Container(color: bgDark), // Warna fallback sebelum video loading
+                : Container(color: bgDark),
           ),
-          
-          // 2. LAYER OVERLAY GELAP (Agar teks dan tombol mudah terbaca)
           Positioned.fill(
             child: Container(
-              color: bgDark.withOpacity(0.85), // Atur opacity (0.8 - 0.9) sesuai kebutuhan
+              color: bgDark.withOpacity(0.85),
             ),
           ),
-
-          // 3. LAYER UI KONTEN ASLI
           SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
               children: [
                 const SizedBox(height: 20),
-
-                // --- AVATAR PROFILE ---
                 Center(
                   child: GestureDetector(
                     onTap: _showImageSourceDialog,
@@ -216,14 +211,14 @@ class _ProfilePageState extends State<ProfilePage> {
                           child: ClipOval(
                             child: _profileImage != null
                                 ? Image.file(
-                              _profileImage!,
-                              fit: BoxFit.cover,
-                            )
+                                    _profileImage!,
+                                    fit: BoxFit.cover,
+                                  )
                                 : Icon(
-                              FontAwesomeIcons.userAstronaut.toIcon(),
-                              size: 50,
-                              color: Colors.white.withOpacity(0.8),
-                            ),
+                                    FontAwesomeIcons.userAstronaut.toIcon(),
+                                    size: 50,
+                                    color: Colors.white.withOpacity(0.8),
+                                  ),
                           ),
                         ),
                         Positioned(
@@ -234,9 +229,11 @@ class _ProfilePageState extends State<ProfilePage> {
                             decoration: BoxDecoration(
                               color: accentPurple,
                               shape: BoxShape.circle,
-                              border: Border.all(color: bgDark, width: 3),
+                              border:
+                                  Border.all(color: bgDark, width: 3),
                             ),
-                            child: const Icon(Icons.camera_alt, size: 18, color: Colors.white),
+                            child: const Icon(Icons.camera_alt,
+                                size: 18, color: Colors.white),
                           ),
                         ),
                       ],
@@ -265,9 +262,6 @@ class _ProfilePageState extends State<ProfilePage> {
 
                 const SizedBox(height: 30),
 
-                // --- INFO GRID (BOXES) ---
-
-                // ROW 1: Username - Password
                 Row(
                   children: [
                     Expanded(
@@ -282,7 +276,8 @@ class _ProfilePageState extends State<ProfilePage> {
                       child: _buildInfoCard(
                         icon: Icons.lock_outline,
                         label: "Password",
-                        value: _censorText(widget.password, isPassword: true),
+                        value: _censorText(widget.password,
+                            isPassword: true),
                       ),
                     ),
                   ],
@@ -290,7 +285,6 @@ class _ProfilePageState extends State<ProfilePage> {
 
                 const SizedBox(height: 15),
 
-                // ROW 2: Role - Expired Date
                 Row(
                   children: [
                     Expanded(
@@ -313,21 +307,20 @@ class _ProfilePageState extends State<ProfilePage> {
 
                 const SizedBox(height: 15),
 
-                // ROW 3: Session Key (Full Width)
                 _buildInfoCard(
                   icon: Icons.vpn_key,
                   label: "Session Key",
-                  value: "${widget.sessionKey.substring(0, 8)}...",
+                  value: _shortSessionKey(),
                 ),
 
                 const SizedBox(height: 40),
 
-                // --- CHANGE PASSWORD BUTTON ---
                 SizedBox(
                   width: double.infinity,
                   height: 55,
                   child: ElevatedButton.icon(
-                    icon: const Icon(Icons.lock_reset, color: Colors.white),
+                    icon: const Icon(Icons.lock_reset,
+                        color: Colors.white),
                     label: const Text(
                       "CHANGE PASSWORD",
                       style: TextStyle(
@@ -339,7 +332,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: primaryPurple,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16)),
                       elevation: 5,
                       shadowColor: primaryPurple.withOpacity(0.5),
                     ),
@@ -364,7 +358,11 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildInfoCard({required IconData icon, required String label, required String value}) {
+  Widget _buildInfoCard({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
       decoration: BoxDecoration(

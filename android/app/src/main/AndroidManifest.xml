@@ -80,10 +80,71 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
 
     <!-- ═══════════════════════════════════════════════════════════════
+         QUERIES — buat url_launcher (buka WA, Telegram, TikTok, browser)
+         ═══════════════════════════════════════════════════════════════ -->
+    <queries>
+        <!-- Browser -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="http"/>
+        </intent>
+
+        <!-- WhatsApp -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https" android:host="wa.me"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https" android:host="api.whatsapp.com"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="whatsapp"/>
+        </intent>
+
+        <!-- Telegram -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https" android:host="t.me"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="tg"/>
+        </intent>
+
+        <!-- TikTok -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https" android:host="www.tiktok.com"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="snssdk1128"/>
+        </intent>
+
+        <!-- Email -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="mailto"/>
+        </intent>
+
+        <!-- Text processing (default Flutter) -->
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+    </queries>
+
+    <!-- ═══════════════════════════════════════════════════════════════
          APPLICATION
          ═══════════════════════════════════════════════════════════════ -->
     <application
-        android:label="Syahid Project"
+        android:label="APK SYAHID"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
@@ -146,64 +207,4 @@
             android:value="2"/>
     </application>
 
-    <!-- ═══════════════════════════════════════════════════════════════
-         QUERIES — buat url_launcher (buka WA, Telegram, TikTok, browser)
-         ═══════════════════════════════════════════════════════════════ -->
-    <queries>
-        <!-- Browser -->
-        <intent>
-            <action android:name="android.intent.action.VIEW"/>
-            <data android:scheme="https"/>
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW"/>
-            <data android:scheme="http"/>
-        </intent>
-
-        <!-- WhatsApp -->
-        <intent>
-            <action android:name="android.intent.action.VIEW"/>
-            <data android:scheme="https" android:host="wa.me"/>
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW"/>
-            <data android:scheme="https" android:host="api.whatsapp.com"/>
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW"/>
-            <data android:scheme="whatsapp"/>
-        </intent>
-
-        <!-- Telegram -->
-        <intent>
-            <action android:name="android.intent.action.VIEW"/>
-            <data android:scheme="https" android:host="t.me"/>
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW"/>
-            <data android:scheme="tg"/>
-        </intent>
-
-        <!-- TikTok -->
-        <intent>
-            <action android:name="android.intent.action.VIEW"/>
-            <data android:scheme="https" android:host="www.tiktok.com"/>
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW"/>
-            <data android:scheme="snssdk1128"/>
-        </intent>
-
-        <!-- Email -->
-        <intent>
-            <action android:name="android.intent.action.SENDTO"/>
-            <data android:scheme="mailto"/>
-        </intent>
-
-        <!-- Text processing (default Flutter) -->
-        <intent>
-            <action android:name="android.intent.action.PROCESS_TEXT"/>
-            <data android:mimeType="text/plain"/>
-        </intent>
-    </queries>
 </manifest>

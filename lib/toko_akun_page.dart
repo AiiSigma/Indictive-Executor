@@ -1,3 +1,7 @@
+// toko_akun_page.dart — NEO-BRUTALISM (FULL)
+// ✅ Logika API, SharedPreferences, ImagePicker, auto-refresh, popup approved UTUH
+// ✅ Visual diubah ke Neo-Brutalism (cream, border hitam tebal, shadow solid warna)
+// ═══════════════════════════════════════════════════════════════════════════
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -9,8 +13,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'login_page.dart';
 import 'urlpanel/constants.dart';
 
-// ─── STORE PENDING FILE (per device via sessionKey) ─────────────────────────
-// Backend menyimpan per pendingId, flutter track via SharedPreferences simulasi
+class _C {
+  static const bg      = Color(0xFFF4F4F0);
+  static const surface = Color(0xFFFFFFFF);
+  static const white   = Color(0xFFFFFFFF); // ← tambahan: fix 'Member not found: white'
+  static const black   = Color(0xFF000000);
+  static const yellow  = Color(0xFFFFD600);
+  static const green   = Color(0xFF00E676);
+  static const pink    = Color(0xFFFF4081);
+  static const blue    = Color(0xFF2979FF);
+  static const cyan    = Color(0xFF00E5FF);
+  static const orange  = Color(0xFFFF9100);
+  static const purple  = Color(0xFF7C4DFF);
+  static const red     = Color(0xFFFF1744);
+  static const textSub = Color(0xFF444444);
+  static const textDim = Color(0xFF888888);
+}
 
 class TokoAkunPage extends StatefulWidget {
   final String sessionKey;
@@ -24,20 +42,11 @@ class _TokoAkunPageState extends State<TokoAkunPage>
     with TickerProviderStateMixin {
   late TabController _tabCtrl;
 
-  // ─── PALETTE ───────────────────────────────────────
-  static const Color bg = Color(0xFF050B12);
-  static const Color surface = Color(0xFF0D1520);
-  static const Color card = Color(0xFF111B27);
-  static const Color accent = Color(0xFF00C9FF);
-  static const Color silver = Color(0xFFB0B8C4);
-  static const Color border = Color(0x1FFFFFFF);
-
-  int _selectedTab = 0; // 0=Toko, 1=Pembelian
+  int _selectedTab = 0;
   String _resolvedKey = '';
 
-  // ─── TOKO STATE ────────────────────────────────────
-  String? _selectedRole; // null = belum pilih role
-  // MEMBER
+  // TOKO STATE
+  String? _selectedRole;
   int _memberDays = 1;
   final _usernameCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
@@ -45,14 +54,14 @@ class _TokoAkunPageState extends State<TokoAkunPage>
   XFile? _buktiFile;
   bool _isSubmitting = false;
 
-  // ─── RIWAYAT STATE ─────────────────────────────────
+  // RIWAYAT STATE
   List<Map<String, dynamic>> _orders = [];
   bool _loadingOrders = false;
-  String? _approvedPendingId; // untuk tampil popup sekali
+  String? _approvedPendingId;
   Map<String, dynamic>? _approvedData;
   bool _showApprovedPopup = false;
 
-  // ─── ROLE CONFIG ────────────────────────────────────
+  // ROLE CONFIG
   static const Map<String, Map<String, dynamic>> _roleConfig = {
     'member': {
       'label': 'MEMBER',
@@ -73,9 +82,9 @@ class _TokoAkunPageState extends State<TokoAkunPage>
       'note':
           'wajib jika sudah beli akun harap menemui admin via telegram agar dapet grup informasi',
     },
-    'admin': {
-      'label': 'ADMIN',
-      'subtitle': 'Permanen • Akses admin',
+    'partner': {
+      'label': 'PARTNER',
+      'subtitle': 'Permanen • Akses partner',
       'icon': Icons.handshake_outlined,
       'color': Color(0xFFAB47BC),
       'isPermanent': true,
@@ -94,10 +103,6 @@ class _TokoAkunPageState extends State<TokoAkunPage>
           'wajib jika sudah beli akun harap menemui admin via telegram agar dapet grup informasi',
     },
   };
-
-  // ─── QRIS IMAGE ─────────────────────────────────────
-  static const String _qrisImageUrl =
-      'https://i.ibb.co/your-qris-placeholder/qris.jpg'; // placeholder, diupdate via asset
 
   @override
   void initState() {
@@ -129,7 +134,6 @@ class _TokoAkunPageState extends State<TokoAkunPage>
     super.dispose();
   }
 
-  // ─── AUTO REFRESH ────────────────────────────────────
   void _startAutoRefresh() {
     Future.delayed(const Duration(seconds: 15), () {
       if (!mounted) return;
@@ -138,15 +142,15 @@ class _TokoAkunPageState extends State<TokoAkunPage>
     });
   }
 
-  // ─── LOAD ORDERS ─────────────────────────────────────
   Future<void> _loadOrders() async {
     if (!mounted) return;
     setState(() => _loadingOrders = true);
     try {
-      // Ambil local storeIds sebagai fallback
       final prefs = await SharedPreferences.getInstance();
-      final storeGroupKey = _resolvedKey.isNotEmpty ? _resolvedKey : 'guest';
-      final localIds = prefs.getStringList('storeIds_$storeGroupKey') ?? [];
+      final storeGroupKey =
+          _resolvedKey.isNotEmpty ? _resolvedKey : 'guest';
+      final localIds =
+          prefs.getStringList('storeIds_$storeGroupKey') ?? [];
       final joinedIds = localIds.join(',');
       final idsParam = localIds.isNotEmpty ? '&ids=$joinedIds' : '';
 
@@ -158,7 +162,6 @@ class _TokoAkunPageState extends State<TokoAkunPage>
         if (data['valid'] == true) {
           final List orders = data['orders'] ?? [];
           final newOrders = orders.cast<Map<String, dynamic>>();
-          // cek ada yang baru approved
           for (final o in newOrders) {
             if (o['status'] == 'approved' && o['id'] != _approvedPendingId) {
               if (_approvedPendingId == null &&
@@ -179,7 +182,6 @@ class _TokoAkunPageState extends State<TokoAkunPage>
     if (mounted) setState(() => _loadingOrders = false);
   }
 
-  // ─── TOTAL HARGA ─────────────────────────────────────
   int _getTotal() {
     if (_selectedRole == null) return 0;
     final cfg = _roleConfig[_selectedRole!]!;
@@ -199,29 +201,30 @@ class _TokoAkunPageState extends State<TokoAkunPage>
     return 'Rp ${result.toString().split('').reversed.join('')}';
   }
 
-  // ─── PICK BUKTI ──────────────────────────────────────
   Future<void> _pickBukti(String source) async {
     final picker = ImagePicker();
     XFile? file;
     if (source == 'camera') {
-      file = await picker.pickImage(source: ImageSource.camera, imageQuality: 80);
+      file = await picker.pickImage(
+          source: ImageSource.camera, imageQuality: 80);
     } else if (source == 'gallery') {
-      file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
+      file = await picker.pickImage(
+          source: ImageSource.gallery, imageQuality: 80);
     } else {
       file = await picker.pickMedia();
     }
     if (file != null) setState(() => _buktiFile = file);
   }
 
-  // ─── SUBMIT PEMBELIAN ────────────────────────────────
   Future<void> _submitPembelian() async {
     if (_selectedRole == null) return;
-    if (_usernameCtrl.text.trim().isEmpty || _passCtrl.text.trim().isEmpty) {
-      _snack('Username dan password wajib diisi!', Colors.red);
+    if (_usernameCtrl.text.trim().isEmpty ||
+        _passCtrl.text.trim().isEmpty) {
+      _snack('Username dan password wajib diisi!', _C.red);
       return;
     }
     if (_buktiFile == null) {
-      _snack('Bukti transfer wajib diupload!', Colors.red);
+      _snack('Bukti transfer wajib diupload!', _C.red);
       return;
     }
 
@@ -240,7 +243,8 @@ class _TokoAkunPageState extends State<TokoAkunPage>
         'password': _passCtrl.text.trim(),
         'role': _selectedRole!,
         'day': isPermanent ? '36500' : _memberDays.toString(),
-        'duration': isPermanent ? 'permanent' : '${_memberDays} hari',
+        'duration':
+            isPermanent ? 'permanent' : '${_memberDays} hari',
         'price': _getTotal().toString(),
         'imageBase64': base64Img,
       };
@@ -254,19 +258,21 @@ class _TokoAkunPageState extends State<TokoAkunPage>
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
         if (data['valid'] == true) {
-          // Simpan storeId ke local prefs sebagai fallback lookup
           final storeId = data['storeId']?.toString() ?? '';
           if (storeId.isNotEmpty) {
             final prefs = await SharedPreferences.getInstance();
-            final keyGroup = _resolvedKey.isNotEmpty ? _resolvedKey : 'guest';
+            final keyGroup =
+                _resolvedKey.isNotEmpty ? _resolvedKey : 'guest';
             final storeKey = 'storeIds_$keyGroup';
-            final existingIds = prefs.getStringList(storeKey) ?? [];
+            final existingIds =
+                prefs.getStringList(storeKey) ?? [];
             if (!existingIds.contains(storeId)) {
               existingIds.add(storeId);
               await prefs.setStringList(storeKey, existingIds);
             }
           }
-          _snack('Pembelian terkirim! Menunggu konfirmasi admin.', accent);
+          _snack('Pembelian terkirim! Menunggu konfirmasi admin.',
+              _C.green);
           setState(() {
             _selectedRole = null;
             _usernameCtrl.clear();
@@ -277,32 +283,42 @@ class _TokoAkunPageState extends State<TokoAkunPage>
           _tabCtrl.animateTo(1);
           await _loadOrders();
         } else {
-          _snack(data['message'] ?? 'Gagal submit!', Colors.red);
+          _snack(data['message'] ?? 'Gagal submit!', _C.red);
         }
       } else {
-        _snack('Server error: ${res.statusCode}', Colors.red);
+        _snack('Server error: ${res.statusCode}', _C.red);
       }
     } on TimeoutException {
-      _snack('⏱️ Upload timeout. Coba lagi dengan koneksi lebih stabil.', Colors.orange);
+      _snack('⏱️ Upload timeout. Coba lagi dengan koneksi lebih stabil.',
+          _C.orange);
     } catch (e) {
-      _snack('Error: $e', Colors.red);
+      _snack('Error: $e', _C.red);
     }
-    setState(() => _isSubmitting = false);
+    if (mounted) setState(() => _isSubmitting = false);
   }
 
   void _snack(String msg, Color color) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg),
+        content: Text(
+          msg,
+          style: const TextStyle(
+            color: _C.black,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'ShareTechMono',
+          ),
+        ),
         backgroundColor: color,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: const BorderSide(color: _C.black, width: 3),
+        ),
       ),
     );
   }
 
-  // ─── APPROVED DIALOG ─────────────────────────────────
   void _showApprovedDialog(Map<String, dynamic> order) {
     setState(() => _showApprovedPopup = true);
     showDialog(
@@ -312,9 +328,12 @@ class _TokoAkunPageState extends State<TokoAkunPage>
         backgroundColor: Colors.transparent,
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF0D1F14),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.green.withOpacity(0.5), width: 1.5),
+            color: _C.surface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: _C.black, width: 4),
+            boxShadow: const [
+              BoxShadow(color: _C.green, offset: Offset(8, 8)),
+            ],
           ),
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -323,57 +342,70 @@ class _TokoAkunPageState extends State<TokoAkunPage>
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.green.withOpacity(0.15),
+                  color: _C.green,
                   shape: BoxShape.circle,
+                  border: Border.all(color: _C.black, width: 3),
                 ),
                 child: const Icon(Icons.check_circle_rounded,
-                    color: Colors.green, size: 40),
+                    color: _C.black, size: 40),
               ),
               const SizedBox(height: 16),
               const Text('AKUN DISETUJUI!',
                   style: TextStyle(
-                      color: Colors.white,
+                      color: _C.black,
                       fontSize: 18,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w900,
+                      fontFamily: 'Orbitron',
                       letterSpacing: 1)),
               const SizedBox(height: 8),
-              Text('Pembelian kamu telah disetujui admin.\nBerikut data akunmu:',
+              const Text(
+                  'Pembelian kamu telah disetujui admin.\nBerikut data akunmu:',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70, fontSize: 13)),
+                  style: TextStyle(
+                      color: _C.textSub,
+                      fontSize: 13,
+                      fontFamily: 'ShareTechMono',
+                      fontWeight: FontWeight.bold)),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.black45,
-                  borderRadius: BorderRadius.circular(12),
+                  color: _C.bg,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: _C.black, width: 3),
                 ),
                 child: Column(
                   children: [
                     _infoRow('Username', order['username'] ?? '-'),
                     _infoRow('Password', order['password'] ?? '-'),
-                    _infoRow('Role', (order['role'] ?? '-').toString().toUpperCase()),
+                    _infoRow('Role',
+                        (order['role'] ?? '-').toString().toUpperCase()),
                     _infoRow('Durasi', order['duration'] ?? '-'),
                   ],
                 ),
               ),
               const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: Colors.amber.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.amber.withOpacity(0.3)),
+                  color: _C.yellow,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: _C.black, width: 3),
                 ),
                 child: Row(
                   children: [
                     const Icon(Icons.warning_amber_rounded,
-                        color: Colors.amber, size: 16),
+                        color: _C.black, size: 16),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Simpan data ini! Password hanya ditampilkan sekali.',
                         style: TextStyle(
-                            color: Colors.amber[300], fontSize: 12),
+                            color: _C.black,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            fontFamily: 'ShareTechMono'),
                       ),
                     ),
                   ],
@@ -382,22 +414,31 @@ class _TokoAkunPageState extends State<TokoAkunPage>
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
+                child: GestureDetector(
+                  onTap: () {
                     Navigator.pop(context);
                     setState(() => _showApprovedPopup = false);
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
+                  child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: BoxDecoration(
+                      color: _C.green,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: _C.black, width: 3),
+                      boxShadow: const [
+                        BoxShadow(
+                            color: _C.black, offset: Offset(4, 4)),
+                      ],
+                    ),
+                    child: const Center(
+                      child: Text('LIHAT DETAIL',
+                          style: TextStyle(
+                              color: _C.black,
+                              fontWeight: FontWeight.w900,
+                              fontFamily: 'Orbitron',
+                              letterSpacing: 1)),
+                    ),
                   ),
-                  child: const Text('LIHAT DETAIL',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1)),
                 ),
               ),
             ],
@@ -415,40 +456,47 @@ class _TokoAkunPageState extends State<TokoAkunPage>
           SizedBox(
             width: 80,
             child: Text(label,
-                style:
-                    const TextStyle(color: Colors.white54, fontSize: 13)),
+                style: const TextStyle(
+                    color: _C.textSub,
+                    fontSize: 13,
+                    fontFamily: 'ShareTechMono',
+                    fontWeight: FontWeight.bold)),
           ),
           const Text(' : ',
-              style: TextStyle(color: Colors.white54, fontSize: 13)),
+              style: TextStyle(
+                  color: _C.textSub,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold)),
           Expanded(
             child: Text(value,
                 style: const TextStyle(
-                    color: Colors.white,
+                    color: _C.black,
                     fontSize: 13,
-                    fontWeight: FontWeight.w600)),
+                    fontFamily: 'ShareTechMono',
+                    fontWeight: FontWeight.w900)),
           ),
         ],
       ),
     );
   }
 
-  // ════════════════════════════════════════════════════
-  // BUILD
-  // ════════════════════════════════════════════════════
   @override
   Widget build(BuildContext context) {
-    // pending count badge
     final pendingCount =
         _orders.where((o) => o['status'] == 'pending').length;
 
     return Scaffold(
-      backgroundColor: bg,
+      backgroundColor: _C.bg,
       appBar: AppBar(
-        backgroundColor: bg,
+        backgroundColor: _C.surface,
         elevation: 0,
+        shape: const Border(
+          bottom: BorderSide(color: _C.black, width: 4),
+        ),
+        iconTheme: const IconThemeData(color: _C.black),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Colors.white, size: 20),
+              color: _C.black, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
@@ -456,27 +504,30 @@ class _TokoAkunPageState extends State<TokoAkunPage>
           children: [
             const Text('TOKO SYAHID',
                 style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                    color: _C.black,
+                    fontWeight: FontWeight.w900,
                     fontSize: 16,
+                    fontFamily: 'Orbitron',
                     letterSpacing: 1)),
             Text('BELI AKSES • PREMIUM ROLE',
                 style: TextStyle(
-                    color: accent.withOpacity(0.7),
+                    color: _C.blue,
                     fontSize: 10,
+                    fontFamily: 'ShareTechMono',
+                    fontWeight: FontWeight.bold,
                     letterSpacing: 1.5)),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
+            icon: const Icon(Icons.refresh_rounded, color: _C.black),
             onPressed: _loadOrders,
           ),
           Stack(
             children: [
               IconButton(
                 icon: const Icon(Icons.shopping_bag_outlined,
-                    color: Colors.white70),
+                    color: _C.black),
                 onPressed: () => _tabCtrl.animateTo(1),
               ),
               if (pendingCount > 0)
@@ -486,10 +537,10 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: const BoxDecoration(
-                        color: Colors.orange, shape: BoxShape.circle),
+                        color: _C.orange, shape: BoxShape.circle),
                     child: Text('$pendingCount',
                         style: const TextStyle(
-                            color: Colors.white,
+                            color: _C.white,
                             fontSize: 10,
                             fontWeight: FontWeight.bold)),
                   ),
@@ -498,27 +549,30 @@ class _TokoAkunPageState extends State<TokoAkunPage>
           ),
         ],
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(44),
+          preferredSize: const Size.fromHeight(50),
           child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(14),
+              color: _C.bg,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: _C.black, width: 3),
             ),
             child: TabBar(
               controller: _tabCtrl,
               indicator: BoxDecoration(
-                color: accent.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(color: accent.withOpacity(0.4)),
+                color: _C.yellow,
+                borderRadius: BorderRadius.circular(4),
               ),
               indicatorSize: TabBarIndicatorSize.tab,
               dividerColor: Colors.transparent,
-              labelColor: accent,
-              unselectedLabelColor: Colors.white38,
+              labelColor: _C.black,
+              unselectedLabelColor: _C.black,
               labelStyle: const TextStyle(
-                  fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 1),
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12,
+                  fontFamily: 'Orbitron',
+                  letterSpacing: 1),
               tabs: [
                 const Tab(
                   child: Row(
@@ -543,11 +597,11 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                              color: Colors.orange,
+                              color: _C.orange,
                               borderRadius: BorderRadius.circular(10)),
                           child: Text('$pendingCount',
                               style: const TextStyle(
-                                  color: Colors.white, fontSize: 10)),
+                                  color: _C.white, fontSize: 10)),
                         ),
                       ]
                     ],
@@ -568,15 +622,11 @@ class _TokoAkunPageState extends State<TokoAkunPage>
     );
   }
 
-  // ════════════════════════════════════════════════════
-  // TAB TOKO
-  // ════════════════════════════════════════════════════
   Widget _buildTokoTab() {
     if (_selectedRole == null) return _buildRolePicker();
     return _buildOrderForm();
   }
 
-  // ─── ROLE PICKER ─────────────────────────────────────
   Widget _buildRolePicker() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -584,11 +634,16 @@ class _TokoAkunPageState extends State<TokoAkunPage>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 8),
-          Text('Pilih Role Akun',
+          const Text('Pilih Role Akun',
               style: TextStyle(
-                  color: Colors.white70, fontSize: 12, letterSpacing: 1)),
+                  color: _C.black,
+                  fontSize: 14,
+                  fontFamily: 'Orbitron',
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1)),
           const SizedBox(height: 12),
-          ..._roleConfig.entries.map((e) => _buildRoleCard(e.key, e.value)),
+          ..._roleConfig.entries
+              .map((e) => _buildRoleCard(e.key, e.value)),
         ],
       ),
     );
@@ -602,19 +657,24 @@ class _TokoAkunPageState extends State<TokoAkunPage>
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withOpacity(0.4), width: 1.5),
+          color: _C.surface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: _C.black, width: 4),
+          boxShadow: [
+            BoxShadow(color: color, offset: const Offset(6, 6)),
+          ],
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(12),
+                color: color,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: _C.black, width: 3),
               ),
-              child: Icon(cfg['icon'] as IconData, color: color, size: 24),
+              child: Icon(cfg['icon'] as IconData,
+                  color: _C.black, size: 24),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -622,27 +682,30 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(cfg['label'] as String,
-                      style: TextStyle(
-                          color: color,
-                          fontWeight: FontWeight.bold,
+                      style: const TextStyle(
+                          color: _C.black,
+                          fontWeight: FontWeight.w900,
                           fontSize: 16,
+                          fontFamily: 'Orbitron',
                           letterSpacing: 1)),
                   const SizedBox(height: 4),
                   Text(cfg['subtitle'] as String,
-                      style:
-                          TextStyle(color: Colors.white54, fontSize: 12)),
+                      style: const TextStyle(
+                          color: _C.textSub,
+                          fontSize: 12,
+                          fontFamily: 'ShareTechMono',
+                          fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios_rounded,
-                color: color.withOpacity(0.6), size: 16),
+            const Icon(Icons.arrow_forward_ios_rounded,
+                color: _C.black, size: 16),
           ],
         ),
       ),
     );
   }
 
-  // ─── ORDER FORM ──────────────────────────────────────
   Widget _buildOrderForm() {
     final cfg = _roleConfig[_selectedRole!]!;
     final color = cfg['color'] as Color;
@@ -655,55 +718,63 @@ class _TokoAkunPageState extends State<TokoAkunPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Back to role picker
           GestureDetector(
             onTap: () => setState(() => _selectedRole = null),
             child: Row(
-              children: [
+              children: const [
                 Icon(Icons.arrow_back_ios_rounded,
-                    color: Colors.white54, size: 14),
-                const SizedBox(width: 4),
+                    color: _C.black, size: 14),
+                SizedBox(width: 4),
                 Text('Ganti Role',
-                    style:
-                        TextStyle(color: Colors.white54, fontSize: 12)),
+                    style: TextStyle(
+                        color: _C.black,
+                        fontFamily: 'ShareTechMono',
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12)),
               ],
             ),
           ),
           const SizedBox(height: 12),
 
-          // Role Banner
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [color.withOpacity(0.2), color.withOpacity(0.05)],
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: color.withOpacity(0.4)),
+              color: _C.surface,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: _C.black, width: 4),
+              boxShadow: [
+                BoxShadow(color: color, offset: const Offset(6, 6)),
+              ],
             ),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(12),
+                    color: color,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: _C.black, width: 3),
                   ),
-                  child: Icon(cfg['icon'] as IconData, color: color, size: 28),
+                  child: Icon(cfg['icon'] as IconData,
+                      color: _C.black, size: 28),
                 ),
                 const SizedBox(width: 16),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(cfg['label'] as String,
-                        style: TextStyle(
-                            color: color,
-                            fontWeight: FontWeight.bold,
+                        style: const TextStyle(
+                            color: _C.black,
+                            fontWeight: FontWeight.w900,
                             fontSize: 18,
+                            fontFamily: 'Orbitron',
                             letterSpacing: 1)),
                     Text(cfg['subtitle'] as String,
-                        style:
-                            TextStyle(color: Colors.white54, fontSize: 12)),
+                        style: const TextStyle(
+                            color: _C.textSub,
+                            fontSize: 12,
+                            fontFamily: 'ShareTechMono',
+                            fontWeight: FontWeight.bold)),
                   ],
                 ),
               ],
@@ -712,7 +783,6 @@ class _TokoAkunPageState extends State<TokoAkunPage>
 
           const SizedBox(height: 20),
 
-          // DATA AKUN BARU
           _sectionLabel('📝', 'DATA AKUN BARU'),
           const SizedBox(height: 10),
           _buildTextField(
@@ -728,7 +798,6 @@ class _TokoAkunPageState extends State<TokoAkunPage>
             isPassword: true,
           ),
 
-          // DURASI (hanya member)
           if (!isPermanent) ...[
             const SizedBox(height: 20),
             _sectionLabel('⏳', 'DURASI TRIAL'),
@@ -736,30 +805,34 @@ class _TokoAkunPageState extends State<TokoAkunPage>
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: card,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: border),
+                color: _C.surface,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: _C.black, width: 3),
               ),
               child: Column(
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Jumlah Hari',
+                      const Text('Jumlah Hari',
                           style: TextStyle(
-                              color: Colors.white70, fontSize: 13)),
+                              color: _C.black,
+                              fontFamily: 'ShareTechMono',
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13)),
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 6),
                         decoration: BoxDecoration(
-                          color: accent.withOpacity(0.15),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: accent.withOpacity(0.4)),
+                          color: _C.yellow,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: _C.black, width: 2),
                         ),
                         child: Text('$_memberDays HARI',
-                            style: TextStyle(
-                                color: accent,
-                                fontWeight: FontWeight.bold,
+                            style: const TextStyle(
+                                color: _C.black,
+                                fontWeight: FontWeight.w900,
+                                fontFamily: 'Orbitron',
                                 fontSize: 13)),
                       ),
                     ],
@@ -767,11 +840,11 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                   const SizedBox(height: 8),
                   SliderTheme(
                     data: SliderThemeData(
-                      activeTrackColor: accent,
-                      inactiveTrackColor: Colors.white12,
-                      thumbColor: accent,
-                      overlayColor: accent.withOpacity(0.2),
-                      trackHeight: 3,
+                      activeTrackColor: _C.black,
+                      inactiveTrackColor: _C.bg,
+                      thumbColor: _C.yellow,
+                      overlayColor: _C.yellow.withOpacity(0.2),
+                      trackHeight: 4,
                     ),
                     child: Slider(
                       value: _memberDays.toDouble(),
@@ -782,15 +855,21 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                           setState(() => _memberDays = v.round()),
                     ),
                   ),
-                  Row(
+                  const Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Rp 1.000',
                           style: TextStyle(
-                              color: Colors.white38, fontSize: 11)),
+                              color: _C.textDim,
+                              fontSize: 11,
+                              fontFamily: 'ShareTechMono',
+                              fontWeight: FontWeight.bold)),
                       Text('Rp 20.000',
                           style: TextStyle(
-                              color: Colors.white38, fontSize: 11)),
+                              color: _C.textDim,
+                              fontSize: 11,
+                              fontFamily: 'ShareTechMono',
+                              fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ],
@@ -798,75 +877,78 @@ class _TokoAkunPageState extends State<TokoAkunPage>
             ),
           ],
 
-          // TOTAL
           const SizedBox(height: 20),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  const Color(0xFF1A1200),
-                  const Color(0xFF0A0800),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                  color: Colors.amber.withOpacity(0.3), width: 1),
+              color: _C.surface,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: _C.black, width: 4),
+              boxShadow: const [
+                BoxShadow(color: _C.yellow, offset: Offset(6, 6)),
+              ],
             ),
             child: Column(
               children: [
-                Text('TOTAL PEMBAYARAN',
+                const Text('TOTAL PEMBAYARAN',
                     style: TextStyle(
-                        color: Colors.white38,
+                        color: _C.textSub,
                         fontSize: 11,
+                        fontFamily: 'Orbitron',
+                        fontWeight: FontWeight.bold,
                         letterSpacing: 2)),
                 const SizedBox(height: 8),
                 Text(
                   _formatRupiah(total),
-                  style: TextStyle(
-                      color: Colors.amber[400],
+                  style: const TextStyle(
+                      color: _C.black,
                       fontSize: 32,
+                      fontFamily: 'Orbitron',
                       fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  isPermanent ? 'Akses PERMANEN' : 'Untuk $_memberDays hari trial',
-                  style: TextStyle(
-                      color: Colors.green[400],
+                  isPermanent
+                      ? 'Akses PERMANEN'
+                      : 'Untuk $_memberDays hari trial',
+                  style: const TextStyle(
+                      color: _C.green,
                       fontSize: 12,
-                      fontWeight: FontWeight.w600),
+                      fontFamily: 'ShareTechMono',
+                      fontWeight: FontWeight.bold),
                 ),
               ],
             ),
           ),
 
-          // METODE PEMBAYARAN
           const SizedBox(height: 20),
           _sectionLabel('💳', 'METODE PEMBAYARAN'),
           const SizedBox(height: 10),
           _buildPaymentInfo(total),
 
-          // BUKTI TRANSFER
           const SizedBox(height: 20),
           _sectionLabel('📸', 'BUKTI TRANSFER'),
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: accent.withOpacity(0.05),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: accent.withOpacity(0.2)),
+              color: _C.surface,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: _C.black, width: 3),
             ),
             child: Row(
-              children: [
-                Icon(Icons.info_outline, color: accent, size: 16),
-                const SizedBox(width: 8),
+              children: const [
+                Icon(Icons.info_outline, color: _C.blue, size: 16),
+                SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Support semua format gambar (JPG, PNG, WEBP, GIF, BMP, HEIC, dll) & semua ukuran file',
-                    style:
-                        TextStyle(color: accent.withOpacity(0.8), fontSize: 11),
+                    style: TextStyle(
+                        color: _C.textSub,
+                        fontSize: 11,
+                        fontFamily: 'ShareTechMono',
+                        fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -890,32 +972,33 @@ class _TokoAkunPageState extends State<TokoAkunPage>
               Expanded(
                 child: _buktiActionBtn(
                     Icons.folder_outlined, 'File', 'file',
-                    color: Colors.amber),
+                    color: _C.orange),
               ),
             ],
           ),
 
-          // NOTE untuk reseller/partner/owner
           if (note.isNotEmpty) ...[
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: color.withOpacity(0.3)),
+                color: _C.surface,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: color, width: 3),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_rounded, color: color, size: 18),
+                  Icon(Icons.info_rounded, color: _C.black, size: 18),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       note,
-                      style: TextStyle(
-                          color: color.withOpacity(0.9),
+                      style: const TextStyle(
+                          color: _C.black,
                           fontSize: 12,
+                          fontFamily: 'ShareTechMono',
+                          fontWeight: FontWeight.bold,
                           fontStyle: FontStyle.italic),
                     ),
                   ),
@@ -926,33 +1009,49 @@ class _TokoAkunPageState extends State<TokoAkunPage>
 
           const SizedBox(height: 24),
 
-          // SUBMIT BUTTON
           SizedBox(
             width: double.infinity,
             height: 56,
-            child: ElevatedButton.icon(
-              onPressed: _isSubmitting ? null : _submitPembelian,
-              icon: _isSubmitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child:
-                          CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : const Icon(Icons.send_rounded, size: 20),
-              label: Text(
-                _isSubmitting ? 'Mengirim...' : 'KIRIM PEMBELIAN',
-                style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green[700],
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: Colors.green[900],
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-                elevation: 0,
+            child: GestureDetector(
+              onTap: _isSubmitting ? null : _submitPembelian,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: _isSubmitting ? _C.textDim : _C.green,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: _C.black, width: 4),
+                  boxShadow: _isSubmitting
+                      ? []
+                      : const [
+                          BoxShadow(
+                              color: _C.black, offset: Offset(4, 4)),
+                        ],
+                ),
+                child: Center(
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                              color: _C.black, strokeWidth: 3),
+                        )
+                      : const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.send_rounded,
+                                color: _C.black, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              'KIRIM PEMBELIAN',
+                              style: TextStyle(
+                                  color: _C.black,
+                                  fontSize: 14,
+                                  fontFamily: 'Orbitron',
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1),
+                            ),
+                          ],
+                        ),
+                ),
               ),
             ),
           ),
@@ -965,13 +1064,12 @@ class _TokoAkunPageState extends State<TokoAkunPage>
   Widget _buildPaymentInfo(int total) {
     return Column(
       children: [
-        // CARA PEMBAYARAN
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: border),
+            color: _C.surface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: _C.black, width: 3),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -981,16 +1079,19 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: accent.withOpacity(0.15),
+                      color: _C.blue,
                       shape: BoxShape.circle,
+                      border: Border.all(color: _C.black, width: 2),
                     ),
-                    child: Icon(Icons.info_outline, color: accent, size: 16),
+                    child: const Icon(Icons.info_outline,
+                        color: _C.white, size: 16),
                   ),
                   const SizedBox(width: 10),
                   const Text('CARA PEMBAYARAN',
                       style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                          color: _C.black,
+                          fontWeight: FontWeight.w900,
+                          fontFamily: 'Orbitron',
                           fontSize: 13,
                           letterSpacing: 0.5)),
                 ],
@@ -1011,18 +1112,25 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                             height: 22,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: Colors.white10,
-                              borderRadius: BorderRadius.circular(6),
+                              color: _C.bg,
+                              borderRadius: BorderRadius.circular(4),
+                              border:
+                                  Border.all(color: _C.black, width: 2),
                             ),
                             child: Text('${e.key + 1}',
                                 style: const TextStyle(
-                                    color: Colors.white60, fontSize: 11)),
+                                    color: _C.black,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold)),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(e.value,
                                 style: const TextStyle(
-                                    color: Colors.white70, fontSize: 12)),
+                                    color: _C.black,
+                                    fontSize: 12,
+                                    fontFamily: 'ShareTechMono',
+                                    fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ),
@@ -1032,31 +1140,28 @@ class _TokoAkunPageState extends State<TokoAkunPage>
           ),
         ),
         const SizedBox(height: 10),
-
-        // QRIS
         _buildQrisCard(total),
         const SizedBox(height: 10),
-
-        // PENTING
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.red.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.red.withOpacity(0.3)),
+            color: _C.surface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: _C.red, width: 3),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                children: [
-                  const Icon(Icons.warning_amber_rounded,
-                      color: Colors.red, size: 18),
-                  const SizedBox(width: 8),
-                  const Text('PENTING!',
+                children: const [
+                  Icon(Icons.warning_amber_rounded,
+                      color: _C.red, size: 18),
+                  SizedBox(width: 8),
+                  Text('PENTING!',
                       style: TextStyle(
-                          color: Colors.red,
-                          fontWeight: FontWeight.bold,
+                          color: _C.red,
+                          fontWeight: FontWeight.w900,
+                          fontFamily: 'Orbitron',
                           letterSpacing: 1)),
                 ],
               ),
@@ -1070,7 +1175,10 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text('• $t',
                         style: const TextStyle(
-                            color: Colors.white70, fontSize: 12)),
+                            color: _C.black,
+                            fontSize: 12,
+                            fontFamily: 'ShareTechMono',
+                            fontWeight: FontWeight.bold)),
                   )),
             ],
           ),
@@ -1080,14 +1188,14 @@ class _TokoAkunPageState extends State<TokoAkunPage>
   }
 
   Widget _buildQrisCard(int total) {
-    bool _qrisExpanded = false;
+    bool qrisExpanded = false;
     return StatefulBuilder(builder: (ctx, setSt) {
       return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: card,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: border),
+          color: _C.surface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: _C.black, width: 3),
         ),
         child: Column(
           children: [
@@ -1096,11 +1204,12 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Colors.indigo.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(10),
+                    color: _C.purple,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: _C.black, width: 2),
                   ),
                   child: const Icon(Icons.qr_code_2_rounded,
-                      color: Colors.indigo, size: 24),
+                      color: _C.white, size: 24),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -1111,61 +1220,72 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                         children: [
                           const Text('QRIS',
                               style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
+                                  color: _C.black,
+                                  fontWeight: FontWeight.w900,
+                                  fontFamily: 'Orbitron',
                                   fontSize: 15)),
                           const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: Colors.indigo.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(8),
+                              color: _C.purple,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                  color: _C.black, width: 2),
                             ),
                             child: const Text('SCAN',
                                 style: TextStyle(
-                                    color: Colors.indigo,
+                                    color: _C.white,
                                     fontSize: 10,
-                                    fontWeight: FontWeight.bold)),
+                                    fontWeight: FontWeight.bold,
+                                    fontFamily: 'Orbitron')),
                           ),
                         ],
                       ),
                       const Text('Tap untuk lihat QR (bisa zoom)',
                           style: TextStyle(
-                              color: Colors.white54, fontSize: 12)),
+                              color: _C.textSub,
+                              fontSize: 12,
+                              fontFamily: 'ShareTechMono',
+                              fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
                 GestureDetector(
-                  onTap: () => setSt(() => _qrisExpanded = !_qrisExpanded),
+                  onTap: () => setSt(() => qrisExpanded = !qrisExpanded),
                   child: Icon(
-                    _qrisExpanded
+                    qrisExpanded
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.zoom_in_rounded,
-                    color: Colors.white54,
+                    color: _C.black,
                   ),
                 ),
               ],
             ),
-            if (_qrisExpanded) ...[
+            if (qrisExpanded) ...[
               const SizedBox(height: 12),
-              // QRIS Image - dari network (ganti URL dengan QRIS lo)
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(6),
                 child: Image.asset(
                   'assets/images/qris.jpg',
                   fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => Container(
                     height: 200,
-                    color: Colors.white,
+                    color: _C.white,
                     alignment: Alignment.center,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.qr_code_2, color: Colors.black, size: 60),
+                      children: const [
+                        Icon(Icons.qr_code_2,
+                            color: _C.black, size: 60),
                         SizedBox(height: 8),
                         Text('Scan QRIS untuk bayar',
-                            style: TextStyle(color: Colors.black, fontSize: 13)),
+                            style: TextStyle(
+                                color: _C.black,
+                                fontSize: 13,
+                                fontFamily: 'ShareTechMono',
+                                fontWeight: FontWeight.bold)),
                       ],
                     ),
                   ),
@@ -1173,11 +1293,15 @@ class _TokoAkunPageState extends State<TokoAkunPage>
               ),
               const SizedBox(height: 8),
               Text('Total bayar: ${_formatRupiah(total)}',
+                  style: const TextStyle(
+                      color: _C.black,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Orbitron')),
+              const Text('Pinch / scroll untuk zoom QR',
                   style: TextStyle(
-                      color: Colors.amber[400],
-                      fontWeight: FontWeight.bold)),
-              Text('Pinch / scroll untuk zoom QR',
-                  style: TextStyle(color: Colors.white38, fontSize: 11)),
+                      color: _C.textDim,
+                      fontSize: 11,
+                      fontFamily: 'ShareTechMono')),
             ],
           ],
         ),
@@ -1192,20 +1316,18 @@ class _TokoAkunPageState extends State<TokoAkunPage>
         width: double.infinity,
         height: _buktiFile != null ? 200 : 120,
         decoration: BoxDecoration(
-          color: card,
-          borderRadius: BorderRadius.circular(14),
+          color: _C.surface,
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: _buktiFile != null
-                ? Colors.green.withOpacity(0.5)
-                : Colors.white12,
-            width: 1.5,
+            color: _buktiFile != null ? _C.green : _C.black,
+            width: 3,
           ),
         ),
         child: _buktiFile != null
             ? Stack(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(13),
+                    borderRadius: BorderRadius.circular(6),
                     child: Image.file(
                       File(_buktiFile!.path),
                       width: double.infinity,
@@ -1220,10 +1342,13 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                       onTap: () => setState(() => _buktiFile = null),
                       child: Container(
                         padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                            color: Colors.red, shape: BoxShape.circle),
+                        decoration: BoxDecoration(
+                            color: _C.red,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                                color: _C.black, width: 2)),
                         child: const Icon(Icons.close,
-                            color: Colors.white, size: 16),
+                            color: _C.white, size: 16),
                       ),
                     ),
                   ),
@@ -1234,17 +1359,20 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(
-                          color: Colors.green,
-                          borderRadius: BorderRadius.circular(20)),
+                          color: _C.green,
+                          borderRadius: BorderRadius.circular(4),
+                          border:
+                              Border.all(color: _C.black, width: 2)),
                       child: const Row(
                         children: [
                           Icon(Icons.check_rounded,
-                              color: Colors.white, size: 14),
+                              color: _C.black, size: 14),
                           SizedBox(width: 4),
                           Text('✓ Foto terpilih',
                               style: TextStyle(
-                                  color: Colors.white,
+                                  color: _C.black,
                                   fontSize: 12,
+                                  fontFamily: 'ShareTechMono',
                                   fontWeight: FontWeight.bold)),
                         ],
                       ),
@@ -1254,17 +1382,23 @@ class _TokoAkunPageState extends State<TokoAkunPage>
               )
             : Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: [
+                children: const [
                   Icon(Icons.cloud_upload_outlined,
-                      color: Colors.white38, size: 32),
-                  const SizedBox(height: 8),
-                  const Text('Tap untuk pilih bukti transfer',
-                      style:
-                          TextStyle(color: Colors.white60, fontSize: 13)),
-                  const SizedBox(height: 4),
+                      color: _C.black, size: 32),
+                  SizedBox(height: 8),
+                  Text('Tap untuk pilih bukti transfer',
+                      style: TextStyle(
+                          color: _C.black,
+                          fontSize: 13,
+                          fontFamily: 'ShareTechMono',
+                          fontWeight: FontWeight.bold)),
+                  SizedBox(height: 4),
                   Text('Semua format & ukuran gambar',
-                      style:
-                          TextStyle(color: Colors.white30, fontSize: 11)),
+                      style: TextStyle(
+                          color: _C.textDim,
+                          fontSize: 11,
+                          fontFamily: 'ShareTechMono',
+                          fontWeight: FontWeight.bold)),
                 ],
               ),
       ),
@@ -1272,28 +1406,31 @@ class _TokoAkunPageState extends State<TokoAkunPage>
   }
 
   Widget _buktiActionBtn(IconData icon, String label, String source,
-      {Color color = const Color(0xFFB0B8C4)}) {
-    return GestureDetector(
-      onTap: () => _pickBukti(source),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withOpacity(0.2)),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 20),
-            const SizedBox(height: 4),
-            Text(label,
-                style: TextStyle(
-                    color: color, fontSize: 11, fontWeight: FontWeight.w600)),
-          ],
-        ),
+    {Color color = _C.black}) {
+  return GestureDetector(
+    onTap: () => _pickBukti(source),
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        color: _C.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _C.black, width: 3),
       ),
-    );
-  }
+      child: Column(
+        children: [
+          Icon(icon, color: _C.black, size: 20),
+          const SizedBox(height: 4),
+          Text(label,
+              style: const TextStyle(
+                  color: _C.black,
+                  fontSize: 11,
+                  fontFamily: 'Orbitron',
+                  fontWeight: FontWeight.bold)),
+        ],
+      ),
+    ),
+  );
+}
 
   Widget _buildTextField({
     required TextEditingController controller,
@@ -1303,25 +1440,33 @@ class _TokoAkunPageState extends State<TokoAkunPage>
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: border),
+        color: _C.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _C.black, width: 3),
       ),
       child: TextField(
         controller: controller,
         obscureText: isPassword && !_passVisible,
-        style: const TextStyle(color: Colors.white, fontSize: 14),
+        style: const TextStyle(
+            color: _C.black,
+            fontSize: 14,
+            fontFamily: 'ShareTechMono',
+            fontWeight: FontWeight.bold),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyle(color: Colors.white38, fontSize: 13),
-          prefixIcon: Icon(icon, color: Colors.white38, size: 20),
+          labelStyle: const TextStyle(
+              color: _C.textSub,
+              fontSize: 13,
+              fontFamily: 'Orbitron',
+              fontWeight: FontWeight.bold),
+          prefixIcon: Icon(icon, color: _C.black, size: 20),
           suffixIcon: isPassword
               ? IconButton(
                   icon: Icon(
                       _passVisible
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
-                      color: Colors.white38,
+                      color: _C.black,
                       size: 20),
                   onPressed: () =>
                       setState(() => _passVisible = !_passVisible),
@@ -1331,8 +1476,8 @@ class _TokoAkunPageState extends State<TokoAkunPage>
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: accent.withOpacity(0.5)),
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: _C.blue, width: 3),
           ),
           enabledBorder: InputBorder.none,
         ),
@@ -1344,39 +1489,40 @@ class _TokoAkunPageState extends State<TokoAkunPage>
     return Row(
       children: [
         Container(
-          width: 3,
+          width: 4,
           height: 16,
           decoration: BoxDecoration(
-            color: accent,
+            color: _C.black,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
         const SizedBox(width: 8),
         Text('$emoji $label',
             style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+                color: _C.black,
+                fontFamily: 'Orbitron',
+                fontWeight: FontWeight.w900,
                 fontSize: 13,
                 letterSpacing: 0.5)),
       ],
     );
   }
 
-  // ════════════════════════════════════════════════════
-  // TAB PEMBELIAN
-  // ════════════════════════════════════════════════════
   Widget _buildPembelianTab() {
     if (_loadingOrders && _orders.isEmpty) {
-      return const Center(child: CircularProgressIndicator(color: Color(0xFF00C9FF)));
+      return const Center(
+          child: CircularProgressIndicator(color: _C.black));
     }
 
-    final pending = _orders.where((o) => o['status'] == 'pending').toList();
-    final history = _orders.where((o) => o['status'] != 'pending').toList();
+    final pending =
+        _orders.where((o) => o['status'] == 'pending').toList();
+    final history =
+        _orders.where((o) => o['status'] != 'pending').toList();
 
     return RefreshIndicator(
       onRefresh: _loadOrders,
-      color: accent,
-      backgroundColor: surface,
+      color: _C.black,
+      backgroundColor: _C.surface,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -1396,37 +1542,41 @@ class _TokoAkunPageState extends State<TokoAkunPage>
             ...history.map((o) => _buildOrderCard(o)),
           ],
           if (_orders.isEmpty)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 60),
-                child: Column(
-                  children: [
-                    Icon(Icons.inbox_outlined,
-                        color: Colors.white24, size: 60),
-                    const SizedBox(height: 12),
-                    const Text('Belum ada pembelian',
-                        style: TextStyle(color: Colors.white38)),
-                  ],
-                ),
+            Padding(
+              padding: const EdgeInsets.only(top: 60),
+              child: Column(
+                children: const [
+                  Icon(Icons.inbox_outlined,
+                      color: _C.textDim, size: 60),
+                  SizedBox(height: 12),
+                  Text('Belum ada pembelian',
+                      style: TextStyle(
+                          color: _C.textSub,
+                          fontFamily: 'ShareTechMono',
+                          fontWeight: FontWeight.bold)),
+                ],
               ),
             ),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: card,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: border),
+              color: _C.surface,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: _C.black, width: 3),
             ),
             child: Row(
-              children: [
-                Icon(Icons.info_outline, color: accent, size: 16),
-                const SizedBox(width: 8),
+              children: const [
+                Icon(Icons.info_outline, color: _C.blue, size: 16),
+                SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Auto-refresh tiap 15 detik. Tekan tombol refresh di atas untuk cek manual.',
                     style: TextStyle(
-                        color: Colors.white38, fontSize: 11),
+                        color: _C.textSub,
+                        fontSize: 11,
+                        fontFamily: 'ShareTechMono',
+                        fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
@@ -1443,14 +1593,16 @@ class _TokoAkunPageState extends State<TokoAkunPage>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          color: Colors.white10,
-          borderRadius: BorderRadius.circular(12),
+          color: _C.yellow,
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: _C.black, width: 2),
         ),
         child: Text('$count',
             style: const TextStyle(
-                color: Colors.white70,
+                color: _C.black,
                 fontSize: 12,
-                fontWeight: FontWeight.bold)),
+                fontFamily: 'Orbitron',
+                fontWeight: FontWeight.w900)),
       ),
     );
   }
@@ -1467,17 +1619,17 @@ class _TokoAkunPageState extends State<TokoAkunPage>
 
     switch (status) {
       case 'approved':
-        statusColor = Colors.green;
+        statusColor = _C.green;
         statusLabel = 'DISETUJUI';
         statusIcon = Icons.check_circle_outline;
         break;
       case 'rejected':
-        statusColor = Colors.red;
+        statusColor = _C.red;
         statusLabel = 'DITOLAK';
         statusIcon = Icons.cancel_outlined;
         break;
       default:
-        statusColor = Colors.orange;
+        statusColor = _C.orange;
         statusLabel = 'PENDING';
         statusIcon = Icons.hourglass_empty_rounded;
     }
@@ -1489,24 +1641,26 @@ class _TokoAkunPageState extends State<TokoAkunPage>
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: statusColor.withOpacity(0.06),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: statusColor.withOpacity(0.4), width: 1.5),
+        color: _C.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _C.black, width: 4),
+        boxShadow: [
+          BoxShadow(color: statusColor, offset: const Offset(6, 6)),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
           Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.15),
+                  color: statusColor,
                   shape: BoxShape.circle,
+                  border: Border.all(color: _C.black, width: 2),
                 ),
-                child: Icon(statusIcon, color: statusColor, size: 18),
+                child: Icon(statusIcon, color: _C.black, size: 18),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -1515,102 +1669,109 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                   children: [
                     Text(order['username'] ?? '-',
                         style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15)),
+                            color: _C.black,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
+                            fontFamily: 'Orbitron')),
                     Text('ID: ${order['id'] ?? '-'}',
                         style: const TextStyle(
-                            color: Colors.white38, fontSize: 10)),
+                            color: _C.textDim,
+                            fontSize: 10,
+                            fontFamily: 'ShareTechMono',
+                            fontWeight: FontWeight.bold)),
                   ],
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(20),
-                  border:
-                      Border.all(color: statusColor.withOpacity(0.4)),
+                  color: statusColor,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: _C.black, width: 2),
                 ),
                 child: Text(statusLabel,
-                    style: TextStyle(
-                        color: statusColor,
+                    style: const TextStyle(
+                        color: _C.black,
                         fontSize: 11,
-                        fontWeight: FontWeight.bold)),
+                        fontFamily: 'Orbitron',
+                        fontWeight: FontWeight.w900)),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          const Divider(color: Colors.white10, height: 1),
+          const Divider(color: _C.black, thickness: 2, height: 2),
           const SizedBox(height: 12),
-
-          // Info row
           Row(
             children: [
               _orderInfoItem('ROLE', (cfg['label'] as String)),
-              _orderInfoItem(
-                  'DURASI', order['duration'] ?? (isPermanent ? 'Permanen' : '-')),
-              _orderInfoItem(
-                  'HARGA', _formatRupiah(order['price'] ?? 0)),
+              _orderInfoItem('DURASI',
+                  order['duration'] ?? (isPermanent ? 'Permanen' : '-')),
+              _orderInfoItem('HARGA', _formatRupiah(order['price'] ?? 0)),
             ],
           ),
-
-          // Status info
           const SizedBox(height: 10),
           if (status == 'pending')
             Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 10, vertical: 8),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.orange.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(10),
+                color: _C.bg,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: _C.orange, width: 2),
               ),
               child: Row(
                 children: [
-                  SizedBox(
+                  const SizedBox(
                     width: 14,
                     height: 14,
                     child: CircularProgressIndicator(
-                        color: Colors.orange, strokeWidth: 2),
+                        color: _C.orange, strokeWidth: 2),
                   ),
                   const SizedBox(width: 8),
                   const Text('Menunggu konfirmasi admin (1x24 jam)',
                       style: TextStyle(
-                          color: Colors.orange, fontSize: 12)),
+                          color: _C.orange,
+                          fontSize: 12,
+                          fontFamily: 'ShareTechMono',
+                          fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
-          if (status == 'rejected') ...[
+          if (status == 'rejected')
             Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 10, vertical: 8),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.red.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(10),
+                color: _C.bg,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: _C.red, width: 2),
               ),
               child: Row(
                 children: [
                   const Icon(Icons.info_outline,
-                      color: Colors.red, size: 14),
+                      color: _C.red, size: 14),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Alasan: ${order['reason'] ?? 'Ditolak oleh admin'}',
                       style: const TextStyle(
-                          color: Colors.red, fontSize: 12),
+                          color: _C.red,
+                          fontSize: 12,
+                          fontFamily: 'ShareTechMono',
+                          fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
               ),
             ),
-          ],
           if (status == 'approved') ...[
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.green.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(10),
+                color: _C.bg,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: _C.green, width: 3),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1618,16 +1779,17 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
+                      const Row(
                         children: [
-                          const Icon(Icons.key_outlined,
-                              color: Colors.green, size: 14),
-                          const SizedBox(width: 6),
-                          const Text('DATA AKUN',
+                          Icon(Icons.key_outlined,
+                              color: _C.green, size: 14),
+                          SizedBox(width: 6),
+                          Text('DATA AKUN',
                               style: TextStyle(
-                                  color: Colors.green,
+                                  color: _C.green,
                                   fontSize: 12,
-                                  fontWeight: FontWeight.bold)),
+                                  fontFamily: 'Orbitron',
+                                  fontWeight: FontWeight.w900)),
                         ],
                       ),
                       GestureDetector(
@@ -1635,18 +1797,19 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                           final text =
                               'Username: ${order['username']}\nPassword: ${order['password']}';
                           Clipboard.setData(ClipboardData(text: text));
-                          _snack('Data akun disalin!', Colors.green);
+                          _snack('Data akun disalin!', _C.green);
                         },
                         child: Row(
-                          children: [
-                            const Icon(Icons.copy_outlined,
-                                color: Colors.white38, size: 14),
-                            const SizedBox(width: 4),
-                            const Text('COPY',
+                          children: const [
+                            Icon(Icons.copy_outlined,
+                                color: _C.black, size: 14),
+                            SizedBox(width: 4),
+                            Text('COPY',
                                 style: TextStyle(
-                                    color: Colors.white38,
+                                    color: _C.black,
                                     fontSize: 11,
-                                    fontWeight: FontWeight.bold)),
+                                    fontFamily: 'Orbitron',
+                                    fontWeight: FontWeight.w900)),
                           ],
                         ),
                       ),
@@ -1658,27 +1821,29 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                 ],
               ),
             ),
-            // Note untuk reseller/partner/owner
             if (note.isNotEmpty) ...[
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                     horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: color.withOpacity(0.3)),
+                  color: _C.surface,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: color, width: 2),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.telegram, color: color, size: 14),
+                    const Icon(Icons.telegram,
+                        color: _C.black, size: 14),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         note,
-                        style: TextStyle(
-                            color: color.withOpacity(0.9),
+                        style: const TextStyle(
+                            color: _C.black,
                             fontSize: 11,
+                            fontFamily: 'ShareTechMono',
+                            fontWeight: FontWeight.bold,
                             fontStyle: FontStyle.italic),
                       ),
                     ),
@@ -1687,7 +1852,6 @@ class _TokoAkunPageState extends State<TokoAkunPage>
               ),
             ],
           ],
-
           const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1695,23 +1859,29 @@ class _TokoAkunPageState extends State<TokoAkunPage>
               Row(
                 children: [
                   const Icon(Icons.access_time_rounded,
-                      color: Colors.white24, size: 13),
+                      color: _C.textDim, size: 13),
                   const SizedBox(width: 4),
                   Text(_formatDate(order['createdAt'] ?? ''),
                       style: const TextStyle(
-                          color: Colors.white38, fontSize: 11)),
+                          color: _C.textSub,
+                          fontSize: 11,
+                          fontFamily: 'ShareTechMono',
+                          fontWeight: FontWeight.bold)),
                 ],
               ),
               if (status == 'approved')
                 Row(
                   children: [
                     const Icon(Icons.check_rounded,
-                        color: Colors.green, size: 13),
+                        color: _C.green, size: 13),
                     const SizedBox(width: 4),
                     Text(
                       'oleh ${order['approvedBy'] ?? 'admin'}',
                       style: const TextStyle(
-                          color: Colors.green, fontSize: 11),
+                          color: _C.green,
+                          fontSize: 11,
+                          fontFamily: 'ShareTechMono',
+                          fontWeight: FontWeight.bold),
                     ),
                   ],
                 )
@@ -1719,12 +1889,15 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                 Row(
                   children: [
                     const Icon(Icons.close_rounded,
-                        color: Colors.red, size: 13),
+                        color: _C.red, size: 13),
                     const SizedBox(width: 4),
                     Text(
                       'oleh ${order['rejectedBy'] ?? 'admin'}',
                       style: const TextStyle(
-                          color: Colors.red, fontSize: 11),
+                          color: _C.red,
+                          fontSize: 11,
+                          fontFamily: 'ShareTechMono',
+                          fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -1741,13 +1914,18 @@ class _TokoAkunPageState extends State<TokoAkunPage>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label,
-              style: const TextStyle(color: Colors.white38, fontSize: 10)),
+              style: const TextStyle(
+                  color: _C.textDim,
+                  fontSize: 10,
+                  fontFamily: 'Orbitron',
+                  fontWeight: FontWeight.bold)),
           const SizedBox(height: 2),
           Text(value,
               style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13)),
+                  color: _C.black,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 13,
+                  fontFamily: 'ShareTechMono')),
         ],
       ),
     );

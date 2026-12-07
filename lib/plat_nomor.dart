@@ -19,65 +19,180 @@ class _PlatNomorPageState extends State<PlatNomorPage> {
   final Color lightPurple = const Color(0xFFE040FB);
   final Color cardDark = const Color(0xFF1A1A2E);
 
+  // ✅ FIX: Hapus duplicate key 'D'
   final Map<String, Map<String, String>> _platData = {
-    'A': {'wilayah': 'Banten', 'detail': 'Serang, Cilegon, Lebak, Pandeglang, Tangerang (Kab/Kota)'},
-    'AA': {'wilayah': 'Jawa Tengah', 'detail': 'Kedu: Magelang, Temanggung, Wonosobo, Purworejo, Kebumen'},
-    'AB': {'wilayah': 'DI Yogyakarta', 'detail': 'Bantul, Gunung Kidul, Kulon Progo, Sleman'},
-    'AD': {'wilayah': 'Jawa Tengah', 'detail': 'Solo, Boyolali, Sukoharjo, Karanganyar, Wonogiri, Sragen, Klaten'},
-    'AE': {'wilayah': 'Jawa Timur', 'detail': 'Madiun, Ponorogo, Magetan, Ngawi, Pacitan'},
-    'AG': {'wilayah': 'Jawa Timur', 'detail': 'Kediri, Blitar, Tulungagung, Nganjuk, Trenggalek'},
-    'B': {'wilayah': 'DKI Jakarta & Sekitarnya', 'detail': 'Jakarta, Tangerang Selatan, Bekasi, Depok'},
-    'BA': {'wilayah': 'Sumatera Barat', 'detail': 'Seluruh Provinsi Sumatera Barat'},
+    'A': {
+      'wilayah': 'Banten',
+      'detail': 'Serang, Cilegon, Lebak, Pandeglang, Tangerang (Kab/Kota)'
+    },
+    'AA': {
+      'wilayah': 'Jawa Tengah',
+      'detail': 'Kedu: Magelang, Temanggung, Wonosobo, Purworejo, Kebumen'
+    },
+    'AB': {
+      'wilayah': 'DI Yogyakarta',
+      'detail': 'Bantul, Gunung Kidul, Kulon Progo, Sleman'
+    },
+    'AD': {
+      'wilayah': 'Jawa Tengah',
+      'detail':
+          'Solo, Boyolali, Sukoharjo, Karanganyar, Wonogiri, Sragen, Klaten'
+    },
+    'AE': {
+      'wilayah': 'Jawa Timur',
+      'detail': 'Madiun, Ponorogo, Magetan, Ngawi, Pacitan'
+    },
+    'AG': {
+      'wilayah': 'Jawa Timur',
+      'detail': 'Kediri, Blitar, Tulungagung, Nganjuk, Trenggalek'
+    },
+    'B': {
+      'wilayah': 'DKI Jakarta & Sekitarnya',
+      'detail': 'Jakarta, Tangerang Selatan, Bekasi, Depok'
+    },
+    'BA': {
+      'wilayah': 'Sumatera Barat',
+      'detail': 'Seluruh Provinsi Sumatera Barat'
+    },
     'BB': {'wilayah': 'Sumatera Utara', 'detail': 'Tapanuli, Nias'},
     'BD': {'wilayah': 'Bengkulu', 'detail': 'Seluruh Provinsi Bengkulu'},
     'BE': {'wilayah': 'Lampung', 'detail': 'Seluruh Provinsi Lampung'},
-    'BG': {'wilayah': 'Sumatera Selatan', 'detail': 'Musi Banyuasin, Sekayu'},
+    'BG': {
+      'wilayah': 'Sumatera Selatan',
+      'detail': 'Musi Banyuasin, Sekayu'
+    },
     'BH': {'wilayah': 'Jambi', 'detail': 'Seluruh Provinsi Jambi'},
-    'BK': {'wilayah': 'Sumatera Utara', 'detail': 'Medan, Deli Serdang, Serdang Bedagai'},
+    'BK': {
+      'wilayah': 'Sumatera Utara',
+      'detail': 'Medan, Deli Serdang, Serdang Bedagai'
+    },
     'BL': {'wilayah': 'Aceh', 'detail': 'Seluruh Provinsi Aceh'},
     'BM': {'wilayah': 'Riau', 'detail': 'Seluruh Provinsi Riau'},
-    'BN': {'wilayah': 'Bangka Belitung', 'detail': 'Seluruh Provinsi Bangka Belitung'},
-    'BP': {'wilayah': 'Kepulauan Riau', 'detail': 'Batam, Tanjung Pinang, Natuna, Lingga, Karimun'},
+    'BN': {
+      'wilayah': 'Bangka Belitung',
+      'detail': 'Seluruh Provinsi Bangka Belitung'
+    },
+    'BP': {
+      'wilayah': 'Kepulauan Riau',
+      'detail': 'Batam, Tanjung Pinang, Natuna, Lingga, Karimun'
+    },
     'BV': {'wilayah': 'Sumatera Selatan', 'detail': 'Palembang'},
-    'D': {'wilayah': 'Jawa Barat', 'detail': 'Bandung Kota, Bandung Kabupaten, Cimahi'},
-    'DA': {'wilayah': 'Kalimantan Selatan', 'detail': 'Seluruh Provinsi Kalimantan Selatan'},
-    'DB': {'wilayah': 'Sulawesi Utara', 'detail': 'Manado, Kotamobagu, Bolaang Mongondow'},
-    'DC': {'wilayah': 'Sulawesi Barat', 'detail': 'Seluruh Provinsi Sulawesi Barat'},
-    'DD': {'wilayah': 'Sulawesi Selatan', 'detail': 'Bone, Sinjai, Bulukumba, Bantaeng'},
+    'D': {
+      'wilayah': 'Jawa Barat',
+      'detail': 'Bandung Kota, Bandung Kabupaten, Cimahi'
+    },
+    'DA': {
+      'wilayah': 'Kalimantan Selatan',
+      'detail': 'Seluruh Provinsi Kalimantan Selatan'
+    },
+    'DB': {
+      'wilayah': 'Sulawesi Utara',
+      'detail': 'Manado, Kotamobagu, Bolaang Mongondow'
+    },
+    'DC': {
+      'wilayah': 'Sulawesi Barat',
+      'detail': 'Seluruh Provinsi Sulawesi Barat'
+    },
+    'DD': {
+      'wilayah': 'Sulawesi Selatan',
+      'detail': 'Bone, Sinjai, Bulukumba, Bantaeng'
+    },
     'DE': {'wilayah': 'Maluku', 'detail': 'Seluruh Provinsi Maluku'},
-    'DG': {'wilayah': 'Sulawesi Selatan', 'detail': 'Gowa, Takalar, Jeneponto'},
+    'DG': {
+      'wilayah': 'Sulawesi Selatan',
+      'detail': 'Gowa, Takalar, Jeneponto'
+    },
     'DH': {'wilayah': 'NTT', 'detail': 'Kupang'},
     'DK': {'wilayah': 'Bali', 'detail': 'Seluruh Provinsi Bali'},
-    'DL': {'wilayah': 'Sulawesi Utara', 'detail': 'Sitaro, Sangihe, Talaud'},
+    'DL': {
+      'wilayah': 'Sulawesi Utara',
+      'detail': 'Sitaro, Sangihe, Talaud'
+    },
     'DM': {'wilayah': 'Gorontalo', 'detail': 'Seluruh Provinsi Gorontalo'},
-    'DN': {'wilayah': 'Sulawesi Tengah', 'detail': 'Seluruh Provinsi Sulawesi Tengah'},
+    'DN': {
+      'wilayah': 'Sulawesi Tengah',
+      'detail': 'Seluruh Provinsi Sulawesi Tengah'
+    },
     'DP': {'wilayah': 'Sulawesi Selatan', 'detail': 'Kepulauan Selayar'},
-    'DT': {'wilayah': 'Sulawesi Tenggara', 'detail': 'Seluruh Provinsi Sulawesi Tenggara'},
+    'DT': {
+      'wilayah': 'Sulawesi Tenggara',
+      'detail': 'Seluruh Provinsi Sulawesi Tenggara'
+    },
     'DW': {'wilayah': 'Sulawesi Selatan', 'detail': 'Makassar'},
-    'E': {'wilayah': 'Jawa Barat', 'detail': 'Cirebon, Indramayu, Majalengka, Kuningan'},
+    'E': {
+      'wilayah': 'Jawa Barat',
+      'detail': 'Cirebon, Indramayu, Majalengka, Kuningan'
+    },
     'EA': {'wilayah': 'NTB', 'detail': 'Sumbawa'},
     'EB': {'wilayah': 'NTT', 'detail': 'Flores, Ende, Manggarai'},
     'ED': {'wilayah': 'NTT', 'detail': 'Sumba'},
-    'F': {'wilayah': 'Jawa Barat', 'detail': 'Bogor, Cianjur, Sukabumi'},
-    'G': {'wilayah': 'Jawa Tengah', 'detail': 'Pekalongan, Batang, Pemalang, Tegal, Brebes'},
-    'H': {'wilayah': 'Jawa Tengah', 'detail': 'Semarang, Kendal, Demak, Grobogan, Salatiga'},
-    'K': {'wilayah': 'Jawa Tengah', 'detail': 'Pati, Kudus, Jepara, Rembang, Blora'},
-    'KB': {'wilayah': 'Kalimantan Barat', 'detail': 'Seluruh Provinsi Kalimantan Barat'},
-    'KH': {'wilayah': 'Kalimantan Tengah', 'detail': 'Seluruh Provinsi Kalimantan Tengah'},
-    'KT': {'wilayah': 'Kalimantan Timur', 'detail': 'Seluruh Provinsi Kalimantan Timur'},
-    'KU': {'wilayah': 'Kalimantan Utara', 'detail': 'Seluruh Provinsi Kalimantan Utara'},
+    'F': {
+      'wilayah': 'Jawa Barat',
+      'detail': 'Bogor, Cianjur, Sukabumi'
+    },
+    'G': {
+      'wilayah': 'Jawa Tengah',
+      'detail': 'Pekalongan, Batang, Pemalang, Tegal, Brebes'
+    },
+    'H': {
+      'wilayah': 'Jawa Tengah',
+      'detail': 'Semarang, Kendal, Demak, Grobogan, Salatiga'
+    },
+    'K': {
+      'wilayah': 'Jawa Tengah',
+      'detail': 'Pati, Kudus, Jepara, Rembang, Blora'
+    },
+    'KB': {
+      'wilayah': 'Kalimantan Barat',
+      'detail': 'Seluruh Provinsi Kalimantan Barat'
+    },
+    'KH': {
+      'wilayah': 'Kalimantan Tengah',
+      'detail': 'Seluruh Provinsi Kalimantan Tengah'
+    },
+    'KT': {
+      'wilayah': 'Kalimantan Timur',
+      'detail': 'Seluruh Provinsi Kalimantan Timur'
+    },
+    'KU': {
+      'wilayah': 'Kalimantan Utara',
+      'detail': 'Seluruh Provinsi Kalimantan Utara'
+    },
     'L': {'wilayah': 'Jawa Timur', 'detail': 'Surabaya'},
-    'M': {'wilayah': 'Jawa Timur', 'detail': 'Madura: Bangkalan, Sampang, Pamekasan, Sumenep'},
-    'N': {'wilayah': 'Jawa Timur', 'detail': 'Malang, Batu, Lumajang, Pasuruan'},
-    'P': {'wilayah': 'Jawa Timur', 'detail': 'Besuki: Situbondo, Bondowoso, Banyuwangi, Jember'},
+    'M': {
+      'wilayah': 'Jawa Timur',
+      'detail': 'Madura: Bangkalan, Sampang, Pamekasan, Sumenep'
+    },
+    'N': {
+      'wilayah': 'Jawa Timur',
+      'detail': 'Malang, Batu, Lumajang, Pasuruan'
+    },
+    'P': {
+      'wilayah': 'Jawa Timur',
+      'detail': 'Besuki: Situbondo, Bondowoso, Banyuwangi, Jember'
+    },
     'PA': {'wilayah': 'Papua', 'detail': 'Seluruh Provinsi Papua'},
-    'PB': {'wilayah': 'Papua Barat', 'detail': 'Seluruh Provinsi Papua Barat'},
-    'R': {'wilayah': 'Jawa Tengah', 'detail': 'Banyumas: Purwokerto, Cilacap, Banjarnegara, Purbalingga'},
-    'S': {'wilayah': 'Jawa Timur', 'detail': 'Bojonegoro, Tuban, Lamongan'},
-    'T': {'wilayah': 'Jawa Barat', 'detail': 'Karawang, Purwakarta, Subang'},
+    'PB': {
+      'wilayah': 'Papua Barat',
+      'detail': 'Seluruh Provinsi Papua Barat'
+    },
+    'R': {
+      'wilayah': 'Jawa Tengah',
+      'detail': 'Banyumas: Purwokerto, Cilacap, Banjarnegara, Purbalingga'
+    },
+    'S': {
+      'wilayah': 'Jawa Timur',
+      'detail': 'Bojonegoro, Tuban, Lamongan'
+    },
+    'T': {
+      'wilayah': 'Jawa Barat',
+      'detail': 'Karawang, Purwakarta, Subang'
+    },
     'W': {'wilayah': 'Jawa Timur', 'detail': 'Sidoarjo, Gresik'},
-    'Z': {'wilayah': 'Jawa Barat', 'detail': 'Garut, Tasikmalaya, Ciamis, Pangandaran'},
-    'D': {'wilayah': 'Jawa Barat', 'detail': 'Bandung'},
+    'Z': {
+      'wilayah': 'Jawa Barat',
+      'detail': 'Garut, Tasikmalaya, Ciamis, Pangandaran'
+    },
     'DR': {'wilayah': 'NTB', 'detail': 'Lombok'},
   };
 
@@ -88,15 +203,16 @@ class _PlatNomorPageState extends State<PlatNomorPage> {
       return;
     }
 
-    // Extract letter prefix
     final match = RegExp(r'^([A-Z]{1,3})').firstMatch(raw);
     if (match == null) {
-      setState(() { _error = "Format plat tidak valid."; _result = null; });
+      setState(() {
+        _error = "Format plat tidak valid.";
+        _result = null;
+      });
       return;
     }
     final prefix = match.group(1)!;
 
-    // Try longest match first
     Map<String, String>? found;
     if (prefix.length >= 2 && _platData.containsKey(prefix.substring(0, 2))) {
       found = _platData[prefix.substring(0, 2)];
@@ -105,28 +221,37 @@ class _PlatNomorPageState extends State<PlatNomorPage> {
     }
 
     if (found == null) {
-      setState(() { _error = "Kode plat '$prefix' tidak ditemukan."; _result = null; });
+      setState(() {
+        _error = "Kode plat '$prefix' tidak ditemukan.";
+        _result = null;
+      });
       return;
     }
 
-    // Vehicle type from suffix
     final suffix = raw.substring(prefix.length);
     final numMatch = RegExp(r'\d+').firstMatch(suffix);
     final letterSuffix = suffix.replaceAll(RegExp(r'\d'), '').trim();
-    
+
     String type = 'Tidak diketahui';
     if (letterSuffix.isEmpty) {
       type = 'Kendaraan Umum / Tanpa kode';
-    } else if (['Z'].contains(letterSuffix)) {
+    } else if (letterSuffix == 'Z') {
       type = 'Kendaraan Listrik';
     } else if (int.tryParse(numMatch?.group(0) ?? '') != null) {
       final num = int.parse(numMatch!.group(0)!);
-      if (num <= 1999) type = 'Mobil Penumpang';
-      else if (num <= 2999) type = 'Sepeda Motor';
-      else if (num <= 4999) type = 'Mobil Penumpang';
-      else if (num <= 6999) type = 'Bus';
-      else if (num <= 8999) type = 'Truk / Kendaraan Niaga';
-      else type = 'Kendaraan Khusus';
+      if (num <= 1999) {
+        type = 'Mobil Penumpang';
+      } else if (num <= 2999) {
+        type = 'Sepeda Motor';
+      } else if (num <= 4999) {
+        type = 'Mobil Penumpang';
+      } else if (num <= 6999) {
+        type = 'Bus';
+      } else if (num <= 8999) {
+        type = 'Truk / Kendaraan Niaga';
+      } else {
+        type = 'Kendaraan Khusus';
+      }
     }
 
     setState(() {
@@ -291,7 +416,6 @@ class _PlatNomorPageState extends State<PlatNomorPage> {
                 ),
                 child: Column(
                   children: [
-                    // Plat display
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 24, vertical: 10),

@@ -1,12 +1,24 @@
+// info_page.dart — NEO-BRUTALISM COLORFUL (FULL)
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'urlpanel/constants.dart';
 
+class _C {
+  static const bg         = Color(0xFFF4F4F0);
+  static const white      = Color(0xFFFFFFFF);
+  static const black      = Color(0xFF000000);
+  static const yellow     = Color(0xFFFFD600);
+  static const green      = Color(0xFF00E676);
+  static const pink       = Color(0xFFFF4081);
+  static const blue       = Color(0xFF2979FF);
+  static const red        = Color(0xFFFF1744);
+  static const orange     = Color(0xFFFF9100);
+}
+
 class InfoPage extends StatefulWidget {
   final String sessionKey;
-
   const InfoPage({super.key, required this.sessionKey});
 
   @override
@@ -14,30 +26,17 @@ class InfoPage extends StatefulWidget {
 }
 
 class _InfoPageState extends State<InfoPage> {
-  // --- State Data ---
-  Map<String, dynamic>? serverInfo;
   bool isLoading = true;
-
-  // API Status State
   bool isApiOnline = false;
   int apiPingMs = 0;
-  Color apiStatusColor = Colors.grey;
+  Color apiStatusColor = Colors.black54;
   String apiStatusText = "Checking...";
   Timer? _pingTimer;
-
-  // --- TEMA WARNA MERAH (Consistent) ---
-  final Color bgDark = const Color(0xFF121212); // Dark background (Abu-abu Gelap)
-  final Color primaryRed = const Color(0xFF9E9E9E); // Primary Silver
-  final Color accentRed = const Color(0xFFE0E0E0); // Bright accent Silver
-  final Color primaryWhite = Colors.white;
-  final Color textGrey = Colors.grey.shade400;
-  final Color cardGlass = Colors.white.withOpacity(0.05);
-  final Color borderGlass = Colors.white.withOpacity(0.1);
 
   @override
   void initState() {
     super.initState();
-    _fetchServerInfo(); // Fetch info (optional logic if needed later)
+    _fetchServerInfo();
     _startApiPingLoop();
   }
 
@@ -47,128 +46,101 @@ class _InfoPageState extends State<InfoPage> {
     super.dispose();
   }
 
-  // Fetch data config dari server (Disimpan untuk logic server status)
   Future<void> _fetchServerInfo() async {
     try {
-      final res = await http.get(
-        Uri.parse('$kServerBaseUrl/getServerInfo?key=${widget.sessionKey}'),
-      );
-      if (res.statusCode == 200) {
-        setState(() {
-          serverInfo = jsonDecode(res.body);
-          isLoading = false;
-        });
-      } else {
-        setState(() {
-          isLoading = false;
-        });
-      }
-    } catch (e) {
-      setState(() {
-        isLoading = false;
-      });
+      await http.get(Uri.parse(
+          '$kServerBaseUrl/getServerInfo?key=${widget.sessionKey}'));
+      if (mounted) setState(() => isLoading = false);
+    } catch (_) {
+      if (mounted) setState(() => isLoading = false);
     }
   }
 
-  // Loop Ping API setiap 5 detik
   void _startApiPingLoop() {
     _checkApiPing();
-    _pingTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      _checkApiPing();
-    });
+    _pingTimer =
+        Timer.periodic(const Duration(seconds: 5), (_) => _checkApiPing());
   }
 
   Future<void> _checkApiPing() async {
     final start = DateTime.now();
     try {
-      final res = await http.get(
-        Uri.parse('$kServerBaseUrl/ping?key=${widget.sessionKey}'),
-      ).timeout(const Duration(seconds: 3));
-
-      final end = DateTime.now();
-      final duration = end.difference(start).inMilliseconds;
-
+      final res = await http
+          .get(Uri.parse('$kServerBaseUrl/ping?key=${widget.sessionKey}'))
+          .timeout(const Duration(seconds: 3));
+      final duration = DateTime.now().difference(start).inMilliseconds;
       if (res.statusCode == 200) {
-        setState(() {
-          isApiOnline = true;
-          apiPingMs = duration;
-          if (duration < 200) {
-            apiStatusColor = Colors.greenAccent;
-          } else if (duration < 500) {
-            apiStatusColor = Colors.amber;
-          } else {
-            apiStatusColor = Colors.orangeAccent;
-          }
-          apiStatusText = "Online (${duration}ms)";
-        });
-      } else {
-        throw Exception("Failed");
+        if (mounted) {
+          setState(() {
+            isApiOnline = true;
+            apiPingMs = duration;
+            apiStatusColor = duration < 200
+                ? _C.green
+                : (duration < 500 ? _C.yellow : _C.orange);
+            apiStatusText = "Online (${duration}ms)";
+          });
+        }
       }
-    } catch (e) {
-      setState(() {
-        isApiOnline = false;
-        apiPingMs = 0;
-        apiStatusColor = Colors.redAccent;
-        apiStatusText = "Offline";
-      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          isApiOnline = false;
+          apiPingMs = 0;
+          apiStatusColor = _C.red;
+          apiStatusText = "Offline";
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Jika loading server info tampilkan loader
     if (isLoading) {
-      return Scaffold(
-        backgroundColor: bgDark,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          automaticallyImplyLeading: false,
-          title: const Text("Info", style: TextStyle(color: Colors.white)),
-        ),
-        body: const Center(
-          child: CircularProgressIndicator(color: Color(0xFFFF5252)),
-        ),
+      return const Scaffold(
+        backgroundColor: _C.bg,
+        body: Center(child: CircularProgressIndicator(color: _C.black)),
       );
     }
 
-    // Data Peraturan
-    final List<Map<String, String>> rulesList = [
+    final rulesList = [
       {
         "title": "Larangan Barter Akun",
-        "desc": "Akun tidak boleh ditukar dengan barang, jasa, atau akun lain dalam bentuk apa pun."
+        "desc": "Akun tidak boleh ditukar dengan barang, jasa, atau akun lain."
       },
       {
         "title": "Larangan Membagikan Akun",
-        "desc": "Setiap akun bersifat pribadi dan hanya boleh digunakan oleh pemilik akun yang terdaftar."
+        "desc":
+            "Setiap akun bersifat pribadi dan hanya boleh digunakan oleh pemiliknya."
       },
       {
         "title": "Larangan Menjual Akun",
-        "desc": "Member TIDAK diperbolehkan menjual akun. Penjualan akun hanya boleh dilakukan oleh role yang diizinkan secara resmi."
+        "desc": "Member TIDAK diperbolehkan menjual akun."
       },
       {
         "title": "Larangan Jual Durasi Ilegal",
-        "desc": "Dilarang menjual akses harian, mingguan, trial, atau sejenisnya di luar ketentuan yang telah ditetapkan."
+        "desc": "Dilarang menjual akses harian di luar ketentuan SYAHID."
       },
       {
         "title": "Larangan Banting Harga",
-        "desc": "Dilarang merusak atau menurunkan harga yang telah ditentukan (banting harga) di bawah ketentuan SYAHID PROJECT."
+        "desc": "Dilarang merusak atau menurunkan harga di bawah ketentuan."
       },
     ];
 
     return Scaffold(
-      backgroundColor: bgDark,
+      backgroundColor: _C.bg,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: _C.white,
         elevation: 0,
         automaticallyImplyLeading: false,
         centerTitle: true,
+        shape: const Border(bottom: BorderSide(color: _C.black, width: 4)),
         title: const Text(
           "PERATURAN & INFO",
           style: TextStyle(
-            color: Colors.white,
+            color: _C.black,
             fontFamily: 'Orbitron',
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.5,
           ),
         ),
       ),
@@ -177,38 +149,64 @@ class _InfoPageState extends State<InfoPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. API STATUS (Compact di atas)
-            _buildCompactApiStatus(),
-
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: _C.white,
+                border: Border.all(color: _C.black, width: 3),
+                boxShadow: [
+                  BoxShadow(color: apiStatusColor, offset: const Offset(4, 4))
+                ],
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: apiStatusColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _C.black, width: 2),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    "SYSTEM: ${apiStatusText.toUpperCase()}",
+                    style: const TextStyle(
+                      color: _C.black,
+                      fontSize: 12,
+                      fontFamily: 'ShareTechMono',
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: 20),
-
-            // 2. HEADER PERATURAN
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: primaryRed.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(8),
+                    color: _C.yellow,
+                    border: Border.all(color: _C.black, width: 3),
                   ),
-                  child: const Icon(Icons.gavel, color: Color(0xFFFF5252), size: 20),
+                  child: const Icon(Icons.gavel, color: _C.black, size: 22),
                 ),
                 const SizedBox(width: 12),
                 const Text(
                   "PERATURAN PENGGUNA",
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                    color: _C.black,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
                     fontFamily: 'Orbitron',
                   ),
                 ),
               ],
             ),
-
             const SizedBox(height: 16),
-
-            // 3. LIST PERATURAN
             ...rulesList.asMap().entries.map((entry) {
               int index = entry.key + 1;
               Map<String, String> rule = entry.value;
@@ -217,50 +215,50 @@ class _InfoPageState extends State<InfoPage> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: cardGlass,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: borderGlass),
+                    color: _C.white,
+                    border: Border.all(color: _C.black, width: 3),
+                    boxShadow: const [
+                      BoxShadow(color: _C.blue, offset: Offset(4, 4))
+                    ],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: accentRed.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: accentRed.withOpacity(0.4)),
-                            ),
-                            child: Text(
-                              "Rule $index",
-                              style: TextStyle(
-                                color: accentRed,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'Orbitron',
-                              ),
-                            ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: _C.pink,
+                          border: Border.all(color: _C.black, width: 2),
+                        ),
+                        child: Text(
+                          "RULE $index",
+                          style: const TextStyle(
+                            color: _C.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Orbitron',
                           ),
-                        ],
+                        ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       Text(
                         rule['title']!,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: _C.black,
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
+                          fontFamily: 'Orbitron',
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         rule['desc']!,
-                        style: TextStyle(
-                          color: textGrey,
+                        style: const TextStyle(
+                          color: Colors.black54,
                           fontSize: 13,
                           height: 1.4,
+                          fontFamily: 'ShareTechMono',
                         ),
                       ),
                     ],
@@ -268,44 +266,29 @@ class _InfoPageState extends State<InfoPage> {
                 ),
               );
             }).toList(),
-
-            const SizedBox(height: 24),
-
-            // 4. SANKSI (Red Warning Box)
+            const SizedBox(height: 20),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.red.withOpacity(0.1),
-                    primaryRed.withOpacity(0.2),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: accentRed.withOpacity(0.5), width: 1.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: accentRed.withOpacity(0.1),
-                    blurRadius: 10,
-                    spreadRadius: 2,
-                  ),
+                color: _C.red,
+                border: Border.all(color: _C.black, width: 4),
+                boxShadow: const [
+                  BoxShadow(color: _C.black, offset: Offset(6, 6))
                 ],
               ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.warning_amber_rounded, color: accentRed, size: 28),
+                      const Icon(Icons.warning_amber_rounded,
+                          color: _C.white, size: 28),
                       const SizedBox(width: 10),
                       const Text(
                         "SANKSI",
                         style: TextStyle(
-                          color: Color(0xFFFF5252),
+                          color: _C.white,
                           fontSize: 22,
                           fontWeight: FontWeight.w900,
                           fontFamily: 'Orbitron',
@@ -315,99 +298,59 @@ class _InfoPageState extends State<InfoPage> {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    "Jika pengguna terbukti melanggar salah satu peraturan di atas:",
-                    style: TextStyle(color: Colors.white70, fontSize: 14),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    "Akun akan DIHAPUS secara permanen 🚫",
+                    "Jika melanggar, akun akan DIHAPUS PERMANEN",
                     style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
+                      color: _C.white,
+                      fontSize: 14,
                       fontWeight: FontWeight.bold,
+                      fontFamily: 'ShareTechMono',
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   const Text(
-                    "Tanpa pengembalian akun, saldo, atau kompensasi apa pun ‼️",
+                    "Tanpa pengembalian akun, saldo, atau kompensasi apapun!",
                     style: TextStyle(
-                      color: Color(0xFFFF5252),
+                      color: _C.yellow,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
+                      fontFamily: 'ShareTechMono',
                     ),
                     textAlign: TextAlign.center,
                   ),
                 ],
               ),
             ),
-
             const SizedBox(height: 24),
-
-            // 5. FOOTER DISCLAIMER
             Center(
-              child: Column(
-                children: [
-                  Icon(Icons.shield_moon_rounded, color: accentRed, size: 30),
-                  const SizedBox(height: 12),
-                  Text(
-                    "Peraturan ini dibuat untuk menjaga keamanan, kenyamanan, dan kestabilan ekosistem Syahid App. Dengan menggunakan aplikasi ini, pengguna dianggap telah menyetujui seluruh peraturan di atas.",
-                    style: TextStyle(
-                      color: textGrey,
-                      fontSize: 12,
-                      fontStyle: FontStyle.italic,
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: _C.white,
+                  border: Border.all(color: _C.black, width: 3),
+                ),
+                child: const Column(
+                  children: [
+                    Icon(Icons.shield_moon_rounded,
+                        color: _C.black, size: 30),
+                    SizedBox(height: 8),
+                    Text(
+                      "Dengan menggunakan aplikasi ini, pengguna dianggap telah menyetujui seluruh peraturan di atas.",
+                      style: TextStyle(
+                        color: Colors.black54,
+                        fontSize: 12,
+                        fontStyle: FontStyle.italic,
+                        fontFamily: 'ShareTechMono',
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    height: 4,
-                    width: 100,
-                    decoration: BoxDecoration(
-                      color: accentRed,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
+                  ],
+                ),
               ),
             ),
+            const SizedBox(height: 20),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildCompactApiStatus() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: cardGlass,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderGlass),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: apiStatusColor,
-              shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: apiStatusColor.withOpacity(0.5), blurRadius: 5)],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            "System Status: ${apiStatusText.toUpperCase()}",
-            style: TextStyle(
-              color: textGrey,
-              fontSize: 13,
-              fontFamily: 'ShareTechMono',
-            ),
-          ),
-        ],
       ),
     );
   }

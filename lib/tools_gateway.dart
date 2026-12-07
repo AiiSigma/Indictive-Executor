@@ -1,4 +1,4 @@
-import 'dart:ui';
+// tools_gateway.dart — NEO-BRUTALISM COLORFUL (FULL FIX)
 import 'package:flutter/material.dart';
 import 'manage_server.dart';
 import 'wifi_internal.dart';
@@ -30,6 +30,20 @@ import 'speed_test.dart';
 import 'whois_page.dart';
 import 'hoxten_controller.dart';
 
+class _C {
+  static const bg      = Color(0xFFF4F4F0);
+  static const white   = Color(0xFFFFFFFF);
+  static const black   = Color(0xFF000000);
+  static const yellow  = Color(0xFFFFD600);
+  static const green   = Color(0xFF00E676);
+  static const pink    = Color(0xFFFF4081);
+  static const purple  = Color(0xFF7C4DFF);
+  static const blue    = Color(0xFF2979FF);
+  static const orange  = Color(0xFFFF9100);
+  static const cyan    = Color(0xFF00E5FF);
+  static const red     = Color(0xFFFF1744);
+}
+
 class ToolsPage extends StatelessWidget {
   final String sessionKey;
   final String userRole;
@@ -42,17 +56,6 @@ class ToolsPage extends StatelessWidget {
     required this.listDoos,
   });
 
-  // ===== SILVER / DARK COLOR PALETTE =====
-  static const Color primaryDark   = Color(0xFF000000); // Hitam Pekat
-  static const Color cardDark      = Color(0xFF121212); // Abu Sangat Gelap
-  static const Color cardDark2     = Color(0xFF1A1A1A); // Abu Gelap
-  static const Color primarySilver = Color(0xFF424242); // Silver Utama
-  static const Color accentSilver  = Color(0xFFE0E0E0); // Silver Terang
-  static const Color lightSilver   = Color(0xFFBDBDBD); // Silver Muda
-  static const Color primaryWhite  = Colors.white;
-  static const Color accentGrey    = Color(0xFF9E9E9E);
-
-  // Tool counts per category
   static const Map<String, int> _toolCounts = {
     'DDoS Tools': 2,
     'Network': 3,
@@ -69,58 +72,32 @@ class ToolsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final totalTools = _toolCounts.values.fold(0, (a, b) => a + b);
     return Scaffold(
-      backgroundColor: primaryDark,
+      backgroundColor: _C.bg,
       body: SafeArea(
         child: Column(
           children: [
-            // ── HEADER ───────────────────────────────────────
+            // HEADER BRUTAL
             Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+              margin: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    primarySilver.withOpacity(0.55), // Silver Gradient
-                    accentSilver.withOpacity(0.3),
-                    cardDark2,
-                  ],
-                ),
-                borderRadius: const BorderRadius.only(
-                  bottomLeft: Radius.circular(28),
-                  bottomRight: Radius.circular(28),
-                ),
-                border: Border(
-                  bottom: BorderSide(color: lightSilver.withOpacity(0.25), width: 1),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: primarySilver.withOpacity(0.35),
-                    blurRadius: 20, offset: const Offset(0, 8),
-                  ),
+                color: _C.white,
+                border: Border.all(color: _C.black, width: 4),
+                boxShadow: const [
+                  BoxShadow(color: _C.purple, offset: Offset(6, 6)),
                 ],
               ),
               child: Row(
                 children: [
-                  // Icon box
                   Container(
-                    width: 56, height: 56,
+                    width: 56,
+                    height: 56,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [primarySilver, accentSilver],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: accentSilver.withOpacity(0.4),
-                          blurRadius: 12,
-                        ),
-                      ],
+                      color: _C.yellow,
+                      border: Border.all(color: _C.black, width: 3),
                     ),
-                    child: const Icon(Icons.tune_rounded, color: Colors.black, size: 28), // Icon Hitam
+                    child: const Icon(Icons.tune_rounded,
+                        color: _C.black, size: 30),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -128,42 +105,41 @@ class ToolsPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          "Tools Dashboard",
+                          "TOOLS DASHBOARD",
                           style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 20,
+                            color: _C.black,
+                            fontSize: 16,
                             fontFamily: 'Orbitron',
                             fontWeight: FontWeight.w900,
-                            letterSpacing: 0.5,
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
+                        const Text(
                           "Security & OSINT Suite",
                           style: TextStyle(
-                            color: lightSilver.withOpacity(0.85),
+                            color: Colors.black54, // ✅ FIX
                             fontSize: 12,
                             fontFamily: 'ShareTechMono',
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  // Badge total tools
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.35),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: lightSilver.withOpacity(0.5), width: 1),
+                      color: _C.green,
+                      border: Border.all(color: _C.black, width: 2),
                     ),
                     child: Text(
-                      "$totalTools tools",
+                      "$totalTools",
                       style: const TextStyle(
-                        color: lightSilver,
-                        fontSize: 12,
+                        color: _C.black,
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'ShareTechMono',
+                        fontFamily: 'Orbitron',
                       ),
                     ),
                   ),
@@ -171,10 +147,10 @@ class ToolsPage extends StatelessWidget {
               ),
             ),
 
-            // ── CATEGORY GRID ────────────────────────────────
+            // GRID
             Expanded(
               child: GridView.count(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 crossAxisCount: 2,
                 crossAxisSpacing: 14,
                 mainAxisSpacing: 14,
@@ -184,63 +160,63 @@ class ToolsPage extends StatelessWidget {
                     icon: Icons.flash_on_rounded,
                     title: "DDoS Tools",
                     subtitle: "Attack & Server",
-                    accentColor: const Color(0xFFFF1744),
+                    accentColor: _C.red,
                     onTap: () => _showDDoSTools(context),
                   ),
                   _buildToolCard(
                     icon: Icons.wifi_tethering_rounded,
                     title: "Network",
                     subtitle: "WiFi & Spam",
-                    accentColor: const Color(0xFFFFAB00),
+                    accentColor: _C.orange,
                     onTap: () => _showNetworkTools(context),
                   ),
                   _buildToolCard(
                     icon: Icons.manage_search_rounded,
                     title: "OSINT",
                     subtitle: "Investigation",
-                    accentColor: accentSilver, // Silver
+                    accentColor: _C.cyan,
                     onTap: () => _showOSINTTools(context),
                   ),
                   _buildToolCard(
                     icon: Icons.cloud_download_rounded,
                     title: "Downloader",
                     subtitle: "Social Media",
-                    accentColor: const Color(0xFF00E5FF),
+                    accentColor: _C.blue,
                     onTap: () => _showDownloaderTools(context),
                   ),
                   _buildToolCard(
                     icon: Icons.handyman_rounded,
                     title: "Utilities",
                     subtitle: "Extra Tools",
-                    accentColor: const Color(0xFF69FF47),
+                    accentColor: _C.green,
                     onTap: () => _showUtilityTools(context),
                   ),
                   _buildToolCard(
                     icon: Icons.shield_rounded,
                     title: "Security",
                     subtitle: "Breach & Scan",
-                    accentColor: const Color(0xFFFF6D00),
+                    accentColor: _C.pink,
                     onTap: () => _showSecurityTools(context),
                   ),
                   _buildToolCard(
                     icon: Icons.sports_esports_rounded,
                     title: "Games",
                     subtitle: "Mini Games",
-                    accentColor: const Color(0xFFFFD600),
+                    accentColor: _C.yellow,
                     onTap: () => _showGames(context),
                   ),
                   _buildToolCard(
                     icon: Icons.transform_rounded,
                     title: "Converter",
                     subtitle: "Text & Units",
-                    accentColor: lightSilver, // Silver
+                    accentColor: _C.purple,
                     onTap: () => _showConverterTools(context),
                   ),
                   _buildToolCard(
                     icon: Icons.rocket_launch_rounded,
                     title: "Quick Access",
                     subtitle: "Favorites & History",
-                    accentColor: const Color(0xFF40C4FF),
+                    accentColor: _C.blue,
                     onTap: () => _showQuickAccess(context),
                   ),
                 ],
@@ -270,424 +246,121 @@ class ToolsPage extends StatelessWidget {
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
-            color: cardDark,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: accentColor.withOpacity(0.25), width: 1.2),
-            boxShadow: [
-              BoxShadow(
-                color: accentColor.withOpacity(0.12),
-                blurRadius: 14, offset: const Offset(0, 6),
-              ),
+            color: accentColor,
+            border: Border.all(color: _C.black, width: 4),
+            boxShadow: const [
+              BoxShadow(color: _C.black, offset: Offset(4, 4)),
             ],
           ),
-          child: Stack(
-            children: [
-              // Subtle glow top-left
-              Positioned(
-                top: -20, left: -20,
-                child: Container(
-                  width: 80, height: 80,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: accentColor.withOpacity(0.07),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: _C.white,
+                        border: Border.all(color: _C.black, width: 3),
+                      ),
+                      child: Icon(icon, color: _C.black, size: 24),
+                    ),
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: const BoxDecoration(
+                        color: _C.black,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: Text(
+                          "$count",
+                          style: const TextStyle(
+                            color: _C.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Orbitron',
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: _C.black,
+                    fontSize: 15,
+                    fontFamily: 'Orbitron',
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Row: icon box + count badge
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: accentColor.withOpacity(0.18),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(
-                              color: accentColor.withOpacity(0.35), width:1),
-                          ),
-                          child: Icon(icon, color: accentColor, size: 24),
-                        ),
-                        Container(
-                          width: 28, height: 28,
-                          decoration: BoxDecoration(
-                            color: accentColor.withOpacity(0.2),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: accentColor.withOpacity(0.5), width: 1),
-                          ),
-                          child: Center(
-                            child: Text(
-                              "$count",
-                              style: TextStyle(
-                                color: accentColor,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                fontFamily: 'ShareTechMono',
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    // Title
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontFamily: 'Orbitron',
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height:3),
-                    // Subtitle
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: Colors.white54,
-                        fontSize: 11,
-                        fontFamily: 'ShareTechMono',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    // Accent line bottom
-                    Container(
-                      height: 3,
-                      width: 36,
-                      decoration: BoxDecoration(
-                        color: accentColor,
-                        borderRadius: BorderRadius.circular(2),
-                        boxShadow: [
-                          BoxShadow(
-                            color: accentColor.withOpacity(0.5),
-                            blurRadius: 6,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 4),
+                const Text(
+                  "Tap to open", // ✅ FIX: ganti dari `subtitle` + `_C.black87`
+                  style: TextStyle(
+                    color: Colors.black87, // ✅ FIX
+                    fontSize: 11,
+                    fontFamily: 'ShareTechMono',
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  void _showQuickAccess(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.7,
-        decoration: BoxDecoration(
-          color: cardDark,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(30),
-            topRight: Radius.circular(30),
+  // ── BOTTOM SHEETS NEO-BRUTALISM ──
+  Widget _brutalSheet(BuildContext context, String title, IconData icon,
+      Color accent, List<Widget> options) {
+    return Container(
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.8),
+      decoration: const BoxDecoration(
+        color: _C.bg,
+        border: Border(top: BorderSide(color: _C.black, width: 4)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: accent,
+              border: Border.all(color: _C.black, width: 3),
+              boxShadow: const [
+                BoxShadow(color: _C.black, offset: Offset(4, 4)),
+              ],
+            ),
+            child: Row(
+              children: [
+                Icon(icon, color: _C.black, size: 24),
+                const SizedBox(width: 12),
+                Text(title,
+                    style: const TextStyle(
+                      color: _C.black,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      fontFamily: 'Orbitron',
+                    )),
+              ],
+            ),
           ),
-          border: Border.all(color: primarySilver.withOpacity(0.3)),
-          boxShadow: [
-            BoxShadow(color: primarySilver.withOpacity(0.2), blurRadius: 20, spreadRadius: 5),
-          ],
-        ),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [primarySilver, accentSilver], begin: Alignment.centerLeft, end: Alignment.centerRight),
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.rocket_launch, color: Colors.black), // Icon Hitam
-                  const SizedBox(width: 12),
-                  Text("Quick Access", style: TextStyle(color: Colors.black, fontSize: 20, fontFamily: 'Orbitron', fontWeight: FontWeight.bold)),
-                ],
-              ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              child: Column(children: options),
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    _buildToolOption(
-                      icon: Icons.history_rounded,
-                      label: "Riwayat Aktivitas",
-                      color: lightSilver,
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => RiwayatPage(sessionKey: sessionKey, role: userRole)));
-                      },
-                    ),
-                    _buildToolOption(icon: Icons.star, label: "Favorites (Coming Soon)", color: lightSilver, onTap: () => _showComingSoon(context)),
-                    _buildToolOption(icon: Icons.settings, label: "Settings (Coming Soon)", color: lightSilver, onTap: () => _showComingSoon(context)),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showDDoSTools(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.7,
-        decoration: BoxDecoration(
-          color: cardDark,
-          borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-          border: Border.all(color: primarySilver.withOpacity(0.3)),
-          boxShadow: [BoxShadow(color: primarySilver.withOpacity(0.2), blurRadius: 20, spreadRadius: 5)],
-        ),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [primarySilver, accentSilver], begin: Alignment.centerLeft, end: Alignment.centerRight),
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-              ),
-              child: Row(children: [
-                Icon(Icons.flash_on, color: Colors.black),
-                const SizedBox(width: 12),
-                Text("DDoS Tools", style: TextStyle(color: Colors.black, fontSize: 20, fontFamily: 'Orbitron', fontWeight: FontWeight.bold)),
-              ]),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    _buildToolOption(
-                      icon: Icons.flash_on, label: "Attack Panel", color: lightSilver,
-                      onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => AttackPanel(sessionKey: sessionKey, listDoos: listDoos))); },
-                    ),
-                    _buildToolOption(
-                      icon: Icons.dns, label: "Manage Server", color: lightSilver,
-                      onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => ManageServerPage(keyToken: sessionKey))); },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showNetworkTools(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.7,
-        decoration: BoxDecoration(
-          color: cardDark,
-          borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-          border: Border.all(color: primarySilver.withOpacity(0.3)),
-          boxShadow: [BoxShadow(color: primarySilver.withOpacity(0.2), blurRadius: 20, spreadRadius: 5)],
-        ),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [primarySilver, accentSilver], begin: Alignment.centerLeft, end: Alignment.centerRight),
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-              ),
-              child: Row(children: [
-                Icon(Icons.wifi, color: Colors.black),
-                const SizedBox(width: 12),
-                Text("Network Tools", style: TextStyle(color: Colors.black, fontSize: 20, fontFamily: 'Orbitron', fontWeight: FontWeight.bold)),
-              ]),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    _buildToolOption(icon: Icons.newspaper_outlined, label: "Spam NGL", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const NglPage())); }),
-                    _buildToolOption(icon: Icons.wifi_off, label: "WiFi Killer (Internal)", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const WifiKillerPage())); }),
-                    if (userRole == "vip" || userRole == "owner")
-                      _buildToolOption(icon: Icons.router, label: "WiFi Killer (External)", color: lightSilver,
-                          onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => WifiInternalPage(sessionKey: sessionKey))); }),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showOSINTTools(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.7,
-        decoration: BoxDecoration(
-          color: cardDark,
-          borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-          border: Border.all(color: primarySilver.withOpacity(0.3)),
-          boxShadow: [BoxShadow(color: primarySilver.withOpacity(0.2), blurRadius: 20, spreadRadius: 5)],
-        ),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [primarySilver, accentSilver], begin: Alignment.centerLeft, end: Alignment.centerRight),
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-              ),
-              child: Row(children: [
-                Icon(Icons.search, color: Colors.black),
-                const SizedBox(width: 12),
-                Text("OSINT Tools", style: TextStyle(color: Colors.black, fontSize: 20, fontFamily: 'Orbitron', fontWeight: FontWeight.bold)),
-              ]),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    _buildToolOption(icon: Icons.badge, label: "NIK Detail", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const NikCheckerPage())); }),
-                    _buildToolOption(icon: Icons.domain, label: "Domain OSINT", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const DomainOsintPage())); }),
-                    _buildToolOption(icon: Icons.phone_android, label: "Phone Lookup", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const PhoneLookupPage())); }),
-                    _buildToolOption(icon: Icons.manage_search, label: "WHOIS Lookup", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const WhoisPage())); }),
-                    _buildToolOption(icon: Icons.find_replace, label: "Typosquat Checker", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const TyposquatPage())); }),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showDownloaderTools(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.6,
-        decoration: BoxDecoration(
-          color: cardDark,
-          borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-          border: Border.all(color: primarySilver.withOpacity(0.3)),
-          boxShadow: [BoxShadow(color: primarySilver.withOpacity(0.2), blurRadius: 20, spreadRadius: 5)],
-        ),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [primarySilver, accentSilver], begin: Alignment.centerLeft, end: Alignment.centerRight),
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-              ),
-              child: Row(children: [
-                Icon(Icons.download, color: Colors.black),
-                const SizedBox(width: 12),
-                Text("Media Downloader", style: TextStyle(color: Colors.black, fontSize: 20, fontFamily: 'Orbitron', fontWeight: FontWeight.bold)),
-              ]),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    _buildToolOption(icon: Icons.video_library, label: "TikTok Downloader", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const TiktokDownloaderPage())); }),
-                    _buildToolOption(icon: Icons.camera_alt, label: "Instagram Downloader", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const InstagramDownloaderPage())); }),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showUtilityTools(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => Container(
-        height: MediaQuery.of(context).size.height * 0.6,
-        decoration: BoxDecoration(
-          color: cardDark,
-          borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-          border: Border.all(color: primarySilver.withOpacity(0.3)),
-          boxShadow: [BoxShadow(color: primarySilver.withOpacity(0.2), blurRadius: 20, spreadRadius: 5)],
-        ),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(colors: [primarySilver, accentSilver], begin: Alignment.centerLeft, end: Alignment.centerRight),
-                borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-              ),
-              child: Row(children: [
-                Icon(Icons.build, color: Colors.black),
-                const SizedBox(width: 12),
-                Text("Utility Tools", style: TextStyle(color: Colors.black, fontSize: 20, fontFamily: 'Orbitron', fontWeight: FontWeight.bold)),
-              ]),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    _buildToolOption(icon: Icons.qr_code, label: "QR Generator", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const QrGeneratorPage())); }),
-                    _buildToolOption(icon: Icons.public, label: "IP Geolocation", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const IpGeoPage())); }),
-                    _buildToolOption(icon: Icons.speed, label: "Speed Test", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const SpeedTestPage())); }),
-                    _buildToolOption(icon: Icons.password, label: "Password Generator", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const PasswordGeneratorPage())); }),
-                    _buildToolOption(icon: Icons.link, label: "URL Shortener", color: lightSilver,
-                        onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (_) => const UrlShortenerPage())); }),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -698,146 +371,522 @@ class ToolsPage extends StatelessWidget {
     required Color color,
     required VoidCallback onTap,
   }) {
-    return Card(
-      color: cardDark,
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15),
-        side: BorderSide(color: primarySilver.withOpacity(0.3)), // Border Silver
-      ),
-      elevation:4,
-      shadowColor: primarySilver.withOpacity(0.2),
-      child: ListTile(
-        leading: Container(
-          padding: EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: primarySilver.withOpacity(0.2),
-            shape: BoxShape.circle,
-            border: Border.all(color: primarySilver.withOpacity(0.3)),
-          ),
-          child: Icon(icon, color: color),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: _C.white,
+          border: Border.all(color: _C.black, width: 3),
+          boxShadow: [BoxShadow(color: color, offset: const Offset(4, 4))],
         ),
-        title: Text(label, style: TextStyle(color: primaryWhite, fontFamily: 'Orbitron', fontWeight: FontWeight.w500)),
-        trailing: Container(
-          padding: EdgeInsets.all(4),
-          decoration: BoxDecoration(color: primarySilver.withOpacity(0.2), shape: BoxShape.circle),
-          child: Icon(Icons.arrow_forward_ios, color: color, size: 14),
-        ),
-        onTap: onTap,
-      ),
-    );
-  }
-
-  void _showComingSoon(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
+        child: Row(
           children: [
-            Icon(Icons.hourglass_top, color: primaryWhite),
-            SizedBox(width: 8),
-            Text('Feature Coming Soon!', style: TextStyle(fontFamily: 'Orbitron', fontWeight: FontWeight.bold, color: primaryWhite)),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color,
+                border: Border.all(color: _C.black, width: 2),
+              ),
+              child: Icon(icon, color: _C.black, size: 18),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: _C.black,
+                  fontFamily: 'Orbitron',
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+            const Icon(Icons.arrow_forward_ios, color: _C.black, size: 14),
           ],
         ),
-        backgroundColor: primarySilver, // Silver SnackBar
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: Duration(seconds: 2),
       ),
     );
   }
 
-  Widget _buildSheet(BuildContext context, String title, IconData icon, List<Widget> options) {
-    return Container(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.75),
-      decoration: BoxDecoration(
-        color: cardDark,
-        borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-        border: Border.all(color: primarySilver.withOpacity(0.3)),
-        boxShadow: [BoxShadow(color: primarySilver.withOpacity(0.2), blurRadius: 20, spreadRadius: 5)],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: [primarySilver, accentSilver], begin: Alignment.centerLeft, end: Alignment.centerRight),
-              borderRadius: const BorderRadius.only(topLeft: Radius.circular(30), topRight: Radius.circular(30)),
-            ),
-            child: Row(children: [
-              Icon(icon, color: Colors.black),
-              const SizedBox(width: 12),
-              Text(title, style: TextStyle(color: Colors.black, fontSize: 20, fontFamily: 'Orbitron', fontWeight: FontWeight.bold)),
-            ]),
+  void _showQuickAccess(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) =>
+          _brutalSheet(ctx, "Quick Access", Icons.rocket_launch, _C.blue, [
+        _buildToolOption(
+          icon: Icons.history_rounded,
+          label: "Riwayat Aktivitas",
+          color: _C.cyan,
+          onTap: () {
+            Navigator.pop(ctx);
+            Navigator.push(
+                ctx,
+                MaterialPageRoute(
+                    builder: (_) =>
+                        RiwayatPage(sessionKey: sessionKey, role: userRole)));
+          },
+        ),
+        _buildToolOption(
+          icon: Icons.star,
+          label: "Favorites (Coming Soon)",
+          color: _C.yellow,
+          onTap: () => _comingSoon(ctx),
+        ),
+        _buildToolOption(
+          icon: Icons.settings,
+          label: "Settings (Coming Soon)",
+          color: _C.pink,
+          onTap: () => _comingSoon(ctx),
+        ),
+      ]),
+    );
+  }
+
+  void _showDDoSTools(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) =>
+          _brutalSheet(ctx, "DDoS Tools", Icons.flash_on, _C.red, [
+        _buildToolOption(
+          icon: Icons.flash_on,
+          label: "Attack Panel",
+          color: _C.red,
+          onTap: () {
+            Navigator.pop(ctx);
+            Navigator.push(
+                ctx,
+                MaterialPageRoute(
+                    builder: (_) => AttackPanel(
+                        sessionKey: sessionKey, listDoos: listDoos)));
+          },
+        ),
+        _buildToolOption(
+          icon: Icons.dns,
+          label: "Manage Server",
+          color: _C.orange,
+          onTap: () {
+            Navigator.pop(ctx);
+            Navigator.push(
+                ctx,
+                MaterialPageRoute(
+                    builder: (_) =>
+                        ManageServerPage(keyToken: sessionKey)));
+          },
+        ),
+      ]),
+    );
+  }
+
+  void _showNetworkTools(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) =>
+          _brutalSheet(ctx, "Network Tools", Icons.wifi, _C.orange, [
+        _buildToolOption(
+          icon: Icons.newspaper_outlined,
+          label: "Spam NGL",
+          color: _C.pink,
+          onTap: () {
+            Navigator.pop(ctx);
+            Navigator.push(
+                ctx, MaterialPageRoute(builder: (_) => const NglPage()));
+          },
+        ),
+        _buildToolOption(
+          icon: Icons.wifi_off,
+          label: "WiFi Killer (Internal)",
+          color: _C.red,
+          onTap: () {
+            Navigator.pop(ctx);
+            Navigator.push(ctx,
+                MaterialPageRoute(builder: (_) => const WifiKillerPage()));
+          },
+        ),
+        if (userRole == "vip" || userRole == "owner")
+          _buildToolOption(
+            icon: Icons.router,
+            label: "WiFi Killer (External)",
+            color: _C.purple,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(
+                  ctx,
+                  MaterialPageRoute(
+                      builder: (_) =>
+                          WifiInternalPage(sessionKey: sessionKey)));
+            },
           ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(children: options),
-            ),
-          ),
-        ],
-      ),
+      ]),
+    );
+  }
+
+  void _showOSINTTools(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) =>
+          _brutalSheet(ctx, "OSINT Tools", Icons.search, _C.cyan, [
+        _buildToolOption(
+            icon: Icons.badge,
+            label: "NIK Detail",
+            color: _C.cyan,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const NikCheckerPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.domain,
+            label: "Domain OSINT",
+            color: _C.blue,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const DomainOsintPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.phone_android,
+            label: "Phone Lookup",
+            color: _C.green,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const PhoneLookupPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.manage_search,
+            label: "WHOIS Lookup",
+            color: _C.yellow,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const WhoisPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.find_replace,
+            label: "Typosquat Checker",
+            color: _C.pink,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const TyposquatPage()));
+            }),
+      ]),
+    );
+  }
+
+  void _showDownloaderTools(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) =>
+          _brutalSheet(ctx, "Downloader", Icons.download, _C.blue, [
+        _buildToolOption(
+            icon: Icons.video_library,
+            label: "TikTok Downloader",
+            color: _C.pink,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(
+                  ctx,
+                  MaterialPageRoute(
+                      builder: (_) => const TiktokDownloaderPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.camera_alt,
+            label: "Instagram Downloader",
+            color: _C.purple,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(
+                  ctx,
+                  MaterialPageRoute(
+                      builder: (_) => const InstagramDownloaderPage()));
+            }),
+      ]),
+    );
+  }
+
+  void _showUtilityTools(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) =>
+          _brutalSheet(ctx, "Utilities", Icons.build, _C.green, [
+        _buildToolOption(
+            icon: Icons.qr_code,
+            label: "QR Generator",
+            color: _C.green,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const QrGeneratorPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.public,
+            label: "IP Geolocation",
+            color: _C.blue,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const IpGeoPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.speed,
+            label: "Speed Test",
+            color: _C.yellow,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const SpeedTestPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.password,
+            label: "Password Generator",
+            color: _C.pink,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(
+                  ctx,
+                  MaterialPageRoute(
+                      builder: (_) => const PasswordGeneratorPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.link,
+            label: "URL Shortener",
+            color: _C.cyan,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const UrlShortenerPage()));
+            }),
+      ]),
     );
   }
 
   void _showSecurityTools(BuildContext context) {
     showModalBottomSheet(
-      context: context, backgroundColor: Colors.transparent, isScrollControlled: true,
-      builder: (ctx) => _buildSheet(ctx, "Security Tools", Icons.shield, [
-        _buildToolOption(icon: Icons.radar, label: "Breach Checker", color: accentSilver,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const BreachCheckerPage())); }),
-        _buildToolOption(icon: Icons.scanner, label: "Web Scanner", color: lightSilver,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const WebScannerPage())); }),
-        _buildToolOption(icon: Icons.public, label: "IP Geolocation", color: lightSilver,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const IpGeoPage())); }),
-        _buildToolOption(icon: Icons.find_replace, label: "Typosquat Checker", color: const Color(0xFFFFD600),
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const TyposquatPage())); }),
-        _buildToolOption(icon: Icons.manage_search, label: "WHOIS Lookup", color: const Color(0xFF00FF41),
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const WhoisPage())); }),
-        _buildToolOption(icon: Icons.speed, label: "Speed Test", color: lightSilver,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const SpeedTestPage())); }),
-        _buildToolOption(icon: Icons.admin_panel_settings, label: "Apocalypse RAT Controller", color: const Color(0xFF00E5FF),
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const HoxtenRatPage())); }),
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) =>
+          _brutalSheet(ctx, "Security Tools", Icons.shield, _C.pink, [
+        _buildToolOption(
+            icon: Icons.radar,
+            label: "Breach Checker",
+            color: _C.red,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const BreachCheckerPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.scanner,
+            label: "Web Scanner",
+            color: _C.blue,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const WebScannerPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.public,
+            label: "IP Geolocation",
+            color: _C.cyan,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const IpGeoPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.find_replace,
+            label: "Typosquat Checker",
+            color: _C.yellow,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const TyposquatPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.manage_search,
+            label: "WHOIS Lookup",
+            color: _C.green,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const WhoisPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.speed,
+            label: "Speed Test",
+            color: _C.orange,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const SpeedTestPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.admin_panel_settings,
+            label: "SYAHID RAT Controller",
+            color: _C.purple,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const HoxtenRatPage()));
+            }),
       ]),
     );
   }
 
   void _showGames(BuildContext context) {
     showModalBottomSheet(
-      context: context, backgroundColor: Colors.transparent, isScrollControlled: true,
-      builder: (ctx) => _buildSheet(ctx, "Mini Games", Icons.sports_esports, [
-        _buildToolOption(icon: Icons.sports_esports, label: "Snake Game 🐍", color: primarySilver,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const SnakeGamePage())); }),
-        _buildToolOption(icon: Icons.grid_4x4, label: "2048 Game", color: const Color(0xFFFFD700),
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const Game2048Page())); }),
-        _buildToolOption(icon: Icons.video_library, label: "Anime Stream", color: lightSilver,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const HomeAnimePage())); }),
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) =>
+          _brutalSheet(ctx, "Mini Games", Icons.sports_esports, _C.yellow, [
+        _buildToolOption(
+            icon: Icons.sports_esports,
+            label: "Snake Game 🐍",
+            color: _C.green,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const SnakeGamePage()));
+            }),
+        _buildToolOption(
+            icon: Icons.grid_4x4,
+            label: "2048 Game",
+            color: _C.yellow,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const Game2048Page()));
+            }),
+        _buildToolOption(
+            icon: Icons.video_library,
+            label: "Anime Stream",
+            color: _C.pink,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const HomeAnimePage()));
+            }),
       ]),
     );
   }
 
   void _showConverterTools(BuildContext context) {
     showModalBottomSheet(
-      context: context, backgroundColor: Colors.transparent, isScrollControlled: true,
-      builder: (ctx) => _buildSheet(ctx, "Converter & Tools", Icons.transform, [
-        _buildToolOption(icon: Icons.currency_exchange, label: "Mata Uang & Satuan", color: lightSilver,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const ConverterPage())); }),
-        _buildToolOption(icon: Icons.text_fields, label: "Text Tools", color: lightSilver,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const TextToolsPage())); }),
-        _buildToolOption(icon: Icons.lock, label: "Encoder / Hash", color: const Color(0xFF00FF41),
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const EncoderToolsPage())); }),
-        _buildToolOption(icon: Icons.password, label: "Password Generator", color: lightSilver,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const PasswordGeneratorPage())); }),
-        _buildToolOption(icon: Icons.link, label: "URL Shortener", color: lightSilver,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const UrlShortenerPage())); }),
-        _buildToolOption(icon: Icons.person_add, label: "Fake Identity Generator", color: accentSilver,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const FakeIdentityPage())); }),
-        _buildToolOption(icon: Icons.phone_android, label: "Phone Lookup", color: lightSilver,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const PhoneLookupPage())); }),
-        _buildToolOption(icon: Icons.directions_car, label: "Cek Plat Nomor", color: Colors.amber,
-            onTap: () { Navigator.pop(ctx); Navigator.push(ctx, MaterialPageRoute(builder: (_) => const PlatNomorPage())); }),
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) =>
+          _brutalSheet(ctx, "Converter & Tools", Icons.transform, _C.purple, [
+        _buildToolOption(
+            icon: Icons.currency_exchange,
+            label: "Mata Uang & Satuan",
+            color: _C.purple,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const ConverterPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.text_fields,
+            label: "Text Tools",
+            color: _C.blue,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const TextToolsPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.lock,
+            label: "Encoder / Hash",
+            color: _C.green,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const EncoderToolsPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.password,
+            label: "Password Generator",
+            color: _C.yellow,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(
+                  ctx,
+                  MaterialPageRoute(
+                      builder: (_) => const PasswordGeneratorPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.link,
+            label: "URL Shortener",
+            color: _C.cyan,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const UrlShortenerPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.person_add,
+            label: "Fake Identity Generator",
+            color: _C.pink,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const FakeIdentityPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.phone_android,
+            label: "Phone Lookup",
+            color: _C.orange,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const PhoneLookupPage()));
+            }),
+        _buildToolOption(
+            icon: Icons.directions_car,
+            label: "Cek Plat Nomor",
+            color: _C.red,
+            onTap: () {
+              Navigator.pop(ctx);
+              Navigator.push(ctx,
+                  MaterialPageRoute(builder: (_) => const PlatNomorPage()));
+            }),
       ]),
+    );
+  }
+
+  void _comingSoon(BuildContext ctx) {
+    ScaffoldMessenger.of(ctx).showSnackBar(
+      SnackBar(
+        content: const Text('Fitur Coming Soon!',
+            style: TextStyle(
+                fontFamily: 'Orbitron',
+                fontWeight: FontWeight.bold,
+                color: _C.black)),
+        backgroundColor: _C.yellow,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: const BorderSide(color: _C.black, width: 3),
+        ),
+      ),
     );
   }
 }

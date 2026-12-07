@@ -1,24 +1,30 @@
-const String kServerBaseUrl = 'http://console.miuntech.my.id:5026';
-const String kChatWsUrl     = 'ws://console.miuntech.my.id:5026';
+const String kServerBaseUrl = 'http://127.0.0.1:3000';
+const String kChatWsUrl     = 'ws://127.0.0.1:3000';
 
 const Map<String, dynamic> kIceServers = {
   'iceServers': [
-    {'urls': 'stun:stun.l.google.com:19302'},
-    {'urls': 'stun:stun1.l.google.com:19302'},
+    {
+      'urls': 'stun:stun.relay.metered.ca:80',
+    },
     {
       'urls': 'turn:global.relay.metered.ca:80',
-      'username': '76a657e5b7f5ca9898f13317',
-      'credential': '7VxILMu0HBhQHWDI',
+      'username': 'bea92f740137712a13587732',
+      'credential': '90ejs71Uo/TjB9f1',
+    },
+    {
+      'urls': 'turn:global.relay.metered.ca:80?transport=tcp',
+      'username': 'bea92f740137712a13587732',
+      'credential': '90ejs71Uo/TjB9f1',
     },
     {
       'urls': 'turn:global.relay.metered.ca:443',
-      'username': '76a657e5b7f5ca9898f13317',
-      'credential': '7VxILMu0HBhQHWDI',
+      'username': 'bea92f740137712a13587732',
+      'credential': '90ejs71Uo/TjB9f1',
     },
     {
-      'urls': 'turn:global.relay.metered.ca:443?transport=tcp',
-      'username': '76a657e5b7f5ca9898f13317',
-      'credential': '7VxILMu0HBhQHWDI',
+      'urls': 'turns:global.relay.metered.ca:443?transport=tcp',
+      'username': 'bea92f740137712a13587732',
+      'credential': '90ejs71Uo/TjB9f1',
     },
   ],
   'sdpSemantics': 'unified-plan',

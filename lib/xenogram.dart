@@ -1,7 +1,4 @@
-// xenogram.dart
-// ═══════════════════════════════════════════════════════════════════════════
-// XENOGRAM — story feature (upload foto/video, viewer, comment, delete)
-// Logika 100% sama dengan versi asli lu. Cuma di-format ulang biar kebaca.
+// xenogram.dart — NEO-BRUTALISM COLORFUL (FULL)
 // ═══════════════════════════════════════════════════════════════════════════
 import 'dart:convert';
 import 'dart:async';
@@ -10,6 +7,18 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import 'urlpanel/constants.dart';
+
+class _C {
+  static const bg         = Color(0xFFF4F4F0);
+  static const white      = Color(0xFFFFFFFF);
+  static const black      = Color(0xFF000000);
+  static const yellow     = Color(0xFFFFD600);
+  static const green      = Color(0xFF00E676);
+  static const pink       = Color(0xFFFF4081);
+  static const purple     = Color(0xFF7C4DFF);
+  static const blue       = Color(0xFF2979FF);
+  static const red        = Color(0xFFFF1744);
+}
 
 class XenogramPage extends StatefulWidget {
   final String username;
@@ -26,14 +35,6 @@ class XenogramPage extends StatefulWidget {
 }
 
 class _XenogramPageState extends State<XenogramPage> {
-  static const bg = Color(0xFF030711);
-  static const panel = Color(0xFF081322);
-  static const card = Color(0xFF0B1A2D);
-  static const blue = Color(0xFF249BFF);
-  static const blue2 = Color(0xFF5CB7FF);
-  static const white = Color(0xFFEAF6FF);
-  static const muted = Color(0xFF7891AA);
-
   final ImagePicker _picker = ImagePicker();
   final TextEditingController _comment = TextEditingController();
   Timer? _timer;
@@ -88,43 +89,54 @@ class _XenogramPageState extends State<XenogramPage> {
     if (!mounted) return;
     showModalBottomSheet(
       context: context,
-      backgroundColor: card,
+      backgroundColor: _C.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.zero,
+        side: BorderSide(color: _C.black, width: 4),
       ),
       builder: (_) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                const Icon(Icons.visibility_rounded, color: blue2),
+                const Icon(Icons.visibility_rounded, color: _C.black),
                 const SizedBox(width: 8),
                 const Text(
-                  'Yang melihat story',
+                  'YANG LIHAT STORY',
                   style: TextStyle(
-                      color: white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800),
+                      color: _C.black,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      fontFamily: 'Orbitron'),
                 ),
                 const Spacer(),
-                Text('${all.length}',
-                    style: const TextStyle(color: muted, fontSize: 12)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: _C.green, border: Border.all(color: _C.black, width: 2)),
+                  child: Text('${all.length}',
+                      style: const TextStyle(
+                          color: _C.black,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Orbitron')),
+                ),
               ]),
               const SizedBox(height: 14),
               if (all.isEmpty)
                 const Text('Belum ada yang melihat story.',
-                    style: TextStyle(color: muted, fontSize: 12))
+                    style: TextStyle(color: Colors.black54, fontSize: 12, fontFamily: 'ShareTechMono'))
               else
                 ...all.map((u) => Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(u,
                           style: const TextStyle(
-                              color: white,
+                              color: _C.black,
                               fontSize: 14,
-                              fontWeight: FontWeight.w600)),
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'ShareTechMono')),
                     )),
             ],
           ),
@@ -149,40 +161,62 @@ class _XenogramPageState extends State<XenogramPage> {
   Future<void> _upload() async {
     final choice = await showModalBottomSheet<String>(
       context: context,
-      backgroundColor: panel,
+      backgroundColor: _C.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.zero,
+        side: BorderSide(color: _C.black, width: 4),
       ),
       builder: (_) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Buat SYAHIDGRAM',
+              const Text('BUAT STORY',
                   style: TextStyle(
-                      color: white,
+                      color: _C.black,
                       fontSize: 18,
-                      fontWeight: FontWeight.w800)),
-              const SizedBox(height: 12),
-              ListTile(
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16)),
-                tileColor: card,
-                leading: const Icon(Icons.photo_rounded, color: blue2),
-                title: const Text('Upload foto',
-                    style: TextStyle(color: white)),
+                      fontWeight: FontWeight.w900,
+                      fontFamily: 'Orbitron')),
+              const SizedBox(height: 16),
+              GestureDetector(
                 onTap: () => Navigator.pop(context, 'image'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  decoration: BoxDecoration(
+                    color: _C.yellow,
+                    border: Border.all(color: _C.black, width: 3),
+                    boxShadow: const [BoxShadow(color: _C.black, offset: Offset(4, 4))],
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.photo_rounded, color: _C.black),
+                      SizedBox(width: 10),
+                      Text('FOTO', style: TextStyle(color: _C.black, fontWeight: FontWeight.bold, fontFamily: 'Orbitron')),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 8),
-              ListTile(
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16)),
-                tileColor: card,
-                leading: const Icon(Icons.videocam_rounded, color: blue2),
-                title: const Text('Upload video',
-                    style: TextStyle(color: white)),
+              const SizedBox(height: 12),
+              GestureDetector(
                 onTap: () => Navigator.pop(context, 'video'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  decoration: BoxDecoration(
+                    color: _C.pink,
+                    border: Border.all(color: _C.black, width: 3),
+                    boxShadow: const [BoxShadow(color: _C.black, offset: Offset(4, 4))],
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.videocam_rounded, color: _C.white),
+                      SizedBox(width: 10),
+                      Text('VIDEO', style: TextStyle(color: _C.white, fontWeight: FontWeight.bold, fontFamily: 'Orbitron')),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
@@ -219,9 +253,13 @@ class _XenogramPageState extends State<XenogramPage> {
   void _toast(String s) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(s),
+      content: Text(s, style: const TextStyle(fontFamily: 'ShareTechMono', fontWeight: FontWeight.bold, color: _C.white)),
       behavior: SnackBarBehavior.floating,
-      backgroundColor: card,
+      backgroundColor: _C.green,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.zero,
+        side: const BorderSide(color: _C.black, width: 3),
+      ),
     ));
   }
 
@@ -229,20 +267,23 @@ class _XenogramPageState extends State<XenogramPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: card,
+        backgroundColor: _C.white,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: _C.black, width: 4),
+        ),
         title: const Text('Hapus story?',
-            style: TextStyle(color: white, fontWeight: FontWeight.w800)),
-        content: const Text(
-            'Story ini akan dihapus dan tidak bisa dikembalikan.',
-            style: TextStyle(color: muted)),
+            style: TextStyle(color: _C.black, fontWeight: FontWeight.w900, fontFamily: 'Orbitron')),
+        content: const Text('Story ini akan dihapus dan tidak bisa dikembalikan.',
+            style: TextStyle(color: Colors.black54, fontFamily: 'ShareTechMono')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal')),
+              child: const Text('Batal', style: TextStyle(color: _C.black, fontWeight: FontWeight.bold, fontFamily: 'Orbitron'))),
           TextButton(
               onPressed: () => Navigator.pop(context, true),
-              child:
-                  const Text('Hapus', style: TextStyle(color: Colors.redAccent))),
+              style: TextButton.styleFrom(backgroundColor: _C.red),
+              child: const Text('Hapus', style: TextStyle(color: _C.white, fontWeight: FontWeight.bold, fontFamily: 'Orbitron'))),
         ],
       ),
     );
@@ -281,8 +322,7 @@ class _XenogramPageState extends State<XenogramPage> {
     for (final story in selected) {
       _markStoryViewed(story);
     }
-    final isMine =
-        (selected.first['username'] ?? '').toString() == widget.username;
+    final isMine = (selected.first['username'] ?? '').toString() == widget.username;
     showGeneralDialog(
       context: context,
       barrierColor: Colors.black.withOpacity(.96),
@@ -313,224 +353,193 @@ class _XenogramPageState extends State<XenogramPage> {
       );
       if (r.statusCode == 200) {
         _comment.clear();
-        _toast('Komentar dikirim ke chat');
+        _toast('Komentar dikirim');
       }
     } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: bg,
+        backgroundColor: _C.bg,
         appBar: AppBar(
-          backgroundColor: bg,
+          backgroundColor: _C.white,
           elevation: 0,
+          shape: const Border(bottom: BorderSide(color: _C.black, width: 4)),
           title: const Text('SYAHIDGRAM',
               style: TextStyle(
-                  color: white,
+                  color: _C.black,
                   fontWeight: FontWeight.w900,
-                  letterSpacing: 2)),
+                  letterSpacing: 2,
+                  fontFamily: 'Orbitron')),
+          iconTheme: const IconThemeData(color: _C.black),
           actions: [
-            IconButton(
-              onPressed: _upload,
-              icon: const Icon(Icons.add_circle_outline_rounded,
-                  color: blue2),
+            GestureDetector(
+              onTap: _upload,
+              child: Container(
+                margin: const EdgeInsets.all(8),
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: _C.yellow,
+                  border: Border.all(color: _C.black, width: 3),
+                  boxShadow: const [BoxShadow(color: _C.black, offset: Offset(2, 2))],
+                ),
+                child: const Icon(Icons.add_rounded, color: _C.black, size: 24),
+              ),
             ),
           ],
         ),
         body: RefreshIndicator(
-          color: blue,
+          color: _C.black,
+          backgroundColor: _C.white,
           onRefresh: _load,
           child: ListView(
-            physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics()),
-            padding: const EdgeInsets.fromLTRB(14, 6, 14, 30),
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            padding: const EdgeInsets.fromLTRB(14, 16, 14, 30),
             children: [
-              _hero(),
-              const SizedBox(height: 18),
-              Row(children: [
-                const Expanded(
-                  child: Text('Story',
-                      style: TextStyle(
-                          color: white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800)),
-                ),
-                Text('${_groupStories().length} akun',
-                    style: const TextStyle(color: muted, fontSize: 12)),
-              ]),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 120,
-                child: _groupStories().isEmpty
-                    ? _empty()
-                    : ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _groupStories().length + 1,
-                        separatorBuilder: (_, __) => const SizedBox(width: 12),
-                        itemBuilder: (c, i) => i == 0
-                            ? _addStory()
-                            : _storyCircle(_groupStories()[i - 1], i - 1),
-                      ),
-              ),
-              const SizedBox(height: 20),
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: panel,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: blue.withOpacity(.14)),
+                  color: _C.white,
+                  border: Border.all(color: _C.black, width: 4),
+                  boxShadow: const [BoxShadow(color: _C.yellow, offset: Offset(6, 6))],
                 ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('SYAHIDGRAM',
-                        style: TextStyle(
-                            color: white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1.4)),
-                    SizedBox(height: 6),
-                    Text(
-                        'Tempat berbagi foto dan video selama 24 jam. Untuk chat pribadi, gunakan tombol WhatsApp di dashboard.',
-                        style: TextStyle(
-                            color: muted, fontSize: 12, height: 1.5)),
-                  ],
-                ),
+                child: Row(children: [
+                  Container(
+                    width: 58, height: 58,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _C.yellow,
+                      border: Border.all(color: _C.black, width: 3),
+                    ),
+                    child: const Icon(Icons.auto_awesome_rounded, color: _C.black, size: 30),
+                  ),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('SYAHIDGRAM',
+                            style: TextStyle(
+                                color: _C.black,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 2,
+                                fontFamily: 'Orbitron')),
+                        SizedBox(height: 4),
+                        Text('Share your moment.',
+                            style: TextStyle(color: _C.pink, fontSize: 12, fontFamily: 'ShareTechMono', fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                ]),
               ),
+              const SizedBox(height: 22),
+              Row(children: [
+                const Expanded(
+                  child: Text('STORY TERBARU',
+                      style: TextStyle(
+                          color: _C.black,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                          fontFamily: 'Orbitron')),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: _C.green, border: Border.all(color: _C.black, width: 2)),
+                  child: Text('${_groupStories().length} AKUN',
+                      style: const TextStyle(color: _C.black, fontSize: 10, fontWeight: FontWeight.bold, fontFamily: 'Orbitron')),
+                ),
+              ]),
+              const SizedBox(height: 12),
+              _groupStories().isEmpty
+                  ? Container(
+                      padding: const EdgeInsets.all(40),
+                      decoration: BoxDecoration(
+                        color: _C.white,
+                        border: Border.all(color: _C.black, width: 4),
+                      ),
+                      child: Column(
+                        children: [
+                          const Icon(Icons.photo_library_outlined, color: Colors.black54, size: 56),
+                          const SizedBox(height: 12),
+                          const Text('Belum ada story', style: TextStyle(color: _C.black, fontWeight: FontWeight.bold, fontFamily: 'Orbitron')),
+                          const SizedBox(height: 20),
+                          GestureDetector(
+                            onTap: _upload,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                              decoration: BoxDecoration(color: _C.green, border: Border.all(color: _C.black, width: 3), boxShadow: const [BoxShadow(color: _C.black, offset: Offset(4, 4))]),
+                              child: const Text('BUAT STORY', style: TextStyle(color: _C.black, fontWeight: FontWeight.bold, fontFamily: 'Orbitron')),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 0.75,
+                      ),
+                      itemCount: _groupStories().length,
+                      itemBuilder: (c, i) {
+                        final group = _groupStories()[i];
+                        final first = group.first;
+                        final isMine = (first['username'] ?? '').toString() == widget.username;
+                        return GestureDetector(
+                          onTap: () => _open(i),
+                          onLongPress: isMine ? () => _deleteStory(first) : null,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: _C.white,
+                              border: Border.all(color: _C.black, width: 3),
+                              boxShadow: const [BoxShadow(color: _C.pink, offset: Offset(4, 4))],
+                            ),
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: ClipRRect(
+                                    child: first['mediaType'] == 'image'
+                                        ? Image.network(first['url'], fit: BoxFit.cover, width: double.infinity)
+                                        : Container(
+                                            color: _C.black,
+                                            child: const Center(child: Icon(Icons.play_arrow_rounded, color: _C.white, size: 40)),
+                                          ),
+                                  ),
+                                ),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                                  decoration: const BoxDecoration(
+                                    border: Border(top: BorderSide(color: _C.black, width: 2)),
+                                  ),
+                                  child: Text(
+                                    (first['username'] ?? 'User').toString(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(color: _C.black, fontSize: 10, fontWeight: FontWeight.bold, fontFamily: 'ShareTechMono'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
             ],
           ),
         ),
       );
-
-  Widget _hero() => Container(
-        height: 126,
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF0B223A), Color(0xFF050B15)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          border: Border.all(color: blue.withOpacity(.22)),
-          boxShadow: [BoxShadow(color: blue.withOpacity(.08), blurRadius: 26)],
-        ),
-        child: Row(children: [
-          Container(
-            width: 58,
-            height: 58,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: blue, width: 2),
-              boxShadow: [BoxShadow(color: blue.withOpacity(.28), blurRadius: 18)],
-            ),
-            child: const Icon(Icons.auto_awesome_rounded, color: blue2, size: 29),
-          ),
-          const SizedBox(width: 14),
-          const Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('SYAHIDGRAM',
-                    style: TextStyle(
-                        color: white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 2)),
-                SizedBox(height: 4),
-                Text('Share your moment.',
-                    style: TextStyle(color: muted, fontSize: 12)),
-              ],
-            ),
-          ),
-        ]),
-      );
-
-  Widget _empty() => Row(children: [
-        _addStory(),
-        const SizedBox(width: 12),
-        const Center(
-            child: Text('Belum ada story',
-                style: TextStyle(color: muted, fontSize: 12))),
-      ]);
-
-  Widget _addStory() => GestureDetector(
-        onTap: _upload,
-        child: SizedBox(
-          width: 88,
-          child: Column(children: [
-            Container(
-              width: 82,
-              height: 82,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: panel,
-                border: Border.all(color: blue, width: 2),
-                boxShadow: [BoxShadow(color: blue.withOpacity(.12), blurRadius: 16)],
-              ),
-              child: const Icon(Icons.add_rounded, color: white, size: 42),
-            ),
-            const SizedBox(height: 7),
-            Text(
-              widget.username.isEmpty ? '{user}' : widget.username,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  color: white, fontSize: 11, fontWeight: FontWeight.w700),
-            ),
-          ]),
-        ),
-      );
-
-  Widget _storyCircle(List<Map<String, dynamic>> stories, int index) {
-    final first = stories.first;
-    final isMine = (first['username'] ?? '').toString() == widget.username;
-    return GestureDetector(
-      onTap: () => _open(index),
-      onLongPress: isMine ? () => _deleteStory(first) : null,
-      child: SizedBox(
-        width: 88,
-        child: Column(children: [
-          Container(
-            width: 82,
-            height: 82,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                  colors: [blue, Color(0xFF7C3AED)]),
-              boxShadow: [BoxShadow(color: blue.withOpacity(.22), blurRadius: 15)],
-            ),
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: panel,
-                image: first['mediaType'] == 'image'
-                    ? DecorationImage(
-                        image: NetworkImage(first['url']), fit: BoxFit.cover)
-                    : null,
-              ),
-              child: first['mediaType'] == 'video'
-                  ? const Icon(Icons.play_circle_fill_rounded,
-                      color: white, size: 34)
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            (first['username'] ?? 'User').toString(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-                color: white, fontSize: 11, fontWeight: FontWeight.w600),
-          ),
-        ]),
-      ),
-    );
-  }
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// STORY VIEWER
+// ═══════════════════════════════════════════════════════════════════════════
 class _StoryViewer extends StatefulWidget {
   final List<Map<String, dynamic>> stories;
   final int index;
@@ -648,21 +657,16 @@ class _StoryViewerState extends State<_StoryViewer> {
         final value = index < i ? 1.0 : index == i ? _progress : 0.0;
         return Expanded(
           child: Container(
-            height: 3,
-            margin: EdgeInsets.only(left: index == 0 ? 0 : 3),
+            height: 4,
+            margin: EdgeInsets.only(left: index == 0 ? 0 : 4),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(.28),
-              borderRadius: BorderRadius.circular(8),
+              color: Colors.white.withOpacity(.3),
+              border: Border.all(color: _C.black, width: 1),
             ),
             child: FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: value,
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
+              child: Container(color: _C.yellow),
             ),
           ),
         );
@@ -677,8 +681,7 @@ class _StoryViewerState extends State<_StoryViewer> {
       color: Colors.transparent,
       child: GestureDetector(
         onTapUp: (details) {
-          if (details.localPosition.dx <
-              MediaQuery.of(context).size.width * .35) {
+          if (details.localPosition.dx < MediaQuery.of(context).size.width * .35) {
             _prev();
           } else {
             _next();
@@ -695,37 +698,41 @@ class _StoryViewerState extends State<_StoryViewer> {
               ),
             )
           else
-            const Center(
-                child: CircularProgressIndicator(color: Color(0xFF249BFF))),
+            const Center(child: CircularProgressIndicator(color: _C.yellow)),
           Positioned(
-            top: 38,
-            left: 14,
-            right: 14,
+            top: 48,
+            left: 16,
+            right: 16,
             child: Column(children: [
               _progressBars(),
               const SizedBox(height: 12),
               Row(children: [
                 CircleAvatar(
-                  backgroundColor: const Color(0xFF249BFF).withOpacity(.2),
+                  backgroundColor: _C.yellow,
                   child: Text(
                     (story['username'] ?? 'U').toString()[0].toUpperCase(),
-                    style: const TextStyle(color: Color(0xFF5CB7FF)),
+                    style: const TextStyle(color: _C.black, fontWeight: FontWeight.bold),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text((story['username'] ?? 'User').toString(),
-                    style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.bold)),
+                Text(
+                  (story['username'] ?? 'User').toString(),
+                  style: const TextStyle(
+                    color: _C.white,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'ShareTechMono',
+                    shadows: [Shadow(color: _C.black, blurRadius: 4)],
+                  ),
+                ),
                 const Spacer(),
                 if (widget.isMine)
                   IconButton(
                     onPressed: widget.onViewers,
-                    icon: const Icon(Icons.visibility_rounded,
-                        color: Colors.white),
+                    icon: const Icon(Icons.visibility_rounded, color: _C.yellow),
                   ),
                 IconButton(
                   onPressed: widget.onClose,
-                  icon: const Icon(Icons.close, color: Colors.white),
+                  icon: const Icon(Icons.close, color: _C.white),
                 ),
               ]),
             ]),
@@ -739,24 +746,38 @@ class _StoryViewerState extends State<_StoryViewer> {
                 child: TextField(
                   controller: widget.comment,
                   onSubmitted: (value) => widget.onComment(story, value),
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: _C.black, fontFamily: 'ShareTechMono', fontWeight: FontWeight.bold),
                   decoration: const InputDecoration(
                     hintText: 'Komentar...',
-                    hintStyle: TextStyle(color: Colors.white54),
+                    hintStyle: TextStyle(color: Colors.black54, fontFamily: 'ShareTechMono'),
                     filled: true,
-                    fillColor: Color(0xCC081322),
+                    fillColor: _C.white,
+                    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.all(Radius.circular(20)),
-                      borderSide: BorderSide.none,
+                      borderSide: BorderSide(color: _C.black, width: 3),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: _C.black, width: 3),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: _C.green, width: 3),
                     ),
                   ),
                 ),
               ),
-              IconButton(
-                onPressed: () => widget.onComment(story, widget.comment.text),
-                style: IconButton.styleFrom(
-                    backgroundColor: const Color(0xFF249BFF)),
-                icon: const Icon(Icons.send, color: Colors.white),
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => widget.onComment(story, widget.comment.text),
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: _C.blue,
+                    border: Border.all(color: _C.black, width: 3),
+                    boxShadow: const [BoxShadow(color: _C.black, offset: Offset(3, 3))],
+                  ),
+                  child: const Icon(Icons.send, color: _C.white),
+                ),
               ),
             ]),
           ),

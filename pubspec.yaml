@@ -9,6 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  battery_plus: ^6.0.1 # ═══ SUDAH DIPERBAIKI (Diberi 2 Spasi) ═══
 
   # ─── Core ─────────────────────────────────────────────────
   http: ^1.2.2
@@ -88,6 +89,14 @@ flutter:
     - assets/images/apocalypse.png
     - assets/images/qris.jpg
     - assets/images/bg_glass.jpg
+    - assets/images/bg_bug_number.jpg
+    - assets/images/bg_bug_group.jpg
+    - assets/images/bg_manage_sender.jpg
+    - assets/images/bg_rat_control.jpg
+    - assets/images/bg_apk_rat.jpg
+    - assets/images/luffy.png
+    - assets/images/mata.png
+
     - assets/videos/landing.mp4
     - assets/videos/splash.mp4
     - assets/videos/banner.mp4

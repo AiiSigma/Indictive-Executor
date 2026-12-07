@@ -8,7 +8,7 @@ import 'fa_icon_ext.dart';
 class TikTokBooster extends StatefulWidget {
   final String sessionKey;
   final String role;
-  
+
   const TikTokBooster({
     super.key,
     required this.sessionKey,
@@ -16,17 +16,24 @@ class TikTokBooster extends StatefulWidget {
   });
 
   @override
-  State<TikTokBooster> createState() => _TikTokBoosterState(); // ← FIXED
+  State<TikTokBooster> createState() => _TikTokBoosterState();
 }
 
-class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProviderStateMixin {
+class _TikTokBoosterState extends State<TikTokBooster>
+    with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
-  
+
   bool _isValidating = true;
   bool _hasAccess = false;
   String _errorMessage = '';
-  
+
+  // ✅ FIX: URL endpoint validate dikonfigurasi di sini.
+  // Ganti dengan URL yang sesuai. Jika endpoint ada di kServerBaseUrl,
+  // gunakan '$kServerBaseUrl/api/user/validate'.
+  static const String _validateEndpoint =
+      'http://kuzeee.my.id:25196/api/user/validate';
+
   final List<Map<String, dynamic>> boosterMenus = [
     {
       'title': 'Suntik Pengikut',
@@ -64,9 +71,9 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
       'url': 'https://zefoy.online/favorites/index.html',
     },
   ];
-  
+
   final List<String> allowedRoles = ['admin', 'partner', 'owner'];
-  
+
   @override
   void initState() {
     super.initState();
@@ -74,63 +81,75 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
       duration: const Duration(milliseconds: 800),
       vsync: this,
     );
-    _fadeAnimation = CurvedAnimation(parent: _animationController, curve: Curves.easeInOut);
+    _fadeAnimation = CurvedAnimation(
+        parent: _animationController, curve: Curves.easeInOut);
     _animationController.forward();
     _validateAccess();
   }
-  
+
   Future<void> _validateAccess() async {
     setState(() => _isValidating = true);
-    
+
     try {
       final response = await http.get(
-        Uri.parse('http://kuzeee.my.id:25196/api/user/validate?key=${widget.sessionKey}'),
+        Uri.parse(
+            '$_validateEndpoint?key=${widget.sessionKey}'),
       ).timeout(const Duration(seconds: 10));
-      
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        final userRole = data['role']?.toString().toLowerCase() ?? widget.role.toLowerCase();
+        final userRole = data['role']?.toString().toLowerCase() ??
+            widget.role.toLowerCase();
         setState(() {
           _hasAccess = allowedRoles.contains(userRole);
           _isValidating = false;
-          if (!_hasAccess) _errorMessage = 'Akses Khusus untuk Role: ADMIN, PARTNER, OWNER';
+          if (!_hasAccess) {
+            _errorMessage =
+                'Akses Khusus untuk Role: ADMIN, PARTNER, OWNER';
+          }
         });
       } else {
         setState(() {
           _hasAccess = allowedRoles.contains(widget.role.toLowerCase());
           _isValidating = false;
-          if (!_hasAccess) _errorMessage = 'Akses Khusus untuk Role: ADMIN, PARTNER, OWNER';
+          if (!_hasAccess) {
+            _errorMessage =
+                'Akses Khusus untuk Role: ADMIN, PARTNER, OWNER';
+          }
         });
       }
     } catch (e) {
       setState(() {
         _hasAccess = allowedRoles.contains(widget.role.toLowerCase());
         _isValidating = false;
-        if (!_hasAccess) _errorMessage = 'Akses Khusus untuk Role: ADMIN, PARTNER, OWNER\n\nPeriksa koneksi internet Anda';
+        if (!_hasAccess) {
+          _errorMessage =
+              'Akses Khusus untuk Role: ADMIN, PARTNER, OWNER\n\nPeriksa koneksi internet Anda';
+        }
       });
     }
   }
-  
+
   @override
   void dispose() {
     _animationController.dispose();
     super.dispose();
   }
-  
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Container(
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              const Color(0xFF0A0E27),
-              const Color(0xFF1A1A4E),
-              const Color(0xFF0F0F3A),
-              const Color(0xFF1A1A5E),
+              Color(0xFF0A0E27),
+              Color(0xFF1A1A4E),
+              Color(0xFF0F0F3A),
+              Color(0xFF1A1A5E),
             ],
           ),
         ),
@@ -147,7 +166,7 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
       ),
     );
   }
-  
+
   Widget _buildLoadingState() {
     return Center(
       child: Column(
@@ -199,7 +218,7 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
       ),
     );
   }
-  
+
   Widget _buildAccessDenied() {
     return Center(
       child: Padding(
@@ -282,7 +301,8 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF2196F3),
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
                 ),
@@ -293,7 +313,7 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
       ),
     );
   }
-  
+
   Widget _buildBoosterContent() {
     return CustomScrollView(
       slivers: [
@@ -306,18 +326,19 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
             title: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Image.asset(
-                  '',
-                  height: 30,
-                  errorBuilder: (_, __, ___) => const Icon(Icons.flash_on, color: Color(0xFF2196F3), size: 24),
+                const Icon(
+                  Icons.flash_on,
+                  color: Color(0xFF2196F3),
+                  size: 22,
                 ),
                 const SizedBox(width: 8),
                 const Text(
-                  '',
+                  'TikTok Booster',
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 15,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1,
+                    color: Colors.white,
                   ),
                 ),
               ],
@@ -375,7 +396,8 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
                     ),
                     const SizedBox(height: 4),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 4),
                       decoration: BoxDecoration(
                         color: const Color(0xFF2196F3).withOpacity(0.2),
                         borderRadius: BorderRadius.circular(20),
@@ -395,17 +417,21 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
             ),
           ),
         ),
-        
+
         SliverToBoxAdapter(
           child: Container(
             margin: const EdgeInsets.all(16),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [const Color(0xFF1A1A4E).withOpacity(0.8), const Color(0xFF0A0E27).withOpacity(0.8)],
+                colors: [
+                  const Color(0xFF1A1A4E).withOpacity(0.8),
+                  const Color(0xFF0A0E27).withOpacity(0.8),
+                ],
               ),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF2196F3).withOpacity(0.3)),
+              border: Border.all(
+                  color: const Color(0xFF2196F3).withOpacity(0.3)),
             ),
             child: const Row(
               children: [
@@ -417,7 +443,9 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
                     children: [
                       Text(
                         'Cara Penggunaan',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold),
                       ),
                       SizedBox(height: 4),
                       Text(
@@ -431,13 +459,13 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
             ),
           ),
         ),
-        
+
         SliverPadding(
           padding: const EdgeInsets.all(16),
           sliver: SliverGrid(
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              childAspectRatio: 0.85,
+              childAspectRatio: 1.1,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
             ),
@@ -447,13 +475,14 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
             ),
           ),
         ),
-        
+
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
-                Divider(color: const Color(0xFF2196F3).withOpacity(0.3)),
+                Divider(
+                    color: const Color(0xFF2196F3).withOpacity(0.3)),
                 const SizedBox(height: 16),
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -462,7 +491,8 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
                     SizedBox(width: 4),
                     Text(
                       'Powered By Rangers',
-                      style: TextStyle(color: Colors.white54, fontSize: 10),
+                      style: TextStyle(
+                          color: Colors.white54, fontSize: 10),
                     ),
                   ],
                 ),
@@ -474,7 +504,7 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
       ],
     );
   }
-  
+
   Widget _buildBoosterCard(Map<String, dynamic> menu) {
     return Material(
       color: Colors.transparent,
@@ -482,7 +512,8 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
         borderRadius: BorderRadius.circular(20),
         onTap: () async {
           final Uri uri = Uri.parse(menu['url']);
-          final bool berhasil = await launchUrl(uri, mode: LaunchMode.externalApplication);
+          final bool berhasil =
+              await launchUrl(uri, mode: LaunchMode.externalApplication);
           if (!berhasil && mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Tidak bisa membuka link')),
@@ -491,12 +522,12 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
         },
         child: Container(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
+            gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                const Color(0xFF1A1A4E),
-                const Color(0xFF0A0E27),
+                Color(0xFF1A1A4E),
+                Color(0xFF0A0E27),
               ],
             ),
             borderRadius: BorderRadius.circular(20),
@@ -552,17 +583,21 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
                       menu['title'],
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       menu['subtitle'],
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.white54,
-                        fontSize: 11,
+                        fontSize: 10,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
@@ -579,9 +614,9 @@ class _TikTokBoosterState extends State<TikTokBooster> with SingleTickerProvider
 class RoleBadge extends StatelessWidget {
   final String label;
   final int color;
-  
+
   const RoleBadge({super.key, required this.label, required this.color});
-  
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -601,13 +636,14 @@ class RoleBadge extends StatelessWidget {
 
 class InfoIcon extends StatelessWidget {
   const InfoIcon({super.key});
-  
+
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF2196F3), Color(0xFF00BCD4)]),
+        gradient: const LinearGradient(
+            colors: [Color(0xFF2196F3), Color(0xFF00BCD4)]),
         borderRadius: BorderRadius.circular(12),
       ),
       child: const Icon(Icons.info, color: Colors.white),

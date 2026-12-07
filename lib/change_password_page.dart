@@ -1,7 +1,18 @@
+// change_password_page.dart — NEO-BRUTALISM (FULL)
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'urlpanel/constants.dart';
+
+class _C {
+  static const bg     = Color(0xFFF4F4F0);
+  static const white  = Color(0xFFFFFFFF);
+  static const black  = Color(0xFF000000);
+  static const yellow = Color(0xFFFFD600);
+  static const green  = Color(0xFF00E676);
+  static const red    = Color(0xFFFF1744);
+  static const pink   = Color(0xFFFF4081);
+}
 
 class ChangePasswordPage extends StatefulWidget {
   final String username;
@@ -23,22 +34,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   final confirmPassCtrl = TextEditingController();
 
   bool isLoading = false;
-  bool _obscurePassword = true; // <--- State untuk toggle visibility (sesuai snippet)
-
-  // --- TEMA WARNA UNGU (Sama dengan Seller Page) ---
-  final Color bgDark = const Color(0xFF0F0F0F); // Background utama (Hitam Pekat)
-  final Color bgSecondary = const Color(0xFF1C1C1C); // Background Solid Input (Abu-abu Gelap)
-  final Color primaryPurple = const Color(0xFF9E9E9E); // Primary Silver
-  final Color accentPurple = const Color(0xFFE0E0E0); // Bright Silver
-  final Color primaryWhite = Colors.white;
-  final Color textGrey = Colors.grey.shade400;
-
-  // Gradients
-  final LinearGradient purpleGradient = const LinearGradient(
-    colors: [Color(0xFF7B1FA2), Color(0xFFEA80FC)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  bool _obscurePassword = true;
 
   Future<void> _changePassword() async {
     final oldPass = oldPassCtrl.text.trim();
@@ -82,93 +78,107 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       _showMessage("Koneksi error: $e");
     }
 
-    setState(() => isLoading = false);
+    if (mounted) setState(() => isLoading = false);
   }
 
   void _showMessage(String msg, {bool isSuccess = false}) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: bgSecondary,
+        backgroundColor: _C.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: accentPurple.withOpacity(0.3)),
+          borderRadius: BorderRadius.circular(6),
+          side: const BorderSide(color: _C.black, width: 4),
         ),
         title: Row(
           children: [
             Icon(
-              isSuccess ? Icons.check_circle_outline : Icons.info_outline,
-              color: accentPurple,
+              isSuccess
+                  ? Icons.check_circle_outline
+                  : Icons.info_outline,
+              color: isSuccess ? _C.green : _C.yellow,
             ),
             const SizedBox(width: 10),
             Text(
               isSuccess ? "Sukses" : "Peringatan",
-              style: TextStyle(
-                color: primaryWhite,
+              style: const TextStyle(
+                color: _C.black,
                 fontWeight: FontWeight.bold,
                 fontFamily: 'Orbitron',
               ),
             ),
           ],
         ),
-        content: Text(msg, style: TextStyle(color: textGrey)),
+        content: Text(msg,
+            style: const TextStyle(
+                color: _C.black,
+                fontFamily: 'ShareTechMono',
+                fontWeight: FontWeight.bold)),
         actions: [
-          Center(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: purpleGradient,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  "OK",
-                  style: TextStyle(
-                    color: primaryWhite,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            style: TextButton.styleFrom(
+              backgroundColor: _C.yellow,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4),
+                side: const BorderSide(color: _C.black, width: 3),
               ),
             ),
+            child: const Text("OK",
+                style: TextStyle(
+                    color: _C.black,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Orbitron')),
           ),
         ],
       ),
     );
   }
 
-  // --- WIDGET INPUT (SESUAI REQUEST) ---
-  Widget _buildInput(TextEditingController controller, String label, IconData icon, [bool isPassword = false]) {
+  Widget _buildInput(TextEditingController controller, String label,
+      IconData icon, [bool isPassword = false]) {
     return Container(
-      height: 55, // Tinggi tetap
-      margin: EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      height: 56,
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: bgSecondary, // Background Solid Ungu Gelap
-        borderRadius: BorderRadius.circular(12),
+        color: _C.white,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: _C.black, width: 3),
       ),
       child: TextFormField(
         controller: controller,
         obscureText: isPassword ? _obscurePassword : false,
-        style: const TextStyle(color: Colors.white, fontSize: 16),
+        style: const TextStyle(
+            color: _C.black,
+            fontSize: 15,
+            fontFamily: 'ShareTechMono',
+            fontWeight: FontWeight.bold),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(color: Colors.white54),
-          prefixIcon: Icon(icon, color: accentPurple),
+          labelStyle: const TextStyle(
+              color: _C.black,
+              fontFamily: 'Orbitron',
+              fontWeight: FontWeight.bold,
+              fontSize: 12),
+          prefixIcon: Icon(icon, color: _C.black),
           suffixIcon: isPassword
               ? IconButton(
-            icon: Icon(
-              _obscurePassword ? Icons.visibility_off : Icons.visibility,
-              color: Colors.white54,
-            ),
-            onPressed: () {
-              setState(() {
-                _obscurePassword = !_obscurePassword;
-              });
-            },
-          )
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_off
+                        : Icons.visibility,
+                    color: _C.black,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
+                )
               : null,
-          border: InputBorder.none, // Hilangkan outline default
-          contentPadding: EdgeInsets.zero, // Padding sudah diatur di Container
+          border: InputBorder.none,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         ),
       ),
     );
@@ -177,123 +187,110 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: bgDark,
+      backgroundColor: _C.bg,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, color: accentPurple),
-          onPressed: () => Navigator.pop(context),
-        ),
-        centerTitle: true,
-        title: Text(
+        backgroundColor: _C.white,
+        shape: const Border(bottom: BorderSide(color: _C.black, width: 4)),
+        iconTheme: const IconThemeData(color: _C.black),
+        title: const Text(
           "CHANGE PASSWORD",
           style: TextStyle(
-            color: primaryWhite,
+            color: _C.black,
             fontFamily: 'Orbitron',
-            fontWeight: FontWeight.bold,
-            shadows: [Shadow(color: primaryPurple.withOpacity(0.8), blurRadius: 10)],
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.5,
           ),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(height: 20),
+            const SizedBox(height: 8),
 
             // Header Icon
             Center(
               child: Container(
-                width: 100,
-                height: 100,
+                width: 90,
+                height: 90,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: purpleGradient,
-                  boxShadow: [
-                    BoxShadow(
-                      color: accentPurple.withOpacity(0.4),
-                      blurRadius: 20,
-                      spreadRadius: 2,
-                    )
+                  color: _C.yellow,
+                  border: Border.all(color: _C.black, width: 4),
+                  boxShadow: const [
+                    BoxShadow(color: _C.pink, offset: Offset(6, 6)),
                   ],
                 ),
-                child: Icon(Icons.lock_reset, color: primaryWhite, size: 50),
+                child: const Icon(Icons.lock_reset,
+                    color: _C.black, size: 48),
               ),
             ),
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
 
-            Center(
+            const Center(
               child: Text(
                 "SECURITY UPDATE",
                 style: TextStyle(
-                  color: primaryWhite,
+                  color: _C.black,
                   fontSize: 22,
                   fontFamily: 'Orbitron',
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Center(
+              child: Text(
+                "Masukkan password lama dan baru.",
+                style: TextStyle(
+                  color: Color(0xFF444444),
+                  fontFamily: 'ShareTechMono',
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ),
-            SizedBox(height: 8),
-            Center(
-              child: Text(
-                "Masukkan password lama dan baru.",
-                style: TextStyle(
-                  color: textGrey,
-                  fontFamily: 'ShareTechMono',
+
+            const SizedBox(height: 32),
+
+            _buildInput(oldPassCtrl, "Old Password",
+                Icons.lock_outline, true),
+            _buildInput(newPassCtrl, "New Password",
+                Icons.vpn_key, true),
+            _buildInput(confirmPassCtrl, "Confirm Password",
+                Icons.enhanced_encryption, true),
+
+            const SizedBox(height: 16),
+
+            GestureDetector(
+              onTap: isLoading ? null : _changePassword,
+              child: Container(
+                width: double.infinity,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: _C.green,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: _C.black, width: 3),
+                  boxShadow: const [
+                    BoxShadow(color: _C.black, offset: Offset(4, 4)),
+                  ],
                 ),
-              ),
-            ),
-
-            SizedBox(height: 40),
-
-            // Form Inputs
-            _buildInput(oldPassCtrl, "Old Password", Icons.lock_outline, true),
-            _buildInput(newPassCtrl, "New Password", Icons.vpn_key, true),
-            _buildInput(confirmPassCtrl, "Confirm Password", Icons.enhanced_encryption, true),
-
-            SizedBox(height: 30),
-
-            // Button
-            Container(
-              width: double.infinity,
-              height: 55,
-              decoration: BoxDecoration(
-                gradient: purpleGradient,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: primaryPurple.withOpacity(0.4),
-                    blurRadius: 10,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: ElevatedButton(
-                onPressed: isLoading ? null : _changePassword,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-                child: isLoading
-                    ? SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: primaryWhite,
-                  ),
-                )
-                    : Text(
-                  "UPDATE PASSWORD",
-                  style: TextStyle(
-                    color: primaryWhite,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Orbitron',
-                    letterSpacing: 1,
-                  ),
+                child: Center(
+                  child: isLoading
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 3, color: _C.black),
+                        )
+                      : const Text(
+                          "UPDATE PASSWORD",
+                          style: TextStyle(
+                            color: _C.black,
+                            fontWeight: FontWeight.w900,
+                            fontFamily: 'Orbitron',
+                            letterSpacing: 1,
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -301,5 +298,13 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    oldPassCtrl.dispose();
+    newPassCtrl.dispose();
+    confirmPassCtrl.dispose();
+    super.dispose();
   }
 }

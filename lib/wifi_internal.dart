@@ -19,11 +19,10 @@ class _WifiInternalPageState extends State<WifiInternalPage> {
   bool isLoading = true;
   bool isAttacking = false;
 
-  // --- Warna Tema Hitam Ungu ---
   final Color primaryDark = Colors.black;
   final Color primaryWhite = Colors.white;
-  final Color accentPurple = const Color(0xFFAA00FF); // Diganti dari Red ke Purple
-  final Color cardDark = const Color(0xFF1E1B26); // Sedikit tint ungu pada background kartu
+  final Color accentPurple = const Color(0xFFAA00FF);
+  final Color cardDark = const Color(0xFF1E1B26);
 
   @override
   void initState() {
@@ -37,11 +36,13 @@ class _WifiInternalPageState extends State<WifiInternalPage> {
     });
 
     try {
-      final ipRes = await http.get(Uri.parse("https://api.ipify.org?format=json"));
+      final ipRes =
+          await http.get(Uri.parse("https://api.ipify.org?format=json"));
       final ipJson = jsonDecode(ipRes.body);
       final ip = ipJson['ip'];
 
-      final infoRes = await http.get(Uri.parse("http://ip-api.com/json/$ip?fields=as,regionName,status,query"));
+      final infoRes = await http.get(Uri.parse(
+          "http://ip-api.com/json/$ip?fields=as,regionName,status,query"));
       final info = jsonDecode(infoRes.body);
 
       final asnRaw = (info['as'] as String).toLowerCase();
@@ -91,16 +92,15 @@ class _WifiInternalPageState extends State<WifiInternalPage> {
         backgroundColor: cardDark,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: accentPurple.withOpacity(0.3)), // Ubah ke ungu
+          side: BorderSide(color: accentPurple.withOpacity(0.3)),
         ),
         title: Text(title,
-            style: TextStyle(color: accentPurple, fontFamily: 'Orbitron')), // Ubah ke ungu
-        content: Text(message,
-            style: TextStyle(color: primaryWhite)),
+            style: TextStyle(color: accentPurple, fontFamily: 'Orbitron')),
+        content: Text(message, style: TextStyle(color: primaryWhite)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text("OK", style: TextStyle(color: accentPurple)), // Ubah ke ungu
+            child: Text("OK", style: TextStyle(color: accentPurple)),
           ),
         ],
       ),
@@ -110,14 +110,14 @@ class _WifiInternalPageState extends State<WifiInternalPage> {
   Widget _infoCard(String title, String value, IconData icon) {
     return Card(
       color: cardDark,
-      shadowColor: accentPurple.withOpacity(0.5), // Ubah ke ungu
+      shadowColor: accentPurple.withOpacity(0.5),
       elevation: 6,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: accentPurple.withOpacity(0.2)), // Ubah ke ungu
+        side: BorderSide(color: accentPurple.withOpacity(0.2)),
       ),
       child: ListTile(
-        leading: Icon(icon, color: accentPurple), // Ubah ke ungu
+        leading: Icon(icon, color: accentPurple),
         title: Text(title,
             style: TextStyle(
                 color: primaryWhite,
@@ -152,67 +152,67 @@ class _WifiInternalPageState extends State<WifiInternalPage> {
           padding: const EdgeInsets.all(16),
           child: isLoading
               ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFAA00FF))) // Ubah warna loader ke ungu
+                  child: CircularProgressIndicator(
+                      color: Color(0xFFAA00FF)))
               : Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text("🎯 System Information",
-                  style: TextStyle(
-                      fontSize: 20,
-                      color: primaryWhite,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Orbitron')),
-              const SizedBox(height: 12),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text("🎯 System Information",
+                        style: TextStyle(
+                            fontSize: 20,
+                            color: primaryWhite,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'Orbitron')),
+                    const SizedBox(height: 12),
 
-              // Info Cards
-              _infoCard("IP Address", publicIp, Icons.language),
-              _infoCard("Region", region, Icons.map),
-              _infoCard("ASN", asn, Icons.storage),
+                    _infoCard("IP Address", publicIp, Icons.language),
+                    _infoCard("Region", region, Icons.map),
+                    _infoCard("ASN", asn, Icons.storage),
 
-              const SizedBox(height: 20),
+                    const SizedBox(height: 20),
 
-              if (isVpn)
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.purple[900], // Ubah background peringatan ke ungu gelap
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: accentPurple), // Ubah border ke ungu
-                  ),
-                  child: Text(
-                    "⚠️ Target berasal dari VPN/Hosting.\nSerangan dibatalkan.",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: primaryWhite,
-                        fontFamily: 'ShareTechMono'),
-                  ),
+                    if (isVpn)
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.purple[900] ?? Colors.purple, // ✅ FIX
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: accentPurple),
+                        ),
+                        child: Text(
+                          "⚠️ Target berasal dari VPN/Hosting.\nSerangan dibatalkan.",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: primaryWhite,
+                              fontFamily: 'ShareTechMono'),
+                        ),
+                      ),
+
+                    if (!isVpn)
+                      Center(
+                        child: ElevatedButton.icon(
+                          onPressed: isAttacking ? null : _attackTarget,
+                          icon: Icon(Icons.wifi_off, color: primaryWhite),
+                          label: Text(
+                            isAttacking ? "ATTACKING..." : "START KILL",
+                            style: const TextStyle(
+                                fontFamily: 'Orbitron',
+                                fontWeight: FontWeight.bold),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: accentPurple,
+                            foregroundColor: primaryWhite,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 40, vertical: 16),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(30)),
+                            elevation: 10,
+                            shadowColor: accentPurple.withOpacity(0.5),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-
-              if (!isVpn)
-                Center(
-                  child: ElevatedButton.icon(
-                    onPressed: isAttacking ? null : _attackTarget,
-                    icon: Icon(Icons.wifi_off, color: primaryWhite),
-                    label: Text(
-                      isAttacking ? "ATTACKING..." : "START KILL",
-                      style: const TextStyle(
-                          fontFamily: 'Orbitron',
-                          fontWeight: FontWeight.bold),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: accentPurple, // Ubah tombol ke ungu
-                      foregroundColor: primaryWhite,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 40, vertical: 16),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30)),
-                      elevation: 10,
-                      shadowColor: accentPurple.withOpacity(0.5), // Ubah shadow ke ungu
-                    ),
-                  ),
-                ),
-            ],
-          ),
         ),
       ),
     );

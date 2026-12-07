@@ -1,5 +1,4 @@
-// login_page.dart — GLASS THEME (font diseragamkan)
-// Logika 100% dipertahankan.
+// login_page.dart — NEO-BRUTALISM (FULL FIX)
 // ═══════════════════════════════════════════════════════════════════════════
 import 'dart:async';
 import 'dart:convert';
@@ -12,6 +11,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:video_player/video_player.dart';
 
 import 'splash.dart';
+import 'dashboard_page.dart'; // Pastikan ini di-import dengan benar
 import 'urlpanel/constants.dart';
 import 'glass_theme.dart';
 
@@ -62,6 +62,7 @@ class _LoginPageState extends State<LoginPage>
   void _initVideo() {
     _videoController = VideoPlayerController.asset('assets/videos/banner.mp4')
       ..initialize().then((_) {
+        if (!mounted) return;
         setState(() {});
         _videoController.setLooping(true);
         _videoController.setVolume(0);
@@ -92,21 +93,16 @@ class _LoginPageState extends State<LoginPage>
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                builder: (_) => SplashScreen(
-                  username: savedUser,
-                  password: savedPass,
-                  role: data['role'],
-                  sessionKey: data['key'],
-                  expiredDate: data['expiredDate'],
-                  listBug: (data['listBug'] as List? ?? [])
-                      .map((e) => Map<String, dynamic>.from(e as Map))
-                      .toList(),
-                  listDoos: (data['listDDoS'] as List? ?? [])
-                      .map((e) => Map<String, dynamic>.from(e as Map))
-                      .toList(),
-                  news: (data['news'] as List? ?? [])
-                      .map((e) => Map<String, dynamic>.from(e as Map))
-                      .toList(),
+                builder: (_) => DashboardPage(
+                  username: data['username'] ?? savedUser,
+                  password: savedPass, // pakai savedPass dari prefs
+                  role: data['role'] ?? 'member',
+                  expiredDate: data['expiredDate'] ?? '-',
+                  sessionKey: data['key'] ?? savedKey,
+                  listBug: List<Map<String, dynamic>>.from(data['listBug'] ?? []),
+                  listDoos: List<Map<String, dynamic>>.from(data['listDDoS'] ?? []),
+                  news: data['news'] ?? [],
+                  isVerified: data['isVerified'] == true, // 🆕 TAMBAHKAN BARIS INI
                 ),
               ),
             );
@@ -144,7 +140,7 @@ class _LoginPageState extends State<LoginPage>
 
       if (validData['expired'] == true) {
         _showPopup(
-          title: "⏳ Access Expired",
+          title: "ACCESS EXPIRED",
           message: "Masa akses Anda telah habis.\nSilakan perpanjang akses.",
           color: GlassPalette.orange,
           showContact: true,
@@ -156,43 +152,38 @@ class _LoginPageState extends State<LoginPage>
             errorMsg.contains("device") ||
             errorMsg.contains("another")) {
           _showPopup(
-            title: "⚠️ Sesi Aktif",
+            title: "SESI AKTIF",
             message:
                 "Akun ini sedang login di perangkat lain.\nSilakan logout terlebih dahulu di perangkat lama.",
             color: GlassPalette.orange,
           );
         } else {
           _showPopup(
-            title: "❌ Login Gagal",
+            title: "LOGIN GAGAL",
             message: "Username atau password salah.",
             color: GlassPalette.red,
           );
         }
       } else {
         final prefs = await SharedPreferences.getInstance();
-        prefs.setString("username", username);
-        prefs.setString("password", password);
-        prefs.setString("key", validData['key']);
+        await prefs.setString("username", username);
+        await prefs.setString("password", password);
+        await prefs.setString("key", validData['key']);
 
         if (mounted) {
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
-              builder: (_) => SplashScreen(
-                username: username,
+              builder: (_) => DashboardPage(
+                username: validData['username'] ?? username, // 🆕 FIX: Gunakan validData, bukan data
                 password: password,
-                role: validData['role'],
-                sessionKey: validData['key'],
-                expiredDate: validData['expiredDate'],
-                listBug: (validData['listBug'] as List? ?? [])
-                    .map((e) => Map<String, dynamic>.from(e as Map))
-                    .toList(),
-                listDoos: (validData['listDDoS'] as List? ?? [])
-                    .map((e) => Map<String, dynamic>.from(e as Map))
-                    .toList(),
-                news: (validData['news'] as List? ?? [])
-                    .map((e) => Map<String, dynamic>.from(e as Map))
-                    .toList(),
+                role: validData['role'] ?? 'member',
+                expiredDate: validData['expiredDate'] ?? '-',
+                sessionKey: validData['key'] ?? '',
+                listBug: List<Map<String, dynamic>>.from(validData['listBug'] ?? []),
+                listDoos: List<Map<String, dynamic>>.from(validData['listDDoS'] ?? []),
+                news: validData['news'] ?? [],
+                isVerified: validData['isVerified'] == true, // 🆕 TAMBAHKAN BARIS INI
               ),
             ),
           );
@@ -200,21 +191,21 @@ class _LoginPageState extends State<LoginPage>
       }
     } on TimeoutException {
       _showPopup(
-        title: "⏱️ Timeout",
+        title: "TIMEOUT",
         message:
             "Server tidak merespons dalam 15 detik.\nCoba lagi atau periksa koneksi.",
         color: GlassPalette.orange,
       );
     } catch (e) {
       _showPopup(
-        title: "⚠️ Connection Error",
+        title: "CONNECTION ERROR",
         message:
             "Gagal terhubung ke server.\nPeriksa koneksi internet Anda.",
         color: GlassPalette.red,
       );
     }
 
-    setState(() => isLoading = false);
+    if (mounted) setState(() => isLoading = false);
   }
 
   void _showPopup({
@@ -226,27 +217,28 @@ class _LoginPageState extends State<LoginPage>
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: GlassPalette.bg,
+        backgroundColor: GlassPalette.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: color.withOpacity(0.5), width: 1.5),
+          borderRadius: BorderRadius.circular(6),
+          side: const BorderSide(color: GlassPalette.black, width: 4),
         ),
         title: Text(
           title,
           style: TextStyle(
             color: color,
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
             fontFamily: 'Orbitron',
           ),
         ),
         content: Text(
           message,
           style: const TextStyle(
-            color: Colors.white70,
+            color: GlassPalette.black,
             fontSize: 12,
             height: 1.5,
             fontFamily: 'ShareTechMono',
+            fontWeight: FontWeight.bold,
           ),
         ),
         actions: [
@@ -256,10 +248,10 @@ class _LoginPageState extends State<LoginPage>
                 await launchUrl(Uri.parse("https://t.me/SQUADCIT"),
                     mode: LaunchMode.externalApplication);
               },
-              child: const Text(
+              child: Text(
                 "Contact Admin",
                 style: TextStyle(
-                  color: GlassPalette.red,
+                  color: color,
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Orbitron',
@@ -271,7 +263,7 @@ class _LoginPageState extends State<LoginPage>
             child: const Text(
               "Close",
               style: TextStyle(
-                color: Colors.white54,
+                color: Colors.black54,
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 fontFamily: 'Orbitron',
@@ -284,15 +276,6 @@ class _LoginPageState extends State<LoginPage>
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    _videoController.dispose();
-    userController.dispose();
-    passController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: GlassPalette.bg,
@@ -300,84 +283,86 @@ class _LoginPageState extends State<LoginPage>
         fit: StackFit.expand,
         children: [
           _buildVideoBackground(),
-          Container(color: Colors.black.withOpacity(0.55)),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              height: MediaQuery.of(context).size.height * 0.65,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withOpacity(0.7),
-                    Colors.black.withOpacity(0.95),
-                  ],
-                ),
-              ),
-            ),
-          ),
+          Container(color: Colors.black.withOpacity(0.7)),
           SafeArea(
             child: FadeTransition(
               opacity: _fadeAnim,
               child: SlideTransition(
                 position: _slideAnim,
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
                   child: Column(
                     children: [
-                      const SizedBox(height: 20),
-                      ShaderMask(
-                        shaderCallback: (bounds) => LinearGradient(
-                          colors: [
-                            GlassPalette.white,
-                            GlassPalette.blue.withOpacity(0.8),
+                      const SizedBox(height: 40),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 24, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: GlassPalette.yellow,
+                          border: Border.all(
+                              color: GlassPalette.black, width: 4),
+                          boxShadow: const [
+                            BoxShadow(
+                                color: GlassPalette.black,
+                                offset: Offset(6, 6)),
                           ],
-                        ).createShader(bounds),
+                        ),
                         child: const Text(
                           "SYAHID",
                           style: TextStyle(
-                            fontSize: 28,
+                            fontSize: 32,
                             fontWeight: FontWeight.w900,
-                            color: Colors.white,
+                            color: GlassPalette.black,
                             letterSpacing: 4,
                             fontFamily: 'Orbitron',
                           ),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      GlassBadge(
-                        text: "APK BUG X SADAP",
-                        bgColor: GlassPalette.blue,
-                        textColor: GlassPalette.white,
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: GlassPalette.pink,
+                          border: Border.all(
+                              color: GlassPalette.black, width: 3),
+                        ),
+                        child: const Text(
+                          "APK BUG X SADAP",
+                          style: TextStyle(
+                              color: GlassPalette.white,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'Orbitron',
+                              fontSize: 10),
+                        ),
                       ),
-                      const SizedBox(height: 30),
-                      GlassCard(
-                        radius: 18,
-                        padding: EdgeInsets.zero,
-                        borderWidth: 1.5,
+                      const SizedBox(height: 40),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: GlassPalette.white,
+                          border: Border.all(
+                              color: GlassPalette.black, width: 4),
+                          boxShadow: const [
+                            BoxShadow(
+                                color: GlassPalette.purple,
+                                offset: Offset(8, 8)),
+                          ],
+                        ),
                         child: SizedBox(
                           width: double.infinity,
                           height: 220,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(16.5),
-                            child: Image.asset(
-                              'assets/images/Rangers.png',
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
-                                  color: GlassPalette.surfaceAlt,
-                                  child: const Center(
-                                    child: Icon(
-                                      Icons.image_not_supported_outlined,
-                                      color: GlassPalette.textDim,
-                                      size: 30,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
+                          child: Image.asset(
+                            'assets/images/Rangers.png',
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return const Center(
+                                child: Icon(
+                                  Icons.image_not_supported_outlined,
+                                  color: Colors.black54,
+                                  size: 30,
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ),
@@ -386,14 +371,13 @@ class _LoginPageState extends State<LoginPage>
                         key: _formKey,
                         child: Column(
                           children: [
-                            _buildInput(userController, "USERNAME",
+                            _buildBrutalInput(userController, "USERNAME",
                                 Icons.person_outline),
                             const SizedBox(height: 18),
-                            _buildInput(
-                                passController, "PASSWORD", Icons.lock_outline,
-                                true),
+                            _buildBrutalInput(passController, "PASSWORD",
+                                Icons.lock_outline, true),
                             const SizedBox(height: 28),
-                            _buildButton(),
+                            _buildBrutalButton(),
                           ],
                         ),
                       ),
@@ -422,35 +406,38 @@ class _LoginPageState extends State<LoginPage>
         ),
       );
     } else {
-      return Container(color: Colors.black);
+      return Container(color: GlassPalette.black);
     }
   }
 
-  Widget _buildInput(TextEditingController controller, String label,
+  Widget _buildBrutalInput(TextEditingController controller, String label,
       IconData icon, [bool isPassword = false]) {
-    return GlassCard(
-      radius: 14,
-      padding: EdgeInsets.zero,
-      borderWidth: 1.2,
-      bgColor: Colors.black.withOpacity(0.4),
+    return Container(
+      decoration: BoxDecoration(
+        color: GlassPalette.white,
+        border: Border.all(color: GlassPalette.black, width: 3),
+        boxShadow: const [
+          BoxShadow(color: GlassPalette.cyan, offset: Offset(4, 4)),
+        ],
+      ),
       child: SizedBox(
-        height: 56,
+        height: 60,
         child: TextFormField(
           controller: controller,
           obscureText: isPassword ? _obscurePassword : false,
           style: const TextStyle(
-            color: Colors.white,
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
+            color: GlassPalette.black,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
             letterSpacing: 1.2,
             fontFamily: 'ShareTechMono',
           ),
           decoration: InputDecoration(
             labelText: label,
             labelStyle: const TextStyle(
-              color: Colors.white54,
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
+              color: GlassPalette.black,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
               letterSpacing: 2,
               fontFamily: 'Orbitron',
             ),
@@ -458,7 +445,7 @@ class _LoginPageState extends State<LoginPage>
               padding: const EdgeInsets.only(left: 18, right: 12),
               child: Icon(
                 icon,
-                color: Colors.white70,
+                color: GlassPalette.black,
                 size: 22,
               ),
             ),
@@ -470,7 +457,7 @@ class _LoginPageState extends State<LoginPage>
                       _obscurePassword
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
-                      color: Colors.white54,
+                      color: Colors.black54,
                       size: 20,
                     ),
                     onPressed: () {
@@ -489,20 +476,29 @@ class _LoginPageState extends State<LoginPage>
     );
   }
 
-  Widget _buildButton() {
+  Widget _buildBrutalButton() {
     return SizedBox(
       width: double.infinity,
-      height: 56,
+      height: 60,
       child: GlassButton(
         text: "LOGIN",
         icon: isLoading ? null : Icons.login_rounded,
         isLoading: isLoading,
-        bgColor: GlassPalette.blue,
-        textColor: GlassPalette.white,
-        fontSize: 14,
-        radius: 14,
+        bgColor: GlassPalette.yellow,
+        textColor: GlassPalette.black,
+        fontSize: 16,
+        radius: 0,
         onTap: login,
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _videoController.dispose();
+    userController.dispose();
+    passController.dispose();
+    super.dispose();
   }
 }

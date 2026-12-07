@@ -5,7 +5,7 @@
 
 // ─── HTTP API Base URL ─────────────────────────────────────────────────────
 const String kServerBaseUrl =
-    'http://rescode.r-cloud.my.id:25565';
+    'http://syahidapk1.syahidneww.dpdns.org';
 
 // ─── WebSocket URL (chat & WebRTC call) ────────────────────────────────────
 // Sesuaikan path sesuai endpoint WS server lu:
@@ -13,4 +13,4 @@ const String kServerBaseUrl =
 //   - kalau di /ws:     ws://host:port/ws
 //   - kalau di /socket: ws://host:port/socket
 const String kChatWsUrl =
-    'ws://rescode.r-cloud.my.id:25565';
+    'ws://syahidapk1.syahidneww.dpdns.org';

@@ -1,6 +1,6 @@
-// WhatsAppPage.dart — XENOCHAT (chat list + search + unread badge)
-// Logika 100% sama dengan versi asli lu.
-// Cuma import & base URL disesuaikan ke urlpanel/constants.dart.
+// WhatsAppPage.dart — NEO-BRUTALISM THEME
+// ✅ Logika 100% sama (users, unread, search, timer)
+// ✅ Visual diubah ke Neo-Brutalism
 // ═══════════════════════════════════════════════════════════════════════════
 import 'dart:async';
 import 'dart:convert';
@@ -27,13 +27,16 @@ class WhatsAppPage extends StatefulWidget {
 }
 
 class _WhatsAppPageState extends State<WhatsAppPage> {
-  static const bg = Color(0xFF030711);
-  static const panel = Color(0xFF081322);
-  static const card = Color(0xFF0B1A2D);
-  static const blue = Color(0xFF249BFF);
+  static const bg = Color(0xFFF4F4F0);
+  static const panel = Color(0xFFFFFFFF);
+  static const card = Color(0xFFFFFFFF);
+  static const blue = Color(0xFF2979FF);
   static const blue2 = Color(0xFF5CB7FF);
-  static const white = Color(0xFFEAF6FF);
-  static const muted = Color(0xFF7891AA);
+  static const white = Color(0xFFFFFFFF);
+  static const black = Color(0xFF000000);
+  static const muted = Color(0xFF444444);
+  static const accentYellow = Color(0xFFFFD600);
+  static const accentGreen = Color(0xFF00E676);
 
   final search = TextEditingController();
   Timer? _debounce;
@@ -84,8 +87,8 @@ class _WhatsAppPageState extends State<WhatsAppPage> {
 
   Future<void> _loadUnread() async {
     try {
-      final uri =
-          _uri('/xenogram/chat-unread?key=${Uri.encodeComponent(widget.sessionKey)}');
+      final uri = _uri(
+          '/xenogram/chat-unread?key=${Uri.encodeComponent(widget.sessionKey)}');
       final response = await http.get(uri).timeout(const Duration(seconds: 5));
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -140,41 +143,49 @@ class _WhatsAppPageState extends State<WhatsAppPage> {
     return Scaffold(
       backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: bg,
+        backgroundColor: panel,
         elevation: 0,
+        shape: const Border(bottom: BorderSide(color: black, width: 4)),
         title: const Text(
           'SYAHIDCHAT',
           style: TextStyle(
-            color: white,
+            color: black,
             fontWeight: FontWeight.w900,
             letterSpacing: 1.5,
+            fontFamily: 'Orbitron',
           ),
         ),
         actions: [
           IconButton(
             onPressed: () => _loadUsers(search.text.trim()),
-            icon: const Icon(Icons.refresh_rounded, color: blue2),
+            icon: const Icon(Icons.refresh_rounded, color: black),
           ),
         ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Container(
               decoration: BoxDecoration(
-                color: panel,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: blue.withOpacity(.16)),
+                color: white,
+                border: Border.all(color: black, width: 3),
+                boxShadow: const [
+                  BoxShadow(color: accentYellow, offset: Offset(3, 3)),
+                ],
               ),
               child: TextField(
                 controller: search,
                 onChanged: _search,
-                style: const TextStyle(color: white),
+                style: const TextStyle(
+                    color: black,
+                    fontFamily: 'ShareTechMono',
+                    fontWeight: FontWeight.bold),
                 decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search_rounded, color: blue2),
+                  prefixIcon: Icon(Icons.search_rounded, color: black),
                   hintText: 'Cari username...',
-                  hintStyle: TextStyle(color: muted),
+                  hintStyle:
+                      TextStyle(color: muted, fontFamily: 'ShareTechMono'),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(vertical: 14),
                 ),
@@ -183,50 +194,66 @@ class _WhatsAppPageState extends State<WhatsAppPage> {
           ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator(color: blue))
+                ? const Center(child: CircularProgressIndicator(color: black))
                 : _users.isEmpty
                     ? _empty()
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(14, 0, 14, 24),
                         itemCount: _users.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
                           final user = _users[index];
                           return TweenAnimationBuilder<double>(
                             tween: Tween(begin: 0, end: 1),
-                            duration: Duration(
-                              milliseconds:
-                                  180 + (index.clamp(0, 8) * 35),
-                            ),
+                            duration:
+                                Duration(milliseconds: 180 + (index.clamp(0, 8) * 35)),
                             curve: Curves.easeOutCubic,
                             builder: (_, value, child) => Transform.translate(
                               offset: Offset(18 * (1 - value), 0),
                               child: Opacity(opacity: value, child: child),
                             ),
                             child: Material(
-                              color: card,
-                              borderRadius: BorderRadius.circular(20),
+                              color: white,
+                              borderRadius: BorderRadius.zero,
                               child: InkWell(
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.zero,
                                 onTap: () => _open(user),
-                                child: Padding(
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: white,
+                                    border:
+                                        Border.all(color: black, width: 3),
+                                    boxShadow: const [
+                                      BoxShadow(
+                                          color: accentGreen,
+                                          offset: Offset(3, 3)),
+                                    ],
+                                  ),
                                   padding: const EdgeInsets.all(13),
                                   child: Row(
                                     children: [
                                       Stack(
                                         clipBehavior: Clip.none,
                                         children: [
-                                          CircleAvatar(
-                                            radius: 25,
-                                            backgroundColor:
-                                                blue.withOpacity(.15),
-                                            child: Text(
-                                              user.isEmpty
-                                                  ? '?'
-                                                  : user[0].toUpperCase(),
-                                              style: const TextStyle(
-                                                color: blue2,
-                                                fontWeight: FontWeight.w900,
+                                          Container(
+                                            width: 50,
+                                            height: 50,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: white,
+                                              border: Border.all(
+                                                  color: black, width: 2),
+                                            ),
+                                            child: Center(
+                                              child: Text(
+                                                user.isEmpty
+                                                    ? '?'
+                                                    : user[0].toUpperCase(),
+                                                style: const TextStyle(
+                                                  color: black,
+                                                  fontWeight: FontWeight.w900,
+                                                  fontFamily: 'Orbitron',
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -248,8 +275,9 @@ class _WhatsAppPageState extends State<WhatsAppPage> {
                                             Text(
                                               user,
                                               style: const TextStyle(
-                                                color: white,
-                                                fontWeight: FontWeight.w800,
+                                                color: black,
+                                                fontWeight: FontWeight.w900,
+                                                fontFamily: 'Orbitron',
                                               ),
                                             ),
                                             const SizedBox(height: 3),
@@ -258,13 +286,14 @@ class _WhatsAppPageState extends State<WhatsAppPage> {
                                               style: TextStyle(
                                                 color: muted,
                                                 fontSize: 11,
+                                                fontFamily: 'ShareTechMono',
                                               ),
                                             ),
                                           ],
                                         ),
                                       ),
                                       const Icon(Icons.chevron_right_rounded,
-                                          color: muted),
+                                          color: black),
                                     ],
                                   ),
                                 ),
@@ -289,21 +318,27 @@ class _WhatsAppPageState extends State<WhatsAppPage> {
             height: 74,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: panel,
-              border: Border.all(color: blue.withOpacity(.25)),
+              color: white,
+              border: Border.all(color: black, width: 3),
             ),
-            child: const Icon(Icons.person_search_rounded,
-                color: blue2, size: 34),
+            child:
+                const Icon(Icons.person_search_rounded, color: black, size: 34),
           ),
           const SizedBox(height: 12),
           const Text(
             'User tidak ditemukan',
-            style: TextStyle(color: white, fontWeight: FontWeight.w800),
+            style: TextStyle(
+                color: black,
+                fontWeight: FontWeight.w800,
+                fontFamily: 'Orbitron'),
           ),
           const SizedBox(height: 5),
           const Text(
             'Coba cari username lain.',
-            style: TextStyle(color: muted, fontSize: 12),
+            style: TextStyle(
+                color: muted,
+                fontSize: 12,
+                fontFamily: 'ShareTechMono'),
           ),
         ],
       ),
@@ -323,9 +358,9 @@ class _UnreadBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: const Color(0xFFE53935),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFF030711), width: 2),
+        color: const Color(0xFFFF1744),
+        borderRadius: BorderRadius.zero,
+        border: Border.all(color: Colors.white, width: 2),
       ),
       child: Text(
         label,
@@ -334,6 +369,7 @@ class _UnreadBadge extends StatelessWidget {
           fontSize: 9,
           fontWeight: FontWeight.w900,
           height: 1,
+          fontFamily: 'Orbitron',
         ),
       ),
     );

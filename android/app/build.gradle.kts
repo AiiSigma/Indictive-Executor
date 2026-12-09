@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "APK.SYAHID.PROJECT"
+    namespace = "com.indictivecore.app"
     compileSdk = 36
     ndkVersion = "28.2.13676358"
 
@@ -21,7 +21,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "APK.SYAHID.PROJECT"
+        applicationId = "com.indictivecore.app"
         minSdk = 24                                   // ← UBAH dari flutter.minSdkVersion
         targetSdk = 36
         versionCode = flutter.versionCode

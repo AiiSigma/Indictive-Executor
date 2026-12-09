@@ -97,6 +97,7 @@ class _LoginPageState extends State<LoginPage>
                   username: data['username'] ?? savedUser,
                   password: savedPass, // pakai savedPass dari prefs
                   role: data['role'] ?? 'member',
+                isVip: data['isVip'] == true,
                   expiredDate: data['expiredDate'] ?? '-',
                   sessionKey: data['key'] ?? savedKey,
                   listBug: List<Map<String, dynamic>>.from(data['listBug'] ?? []),
@@ -178,6 +179,7 @@ class _LoginPageState extends State<LoginPage>
                 username: validData['username'] ?? username, // 🆕 FIX: Gunakan validData, bukan data
                 password: password,
                 role: validData['role'] ?? 'member',
+                isVip: validData['isVip'] == true,
                 expiredDate: validData['expiredDate'] ?? '-',
                 sessionKey: validData['key'] ?? '',
                 listBug: List<Map<String, dynamic>>.from(validData['listBug'] ?? []),

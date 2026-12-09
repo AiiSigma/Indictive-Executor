@@ -1,16 +1,23 @@
-# xxo25
+# Indictive Core
 
-Aplikasi 1000 Fitur
+Aplikasi Indictive Core — project milik sendiri hasil rombak menyeluruh.
 
-## Getting Started
+## Struktur
 
-This project is a starting point for a Flutter application.
+- `lib/` — kode Dart aplikasi
+- `lib/urlpanel/constants.dart` — konfigurasi server (satu-satunya)
+- `assets/` — gambar, video, ikon
+- `android/` — project Android (package: com.indictivecore.app)
 
-A few resources to get you started if this is your first Flutter project:
+## Menjalankan
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```bash
+flutter pub get
+flutter run
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Build APK
+
+```bash
+flutter build apk --release
+```

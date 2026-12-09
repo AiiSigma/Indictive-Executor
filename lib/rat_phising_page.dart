@@ -9,18 +9,11 @@ const String kRatApkMediafireUrl =
 const String kRatTutorialCatboxUrl =
     'https://files.catbox.moe/056lhb.mp4';
 
-const List<String> kRatAllowedRoles = [
-  'vip',
-  'reseller',
-  'partner',
-  'moderator',
-  'owner',
-  'highowner',
-  'dev',
-];
-
-bool canAccessRat(String role) =>
-    kRatAllowedRoles.contains(role.toLowerCase());
+// Sistem role baru: RAT untuk owner, admin, dan member VIP (flag isVip)
+bool canAccessRat(String role, [bool isVip = false]) {
+  final r = role.toLowerCase();
+  return r == 'owner' || r == 'admin' || (r == 'member' && isVip);
+}
 
 class _C {
   static const bg      = Color(0xFFF4F4F0);
@@ -39,12 +32,14 @@ class RatPhisingPage extends StatefulWidget {
   final String username;
   final String role;
   final String sessionKey;
+  final bool isVip;
 
   const RatPhisingPage({
     super.key,
     required this.username,
     required this.role,
     required this.sessionKey,
+    this.isVip = false,
   });
 
   @override
@@ -56,7 +51,7 @@ class _RatPhisingPageState extends State<RatPhisingPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!canAccessRat(widget.role)) {
+      if (!canAccessRat(widget.role, widget.isVip)) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('AKSES DITOLAK — Role kamu tidak diizinkan.',

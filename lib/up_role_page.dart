@@ -26,20 +26,18 @@ class _C {
   static const textDim = Color(0xFF888888);
 }
 
+// Sistem role baru: member bisa upgrade ke VIP (flag premium) atau ADMIN
 const Map<String, Map<String, int>> _upgradePriceTable = {
-  'member':    { 'vip': 5000, 'reseller': 10000, 'partner': 15000, 'owner': 20000},
-  'vip':       { 'reseller': 5000, 'partner': 10000, 'owner': 15000},
-  'reseller':  { 'partner': 5000, 'owner': 10000},
-  'partner':   { 'owner': 5000},
+  'member':    { 'vip': 10000, 'admin': 35000 },
 };
 
 const Map<String, String> _roleLabel = {
-  'vip': 'VIP', 'reseller': 'RESELLER', 'partner': 'PARTNER',
+  'vip': 'MEMBER VIP', 'admin': 'ADMIN',
   'owner': 'OWNER', 'member': 'MEMBER',
 };
 
 const Map<String, Color> _roleColorMap = {
-  'vip': _C.yellow, 'reseller': _C.green, 'partner': _C.blue,
+  'vip': _C.yellow, 'admin': _C.blue,
   'owner': _C.orange, 'member': _C.black,
 };
 

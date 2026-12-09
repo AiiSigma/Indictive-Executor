@@ -5,8 +5,6 @@ import 'biometric_lock_page.dart';
 import 'login_page.dart';
 import 'dashboard_page.dart';
 import 'home_page.dart';
-import 'seller_page.dart';
-import 'owner_page.dart';
 import 'landing.dart';
 
 void main() async {
@@ -35,7 +33,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'SYAHID PROJECT V5',
+      title: 'Indictive Core',
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,
@@ -180,6 +178,7 @@ class MyApp extends StatelessWidget {
                 listDoos:
                     List<Map<String, dynamic>>.from(args['listDoos'] ?? []),
                 news: List<Map<String, dynamic>>.from(args['news'] ?? []),
+                isVip: args['isVip'] == true,
               ),
             );
           case '/home':
@@ -192,21 +191,6 @@ class MyApp extends StatelessWidget {
                 role: args['role'],
                 expiredDate: args['expiredDate'],
                 sessionKey: args['sessionKey'] ?? args['key'],
-              ),
-            );
-          case '/seller':
-            final args = settings.arguments as Map<String, dynamic>;
-            return MaterialPageRoute(
-              builder: (_) => SellerPage(
-                keyToken: args['keyToken'] ?? args['key'],
-              ),
-            );
-          case '/owner':
-            final args = settings.arguments as Map<String, dynamic>;
-            return MaterialPageRoute(
-              builder: (_) => OwnerPage(
-                sessionKey: args['sessionKey'] ?? args['key'],
-                username: args['username'],
               ),
             );
           default:

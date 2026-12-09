@@ -15,7 +15,6 @@ import 'package:web_socket_channel/status.dart' as status;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:video_player/video_player.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:battery_plus/battery_plus.dart';
 
@@ -25,27 +24,23 @@ import 'glass_theme.dart';
 import 'urlpanel/constants.dart';
 
 // ─── Feature Pages ───
-import 'admin_page.dart';
 import 'apk_phishing_page.dart';
 import 'alight_motion_page.dart';
+import 'admin_panel_page.dart';
 import 'bug_sender.dart';
 import 'change_password_page.dart';
 import 'contact_page.dart';
-import 'developer_page.dart';
 import 'floating_ai_avatar.dart';
 import 'home_page.dart';
-import 'hoxten_controller.dart';
+import 'rat_controller.dart';
 import 'info_page.dart';
 import 'login_page.dart';
-import 'moderator_page.dart';
-import 'owner_page.dart';
-import 'partner_page.dart';
+import 'owner_panel_page.dart';
 import 'profile_page.dart';
 import 'rat_phising_page.dart';
 import 'riwayat_page.dart';
-import 'seller_page.dart';
 import 'toko_akun_page.dart';
-import 'tools_gateway.dart';
+import 'wifi_internal.dart';
 import 'up_role_page.dart';
 import 'wa_launcher_page.dart';
 import 'WhatsApp.dart';
@@ -74,7 +69,8 @@ class DashboardPage extends StatefulWidget {
   final List<Map<String, dynamic>> listBug;
   final List<Map<String, dynamic>> listDoos;
   final List<dynamic> news;
-  final bool isVerified; // 🆕 TAMBAHKAN INI
+  final bool isVerified;
+  final bool isVip; // member premium (flag, bukan role)
 
   const DashboardPage({
     super.key,
@@ -86,7 +82,8 @@ class DashboardPage extends StatefulWidget {
     required this.listDoos,
     required this.sessionKey,
     required this.news,
-    this.isVerified = false, // 🆕 TAMBAHKAN INI
+    this.isVerified = false,
+    this.isVip = false,
   });
 
   @override
@@ -106,7 +103,8 @@ late String username;
 late String password;
 late String role;
 late String expiredDate;
-late bool isVerified; // 🆕 TAMBAHKAN INI
+late bool isVerified;
+late bool isVipUser; // member premium
 late List<Map<String, dynamic>> listBug;
 late List<Map<String, dynamic>> listDoos;
 late List<dynamic> newsList;
@@ -134,18 +132,17 @@ int totalGlobalUsers = 0;
 
   bool _roleIn(List<String> roles) => roles.contains(role.toLowerCase());
 
-  bool get canViewSeller    => _roleIn(['reseller']);
-  bool get canViewOwner     => _roleIn(['owner', 'highowner', 'dev']);
-  bool get canViewPartner   => _roleIn(['partner', 'moderator', 'owner', 'highowner', 'dev']);
-  bool get canViewModerator => _roleIn(['moderator', 'owner', 'highowner', 'dev']);
-  bool get canViewAdmin     => _roleIn(['owner', 'highowner', 'dev']);
-  bool get canViewDeveloper => _roleIn(['dev']);
-  bool get canViewHighOwner => _roleIn(['highowner', 'dev']);
+  // ═══ SISTEM ROLE BARU: owner / admin / member (VIP = flag) ═══
+  bool get isOwnerRole    => _roleIn(['owner']);
+  bool get isAdminRole    => _roleIn(['admin', 'owner']);   // admin panel: admin + owner
+  bool get isMemberRole   => _roleIn(['member']);
+  bool get canViewOwnerPanel => isOwnerRole;               // Owner Panel: khusus owner
+  bool get canViewAdminPanel => isAdminRole;               // Admin Panel: admin + owner
   
 // ═══ LOGIKA VERIFIKASI (FINAL) ═══
 // Role DEV otomatis terverifikasi. Role lain harus isVerified == true.
 bool get isVerifiedUser {
-  return role.toLowerCase() == 'dev' || isVerified;
+  return role.toLowerCase() == 'owner' || isVerified;
 }
 
   @override
@@ -156,7 +153,8 @@ bool get isVerifiedUser {
     password    = widget.password;
     role        = widget.role;
     expiredDate = widget.expiredDate;
-    isVerified  = widget.isVerified; // 🆕 TAMBAHKAN INI
+    isVerified  = widget.isVerified;
+    isVipUser = widget.isVip; // 🆕 TAMBAHKAN INI
     listBug     = widget.listBug;
     listDoos    = widget.listDoos;
     newsList    = widget.news;
@@ -427,7 +425,7 @@ void _updateBatteryStatus(int level, BatteryState state) {
           _selectedPage = _buildHomePage();
           break;
         case 1:
-          _selectedPage = HoxtenRatPage(onBack: () => _onBottomNavTapped(0));
+          _selectedPage = RatPage(onBack: () => _onBottomNavTapped(0));
           break;
         case 2:
           _selectedPage = WhatsAppPage(
@@ -440,27 +438,87 @@ void _updateBatteryStatus(int level, BatteryState state) {
           _selectedPage = InfoPage(sessionKey: sessionKey);
           break;
         case 4:
-          _selectedPage = ToolsPage(
-              sessionKey: sessionKey, userRole: role, listDoos: listDoos);
+          _selectedPage = const WifiKillerPage();
           break;
       }
     });
   }
 
+  // ─── GUARD: akses panel dengan notifikasi khusus role ───
+  void _showRoleDenied(String panelName, String requiredRole) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: _C.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(0),
+          side: const BorderSide(color: _C.red, width: 4),
+        ),
+        title: Text(
+          'AKSES DITOLAK',
+          style: const TextStyle(
+            fontFamily: 'ShareTechMono',
+            fontWeight: FontWeight.bold,
+            color: _C.red,
+            fontSize: 16,
+          ),
+        ),
+        content: Text(
+          '$panelName khusus role $requiredRole.\n'
+          'Role kamu sekarang: ${role.toUpperCase()}'
+          '${role.toLowerCase() == 'member' && (isVerified || isVipUser) ? ' (VIP)' : ''}.\n'
+          'Hubungi Owner untuk upgrade akses.',
+          style: const TextStyle(fontFamily: 'ShareTechMono', fontSize: 12),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'MENGERTI',
+              style: TextStyle(
+                  color: _C.black,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'ShareTechMono'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _onSidebarTabSelected(int index) {
+    // GUARD: Owner Panel (index 1) hanya owner
+    if (index == 1 && !canViewOwnerPanel) {
+      Navigator.pop(context);
+      _showRoleDenied('Owner Panel', 'OWNER');
+      return;
+    }
+    // GUARD: Admin Panel (index 2) hanya admin & owner
+    if (index == 2 && !canViewAdminPanel) {
+      Navigator.pop(context);
+      _showRoleDenied('Admin Panel', 'ADMIN');
+      return;
+    }
     setState(() {
-      if (index == 1) _selectedPage = SellerPage(keyToken: sessionKey);
-      else if (index == 2) _selectedPage = AdminPage(sessionKey: sessionKey, username: username);
-      else if (index == 3) _selectedPage = OwnerPage(sessionKey: sessionKey, username: username);
-      else if (index == 4) _selectedPage = PartnerPage(sessionKey: sessionKey, username: username);
-      else if (index == 5) _selectedPage = ModeratorPage(sessionKey: sessionKey, username: username);
-      else if (index == 6) _selectedPage = DeveloperPage(sessionKey: sessionKey, username: username);
+      if (index == 1) {
+        _selectedPage = OwnerPanelPage(
+          username: username,
+          sessionKey: sessionKey,
+          role: role,
+        );
+      } else if (index == 2) {
+        _selectedPage = AdminPanelPage(
+          username: username,
+          sessionKey: sessionKey,
+          role: role,
+        );
+      }
     });
     Navigator.pop(context);
   }
 
   void _openRatPhising() {
-    if (!canAccessRat(role)) {
+    if (!canAccessRat(role, isVipUser)) {
       showDialog(
         context: context,
         builder: (_) => AlertDialog(
@@ -518,6 +576,7 @@ void _updateBatteryStatus(int level, BatteryState state) {
           username: username,
           role: role,
           sessionKey: sessionKey,
+          isVip: isVipUser,
         ),
       ),
     );
@@ -743,6 +802,7 @@ Padding(
                 expiredDate: expiredDate,
                 sessionKey: sessionKey,
                 initialBugMode: 'number',
+                isVip: isVipUser,
               ),
             ),
           ),
@@ -821,7 +881,7 @@ Padding(
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (_) => HoxtenRatPage(
+              builder: (_) => RatPage(
                 onBack: () => Navigator.pop(context),
               ),
             ),
@@ -873,11 +933,11 @@ Padding(
         const SizedBox(width: 16),
 
         // ── Card 7: Web Phishing (KHUSUS ROLE) ──
-        if (_roleIn(['dev', 'highowner', 'owner']))
+        if (_roleIn(['owner']))
           _gojoActionCard(
             title: 'WEB PHISHING',
             subtitle: 'Buat web download palsu',
-            badge: 'SYAHID TEAM',
+            badge: 'OWNER ONLY',
             bgImage: 'assets/images/bg_apk_rat.jpg',
             accentColor: _C.orange,
             icon: Icons.phishing_rounded,
@@ -1752,24 +1812,12 @@ Widget _buildVerifiedIcon() {
             Expanded(
               child: ListView(
                 children: [
-                  if (canViewSeller)
-                    _drawerItem(Icons.storefront_rounded, "Seller Page",
+                  if (canViewOwnerPanel)
+                    _drawerItem(Icons.workspace_premium_rounded, "Owner Panel",
                         () => _onSidebarTabSelected(1)),
-                  if (canViewAdmin)
+                  if (canViewAdminPanel)
                     _drawerItem(Icons.admin_panel_settings_rounded,
-                        "Admin Page", () => _onSidebarTabSelected(2)),
-                  if (canViewOwner)
-                    _drawerItem(Icons.workspace_premium_rounded, "Owner Page",
-                        () => _onSidebarTabSelected(3)),
-                  if (canViewPartner)
-                    _drawerItem(Icons.handshake_rounded, "Partner Page",
-                        () => _onSidebarTabSelected(4)),
-                  if (canViewModerator)
-                    _drawerItem(Icons.shield_rounded, "Moderator Page",
-                        () => _onSidebarTabSelected(5)),
-                  if (canViewDeveloper)
-                    _drawerItem(Icons.code_rounded, "Developer Page",
-                        () => _onSidebarTabSelected(6)),
+                        "Admin Panel", () => _onSidebarTabSelected(2)),
                   _drawerItem(Icons.shopping_cart_outlined, "Toko Akun", () {
                     Navigator.pop(context);
                     Navigator.push(
@@ -2024,8 +2072,7 @@ Widget _buildVerifiedIcon() {
                 icon: Icon(Icons.notifications_none_rounded, size: 26),
                 label: 'Info'),
             BottomNavigationBarItem(
-                icon: Icon(Icons.build_circle_outlined, size: 26),
-                label: 'Tools'),
+                icon: Icon(Icons.wifi_off, size: 26), label: 'WiFi'),
           ],
         ),
       ),

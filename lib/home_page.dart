@@ -38,13 +38,8 @@ class LogEntry {
 }
 Color _roleColor(String role) {
   switch (role.toLowerCase()) {
-    case 'dev':        return _C.pink;
-    case 'highowner':  return _C.purple;
     case 'owner':      return _C.orange;
-    case 'moderator':  return _C.cyan;
-    case 'partner':    return _C.blue;
-    case 'reseller':   return _C.green;
-    case 'vip':        return _C.yellow;
+    case 'admin':      return _C.blue;
     case 'member':     return _C.black;
     default:           return _C.black;
   }
@@ -58,6 +53,7 @@ class HomePage extends StatefulWidget {
   final String role;
   final String expiredDate;
   final String initialBugMode;
+  final bool isVip;
 
   const HomePage({
     super.key,
@@ -65,6 +61,7 @@ class HomePage extends StatefulWidget {
     required this.password,
     required this.sessionKey,
     required this.listBug,
+    this.isVip = false,
     required this.role,
     required this.expiredDate,
     this.initialBugMode = 'number',
@@ -111,7 +108,7 @@ static const int _maxLogs = 100;
 
   bool get canAccessGlobalSender {
     final r = widget.role.toLowerCase();
-    return ['vip', 'owner', 'highowner', 'dev'].contains(r);
+    return r == 'owner' || (r == 'member' && widget.isVip);
   }
 
   bool get showSenderTypeSection => true;

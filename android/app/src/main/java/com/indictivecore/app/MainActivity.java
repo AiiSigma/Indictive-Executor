@@ -1,4 +1,4 @@
-package APK.SYAHID.PROJECT;
+package com.indictivecore.app;
 
 import io.flutter.embedding.android.FlutterActivity;
 

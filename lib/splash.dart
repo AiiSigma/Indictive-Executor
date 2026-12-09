@@ -11,6 +11,7 @@ class SplashScreen extends StatefulWidget {
   final List<Map<String, dynamic>> listBug;
   final List<Map<String, dynamic>> listDoos;
   final List<dynamic> news;
+  final bool isVip;
 
   const SplashScreen({
     super.key,
@@ -22,6 +23,7 @@ class SplashScreen extends StatefulWidget {
     required this.listBug,
     required this.listDoos,
     required this.news,
+    this.isVip = false,
   });
 
   @override
@@ -74,6 +76,7 @@ class _SplashScreenState extends State<SplashScreen>
           listBug: widget.listBug,
           listDoos: widget.listDoos,
           news: widget.news,
+          isVip: widget.isVip,
         ),
         transitionDuration: const Duration(milliseconds: 400),
         transitionsBuilder: (_, anim, __, child) => FadeTransition(

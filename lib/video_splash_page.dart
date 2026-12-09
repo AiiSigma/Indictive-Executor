@@ -359,7 +359,7 @@ class _VideoSplashPageState extends State<VideoSplashPage>
                         ),
                         const Spacer(),
                         const Text(
-                          'SYAHID PROJECT',
+                          'INDICTIVE CORE',
                           style: TextStyle(
                             color: Colors.white30,
                             fontSize: 10,

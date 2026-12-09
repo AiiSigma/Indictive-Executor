@@ -61,7 +61,7 @@ class _TokoAkunPageState extends State<TokoAkunPage>
   Map<String, dynamic>? _approvedData;
   bool _showApprovedPopup = false;
 
-  // ROLE CONFIG
+  // KATALOG PRODUK — sistem role baru (member / member VIP / admin)
   static const Map<String, Map<String, dynamic>> _roleConfig = {
     'member': {
       'label': 'MEMBER',
@@ -72,35 +72,25 @@ class _TokoAkunPageState extends State<TokoAkunPage>
       'pricePerDay': 1000,
       'note': '',
     },
-    'reseller': {
-      'label': 'RESELLER',
-      'subtitle': 'Permanen • Bisa jual akun',
-      'icon': Icons.storefront_outlined,
-      'color': Color(0xFFFF9800),
+    'vip': {
+      'label': 'MEMBER VIP',
+      'subtitle': 'Permanen • Fitur premium (RAT, sender global)',
+      'icon': Icons.star_rounded,
+      'color': Color(0xFFFFCC00),
+      'isPermanent': true,
+      'price': 10000,
+      'note':
+          'akun member dengan tanda VIP: akses RAT & sender global',
+    },
+    'admin': {
+      'label': 'ADMIN',
+      'subtitle': 'Permanen • Tangan kanan owner',
+      'icon': Icons.admin_panel_settings_outlined,
+      'color': Color(0xFF007AFF),
       'isPermanent': true,
       'price': 35000,
       'note':
-          'wajib jika sudah beli akun harap menemui admin via telegram agar dapet grup informasi',
-    },
-    'partner': {
-      'label': 'PARTNER',
-      'subtitle': 'Permanen • Akses partner',
-      'icon': Icons.handshake_outlined,
-      'color': Color(0xFFAB47BC),
-      'isPermanent': true,
-      'price': 45000,
-      'note':
-          'wajib jika sudah beli akun harap menemui admin via telegram agar dapet grup informasi',
-    },
-    'owner': {
-      'label': 'OWNER',
-      'subtitle': 'Permanen • Akses penuh',
-      'icon': Icons.workspace_premium,
-      'color': Color(0xFF29B6F6),
-      'isPermanent': true,
-      'price': 55000,
-      'note':
-          'wajib jika sudah beli akun harap menemui admin via telegram agar dapet grup informasi',
+          'wajib jika sudah beli akun harap menemui owner via telegram agar dapet grup informasi',
     },
   };
 

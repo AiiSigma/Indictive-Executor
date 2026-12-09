@@ -144,7 +144,7 @@
          APPLICATION
          ═══════════════════════════════════════════════════════════════ -->
     <application
-        android:label="APK SYAHID"
+        android:label="Indictive Core"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"

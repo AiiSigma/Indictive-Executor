@@ -24,12 +24,14 @@ class RatDownloadDetailPage extends StatefulWidget {
   final String username;
   final String role;
   final String sessionKey;
+  final bool isVip;
 
   const RatDownloadDetailPage({
     super.key,
     required this.username,
     required this.role,
     required this.sessionKey,
+    this.isVip = false,
   });
 
   @override
@@ -41,7 +43,7 @@ class _RatDownloadDetailPageState extends State<RatDownloadDetailPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!canAccessRat(widget.role)) {
+      if (!canAccessRat(widget.role, widget.isVip)) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(

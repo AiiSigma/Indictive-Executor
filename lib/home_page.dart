@@ -39,7 +39,6 @@ class LogEntry {
 Color _roleColor(String role) {
   switch (role.toLowerCase()) {
     case 'owner':      return _C.orange;
-    case 'admin':      return _C.blue;
     case 'member':     return _C.black;
     default:           return _C.black;
   }
@@ -376,7 +375,7 @@ Future<bool> _validatePrivateSender() async {
       _showAlert(
         'SENDER GLOBAL TIDAK AKTIF',
         'Belum ada sender global yang aktif saat ini.\n\n'
-        'Silakan hubungi admin untuk mengaktifkan sender, '
+        'Silakan hubungi Owner untuk mengaktifkan sender, '
         'atau ganti ke mode PRIVATE.',
       );
       return false;

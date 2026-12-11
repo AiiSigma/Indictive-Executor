@@ -9,10 +9,10 @@ const String kRatApkMediafireUrl =
 const String kRatTutorialCatboxUrl =
     'https://files.catbox.moe/056lhb.mp4';
 
-// Sistem role baru: RAT untuk owner, admin, dan member VIP (flag isVip)
+// Sistem role: RAT untuk owner dan member VIP (flag isVip)
 bool canAccessRat(String role, [bool isVip = false]) {
   final r = role.toLowerCase();
-  return r == 'owner' || r == 'admin' || (r == 'member' && isVip);
+  return r == 'owner' || (r == 'member' && isVip);
 }
 
 class _C {
@@ -204,6 +204,7 @@ class _RatPhisingPageState extends State<RatPhisingPage> {
                               username: widget.username,
                               role: widget.role,
                               sessionKey: widget.sessionKey,
+                              isVip: widget.isVip,
                             ),
                           ),
                         );

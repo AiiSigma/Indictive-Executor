@@ -97,3 +97,13 @@ flutter:
     - family: ShareTechMono
       fonts:
         - asset: fonts/ShareTechMono-Regular.ttf
+    # ─── Font Hand-Drawn Sketchbook (Dashboard Sketch UI) ───
+    - family: PermanentMarker
+      fonts:
+        - asset: fonts/PermanentMarker-Regular.ttf
+    - family: GochiHand
+      fonts:
+        - asset: fonts/GochiHand-Regular.ttf
+    - family: PatrickHand
+      fonts:
+        - asset: fonts/PatrickHand-Regular.ttf

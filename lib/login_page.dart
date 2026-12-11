@@ -103,7 +103,6 @@ class _LoginPageState extends State<LoginPage>
                   listBug: List<Map<String, dynamic>>.from(data['listBug'] ?? []),
                   listDoos: List<Map<String, dynamic>>.from(data['listDDoS'] ?? []),
                   news: data['news'] ?? [],
-                  isVerified: data['isVerified'] == true, // 🆕 TAMBAHKAN BARIS INI
                 ),
               ),
             );
@@ -185,7 +184,6 @@ class _LoginPageState extends State<LoginPage>
                 listBug: List<Map<String, dynamic>>.from(validData['listBug'] ?? []),
                 listDoos: List<Map<String, dynamic>>.from(validData['listDDoS'] ?? []),
                 news: validData['news'] ?? [],
-                isVerified: validData['isVerified'] == true, // 🆕 TAMBAHKAN BARIS INI
               ),
             ),
           );
@@ -251,7 +249,7 @@ class _LoginPageState extends State<LoginPage>
                     mode: LaunchMode.externalApplication);
               },
               child: Text(
-                "Contact Admin",
+                "Contact Owner",
                 style: TextStyle(
                   color: color,
                   fontSize: 10,

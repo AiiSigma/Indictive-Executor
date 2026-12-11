@@ -1,10 +1,10 @@
 // owner_panel_page.dart — OWNER PANEL (Neo-Brutalism)
 // ═══════════════════════════════════════════════════════════════
 // Panel khusus role OWNER. 4 tab terpisah:
-//   1. DAFTAR  → statistik + daftar semua user (owner/admin/member/VIP)
-//   2. BUAT    → buat akun owner / admin / member / member VIP
-//   3. HAPUS   → hapus user
-//   4. DURASI  → tambah masa aktif user
+//   1. DAFTAR  → statistik + daftar semua user (owner/member/VIP)
+//   2. BUAT    → buat akun owner / member / member VIP
+//   3. HAPUS   → hapus user (hanya member biasa & member VIP, bukan owner)
+//   4. DURASI  → tambah masa aktif user (member biasa & member VIP)
 // Guard: selain owner → notifikasi + dilempar keluar.
 // ═══════════════════════════════════════════════════════════════
 import 'package:flutter/material.dart';
@@ -139,9 +139,9 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
       if (data['valid'] == true && data['authorized'] == true) {
         final list = List<Map<String, dynamic>>.from(data['users'] ?? []);
         list.sort((a, b) {
-          const rank = {'owner': 0, 'admin': 1, 'member': 2};
-          final ra = rank[(a['role'] ?? 'member')] ?? 3;
-          final rb = rank[(b['role'] ?? 'member')] ?? 3;
+          const rank = {'owner': 0, 'member': 1};
+          final ra = rank[(a['role'] ?? 'member')] ?? 2;
+          final rb = rank[(b['role'] ?? 'member')] ?? 2;
           return ra != rb ? ra.compareTo(rb)
               : (a['username'] ?? '').toString().compareTo(b['username'] ?? '');
         });
@@ -210,6 +210,18 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
       setState(() => _deleteMsg = '⚠️ Tidak bisa menghapus akun sendiri.');
       return;
     }
+    // GUARD: owner tidak boleh menghapus owner lain.
+    String? targetRole;
+    for (final u in _users) {
+      if (u['username'] == target) {
+        targetRole = (u['role'] ?? 'member').toString().toLowerCase();
+        break;
+      }
+    }
+    if (targetRole == 'owner') {
+      setState(() => _deleteMsg = '⚠️ Owner tidak bisa dihapus oleh owner lain.');
+      return;
+    }
     setState(() { _deleting = true; _deleteMsg = null; });
     try {
       final uri = Uri.parse(
@@ -255,7 +267,7 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
         final newDate = data['user']?['expiredDate'] ?? '-';
         setState(() {
           _savingDur = false;
-          _durMsg = '✅ Masa aktif $target +$d hari (sampai $newDate).';
+          _durMsg = '✅ Masa aktif $t +$d hari (sampai $newDate).';
         });
         _loadUsers();
       } else {
@@ -272,8 +284,6 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
   // ─── HELPERS ────────────────────────────────────────────────
   int get _ownerCount =>
       _users.where((u) => (u['role'] ?? '') == 'owner').length;
-  int get _adminCount =>
-      _users.where((u) => (u['role'] ?? '') == 'admin').length;
   int get _memberCount =>
       _users.where((u) => (u['role'] ?? '') == 'member').length;
   int get _vipCount => _users
@@ -282,7 +292,6 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
 
   Color _roleColor(String r) => switch (r) {
         'owner' => _C.purple,
-        'admin' => _C.blue,
         _ => _C.green,
       };
 
@@ -344,11 +353,15 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
             fillColor: _C.white,
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            border: Border.all(color: _C.border, width: 3).createBorder(),
-            enabledBorder:
-                Border.all(color: _C.border, width: 3).createBorder(),
-            focusedBorder:
-                Border.all(color: _C.black, width: 3).createBorder(),
+            border: OutlineInputBorder(
+              borderSide: BorderSide(color: _C.border, width: 3),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: _C.border, width: 3),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderSide: BorderSide(color: _C.black, width: 3),
+            ),
           ),
         ),
       ],
@@ -396,7 +409,11 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
               hint: const Text('— pilih username —',
                   style: TextStyle(fontFamily: 'ShareTechMono')),
               items: _users
-                  .where((u) => u['username'] != widget.username)
+                  .where((u) =>
+                      u['username'] != widget.username &&
+                      // pilihan hanya member biasa / member VIP —
+                      // sesama owner tidak boleh saling hapus / ubah durasi.
+                      (u['role'] ?? '').toString().toLowerCase() != 'owner')
                   .map((u) => DropdownMenuItem(
                         value: u['username'] as String,
                         child: Text(
@@ -440,7 +457,6 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
             childAspectRatio: 1.9,
             children: [
               _statCard('OWNER', _ownerCount, _C.purple, Icons.workspace_premium),
-              _statCard('ADMIN', _adminCount, _C.blue, Icons.admin_panel_settings),
               _statCard('MEMBER', _memberCount, _C.green, Icons.people),
               _statCard('MEMBER VIP', _vipCount, _C.yellow, Icons.star),
             ],
@@ -488,6 +504,7 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
             ..._users.map((u) {
               final role = (u['role'] ?? 'member').toString();
               final vip = u['isVip'] == true;
+              final isOwnerUser = role.toLowerCase() == 'owner';
               return Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(12),
@@ -550,21 +567,24 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
                         ],
                       ),
                     ),
-                    // aksi cepat: kirim ke tab hapus / durasi
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, size: 20),
-                      onPressed: () {
-                        _deleteTarget = u['username'] as String;
-                        _tabCtrl.animateTo(2);
-                      },
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.more_time, size: 20),
-                      onPressed: () {
-                        _durationTarget = u['username'] as String;
-                        _tabCtrl.animateTo(3);
-                      },
-                    ),
+                    // aksi cepat: kirim ke tab hapus / durasi.
+                    // Owner lain tidak boleh dihapus/diedit lewat aksi cepat.
+                    if (!isOwnerUser) ...[
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, size: 20),
+                        onPressed: () {
+                          _deleteTarget = u['username'] as String;
+                          _tabCtrl.animateTo(2);
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.more_time, size: 20),
+                        onPressed: () {
+                          _durationTarget = u['username'] as String;
+                          _tabCtrl.animateTo(3);
+                        },
+                      ),
+                    ],
                   ],
                 ),
               );
@@ -585,7 +605,7 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
                 fontSize: 16,
                 fontWeight: FontWeight.bold)),
         const SizedBox(height: 4),
-        const Text('Owner bisa membuat akun role apa pun.',
+        const Text('Owner bisa membuat akun owner, member, atau member VIP.',
             style: TextStyle(
                 fontFamily: 'ShareTechMono', fontSize: 11, color: _C.grey)),
         const SizedBox(height: 16),
@@ -615,17 +635,15 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
                       fontSize: 12,
                       fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
-              ...['admin', 'member', 'owner'].map((r) => RadioListTile<String>(
+              ...['member', 'owner'].map((r) => RadioListTile<String>(
                     value: r,
                     groupValue: _createRole,
                     dense: true,
                     activeColor: _C.black,
                     title: Text(
-                      r == 'admin'
-                          ? 'ADMIN — tangan kanan owner, kelola member'
-                          : r == 'member'
-                              ? 'MEMBER — pengguna aplikasi'
-                              : 'OWNER — akses penuh',
+                      r == 'member'
+                          ? 'MEMBER — pengguna aplikasi'
+                          : 'OWNER — akses penuh',
                       style: const TextStyle(
                           fontFamily: 'ShareTechMono', fontSize: 12),
                     ),
@@ -686,7 +704,7 @@ class _OwnerPanelPageState extends State<OwnerPanelPage>
                 fontSize: 16,
                 fontWeight: FontWeight.bold)),
         const SizedBox(height: 4),
-        const Text('Owner bisa menghapus akun role apa pun kecuali dirinya.',
+        const Text('Owner hanya bisa menghapus member biasa / member VIP. Owner lain tidak bisa dihapus.',
             style: TextStyle(
                 fontFamily: 'ShareTechMono', fontSize: 11, color: _C.grey)),
         const SizedBox(height: 16),

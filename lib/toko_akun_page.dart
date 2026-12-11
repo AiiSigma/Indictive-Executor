@@ -61,7 +61,7 @@ class _TokoAkunPageState extends State<TokoAkunPage>
   Map<String, dynamic>? _approvedData;
   bool _showApprovedPopup = false;
 
-  // KATALOG PRODUK — sistem role baru (member / member VIP / admin)
+  // KATALOG PRODUK — sistem role (member / member VIP)
   static const Map<String, Map<String, dynamic>> _roleConfig = {
     'member': {
       'label': 'MEMBER',
@@ -81,16 +81,6 @@ class _TokoAkunPageState extends State<TokoAkunPage>
       'price': 10000,
       'note':
           'akun member dengan tanda VIP: akses RAT & sender global',
-    },
-    'admin': {
-      'label': 'ADMIN',
-      'subtitle': 'Permanen • Tangan kanan owner',
-      'icon': Icons.admin_panel_settings_outlined,
-      'color': Color(0xFF007AFF),
-      'isPermanent': true,
-      'price': 35000,
-      'note':
-          'wajib jika sudah beli akun harap menemui owner via telegram agar dapet grup informasi',
     },
   };
 
@@ -261,7 +251,7 @@ class _TokoAkunPageState extends State<TokoAkunPage>
               await prefs.setStringList(storeKey, existingIds);
             }
           }
-          _snack('Pembelian terkirim! Menunggu konfirmasi admin.',
+          _snack('Pembelian terkirim! Menunggu konfirmasi Owner.',
               _C.green);
           setState(() {
             _selectedRole = null;
@@ -349,7 +339,7 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                       letterSpacing: 1)),
               const SizedBox(height: 8),
               const Text(
-                  'Pembelian kamu telah disetujui admin.\nBerikut data akunmu:',
+                  'Pembelian kamu telah disetujui Owner.\nBerikut data akunmu:',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       color: _C.textSub,
@@ -1719,7 +1709,7 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                         color: _C.orange, strokeWidth: 2),
                   ),
                   const SizedBox(width: 8),
-                  const Text('Menunggu konfirmasi admin (1x24 jam)',
+                  const Text('Menunggu konfirmasi Owner (1x24 jam)',
                       style: TextStyle(
                           color: _C.orange,
                           fontSize: 12,
@@ -1744,7 +1734,7 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Alasan: ${order['reason'] ?? 'Ditolak oleh admin'}',
+                      'Alasan: ${order['reason'] ?? 'Ditolak oleh Owner'}',
                       style: const TextStyle(
                           color: _C.red,
                           fontSize: 12,
@@ -1866,7 +1856,7 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                         color: _C.green, size: 13),
                     const SizedBox(width: 4),
                     Text(
-                      'oleh ${order['approvedBy'] ?? 'admin'}',
+                      'oleh ${order['approvedBy'] ?? 'Owner'}',
                       style: const TextStyle(
                           color: _C.green,
                           fontSize: 11,
@@ -1882,7 +1872,7 @@ class _TokoAkunPageState extends State<TokoAkunPage>
                         color: _C.red, size: 13),
                     const SizedBox(width: 4),
                     Text(
-                      'oleh ${order['rejectedBy'] ?? 'admin'}',
+                      'oleh ${order['rejectedBy'] ?? 'Owner'}',
                       style: const TextStyle(
                           color: _C.red,
                           fontSize: 11,

@@ -1,15 +1,16 @@
 // dashboard_page.dart — INDICTIVE CORE (HAND-DRAWN SKETCHBOOK EDITION)
 // ═══════════════════════════════════════════════════════════════════════════
 // Porting 1:1 dari mockup HTML "SYAHID V5 — Hand-Drawn Sketchbook Edition".
-// Palet: kertas sketchbook + spidol (marker) & stabilo (highlighter).
-// Font : PermanentMarker (judul), GochiHand (label), PatrickHand (body).
-// Semua logika backend (WebSocket stats, battery, story, role guard,
-// navigasi modul & floating AI avatar) dipertahankan sepenuhnya.
+// Dioptimalkan untuk performa 60/120 FPS di perangkat mobile:
+// - Ticker roda modul otomatis berhenti saat diam (0% beban saat idle/scroll)
+// - ValueNotifier terisolasi untuk jam & roda (tidak memicu full-page setState)
+// - Hardware-accelerated ClipRRect, batch PointMode, & RepaintBoundary cache
 // ═══════════════════════════════════════════════════════════════════════════
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:battery_plus/battery_plus.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -168,9 +169,9 @@ class _DashboardPageState extends State<DashboardPage>
   List<Map<String, dynamic>> _stories = [];
   Timer? _storyTimer;
 
-  // ═══ JAM & KALENDER SKETSA ═══
+  // ═══ JAM & KALENDER SKETSA (ValueNotifier agar tidak rebuild seluruh halaman) ═══
   Timer? _clockTimer;
-  DateTime _now = DateTime.now();
+  late final ValueNotifier<DateTime> _clockNotifier;
 
   bool _roleIn(List<String> roles) => roles.contains(role.toLowerCase());
 
@@ -181,9 +182,10 @@ class _DashboardPageState extends State<DashboardPage>
   // ═══ LOGIKA VERIFIKASI: centang biru hanya untuk OWNER ═══
   bool get isVerifiedUser => role.toLowerCase() == 'owner';
 
-  // ─── Roda lengkung modul: state & animasi ───
+  // ─── Roda lengkung modul: state terisolasi (berhenti otomatis saat diam) ───
   late AnimationController _wheelAnim;
-  double _wheelCurrent = 1.0; // Mulai dari MANAGE SENDER agar atas & bawah terisi
+  late final ValueNotifier<double> _wheelNotifier;
+  double _wheelCurrent = 1.0;
   double _wheelTarget = 1.0;
   bool _isWheelDragging = false;
   double _wheelDragStartY = 0.0;
@@ -204,6 +206,9 @@ class _DashboardPageState extends State<DashboardPage>
     listDoos = widget.listDoos;
     newsList = widget.news;
 
+    _clockNotifier = ValueNotifier<DateTime>(DateTime.now());
+    _wheelNotifier = ValueNotifier<double>(_wheelCurrent);
+
     _controller = AnimationController(
       duration: const Duration(milliseconds: 500),
       vsync: this,
@@ -214,11 +219,11 @@ class _DashboardPageState extends State<DashboardPage>
     );
     _controller.forward();
 
-    // Ticker 60fps untuk interpolasi halus roda modul
+    // Ticker roda hanya berjalan saat user menggeser atau roda sedang snap
     _wheelAnim = AnimationController(
-      duration: const Duration(milliseconds: 16),
+      duration: const Duration(seconds: 1),
       vsync: this,
-    )..repeat();
+    )..addListener(_onWheelTick);
 
     _buildModules();
 
@@ -238,10 +243,36 @@ class _DashboardPageState extends State<DashboardPage>
       (_) => _fetchStories(),
     );
 
-    // Jam analog + kalender real-time
+    // Jam analog + kalender real-time (hanya update clockNotifier)
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = DateTime.now());
+      if (!mounted) return;
+      final now = DateTime.now();
+      final prev = _clockNotifier.value;
+      _clockNotifier.value = now;
+      if (now.day != prev.day || now.month != prev.month) {
+        setState(() {});
+      }
     });
+  }
+
+  void _kickWheelAnim() {
+    if (!_wheelAnim.isAnimating) {
+      _wheelAnim.repeat();
+    }
+  }
+
+  void _onWheelTick() {
+    final diff = _wheelTarget - _wheelCurrent;
+    if (diff.abs() < 0.001 && !_isWheelDragging) {
+      if (_wheelCurrent != _wheelTarget) {
+        _wheelCurrent = _wheelTarget;
+        _wheelNotifier.value = _wheelCurrent;
+      }
+      _wheelAnim.stop();
+      return;
+    }
+    _wheelCurrent += diff * 0.22;
+    _wheelNotifier.value = _wheelCurrent;
   }
 
   // Daftar 8 modul lengkap sesuai HTML + fungsi navigasi backend Dart
@@ -588,14 +619,20 @@ class _DashboardPageState extends State<DashboardPage>
   }
 
   void _openStoryViewer(List<Map<String, dynamic>> userStories) {
+    if (userStories.isEmpty) return;
     showGeneralDialog(
       context: context,
       barrierColor: Colors.black.withOpacity(.96),
       barrierDismissible: true,
-      pageBuilder: (_, a, b) => _InlineStoryViewer(
+      barrierLabel: 'Tutup Story',
+      pageBuilder: (dialogCtx, a, b) => _InlineStoryViewer(
         stories: userStories,
         index: 0,
-        onClose: () => Navigator.pop(context),
+        onClose: () {
+          if (Navigator.of(dialogCtx).canPop()) {
+            Navigator.of(dialogCtx).pop();
+          }
+        },
         username: username,
       ),
     );
@@ -724,7 +761,7 @@ class _DashboardPageState extends State<DashboardPage>
   }
 
   // ═════════════════════════════════════════════════════════════════════════
-  // HALAMAN UTAMA (HOME) — persis struktur & proporsi HTML
+  // HALAMAN UTAMA (HOME) — ringan di GPU (tanpa ShaderMask saveLayer)
   // ═════════════════════════════════════════════════════════════════════════
   Widget _buildHomePage() {
     final bannerUrl = _resolveTopBannerUrl();
@@ -733,8 +770,12 @@ class _DashboardPageState extends State<DashboardPage>
       color: _C.paper,
       child: Stack(
         children: [
-          // Latar kertas sketchbook + polka dots tinta
-          Positioned.fill(child: CustomPaint(painter: _SketchPaperPainter())),
+          // Latar kertas sketchbook (di-cache RepaintBoundary + 1 draw call)
+          const Positioned.fill(
+            child: RepaintBoundary(
+              child: CustomPaint(painter: _SketchPaperPainter()),
+            ),
+          ),
 
           SingleChildScrollView(
             physics: _isWheelDragging
@@ -743,54 +784,60 @@ class _DashboardPageState extends State<DashboardPage>
             padding: const EdgeInsets.only(bottom: 48),
             child: Stack(
               children: [
-                // ═══ TOP BACKGROUND PHOTO (PROPORSIONAL & MEREDUP KE BAWAH) ═══
+                // ═══ TOP BACKGROUND PHOTO (GPU-friendly gradient fade tanpa saveLayer) ═══
                 Positioned(
                   top: 0,
                   left: 0,
                   right: 0,
                   height: 245,
-                  child: IgnorePointer(
-                    child: ShaderMask(
-                      shaderCallback: (rect) {
-                        return const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color(0xFFFFFFFF),
-                            Color(0xF0FFFFFF),
-                            Color(0x59FFFFFF),
-                            Color(0x00FFFFFF),
-                          ],
-                          stops: [0.0, 0.40, 0.75, 1.0],
-                        ).createShader(rect);
-                      },
-                      blendMode: BlendMode.dstIn,
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              Color(0xFF2B2D42),
-                              Color(0xFF5E548E),
-                              Color(0xFF72EFDD),
-                            ],
-                            stops: [0.0, 0.55, 1.0],
+                  child: RepaintBoundary(
+                    child: IgnorePointer(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Container(
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Color(0xFF2B2D42),
+                                  Color(0xFF5E548E),
+                                  Color(0xFF72EFDD),
+                                ],
+                                stops: [0.0, 0.55, 1.0],
+                              ),
+                            ),
+                            child: NewsMedia(url: bannerUrl),
                           ),
-                        ),
-                        child: NewsMedia(url: bannerUrl),
+                          const DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Color(0x00FDFBF7),
+                                  Color(0x14FDFBF7),
+                                  Color(0xB8FDFBF7),
+                                  Color(0xFFFDFBF7),
+                                ],
+                                stops: [0.0, 0.38, 0.74, 1.0],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
 
-                // ═══ KONTEN UTAMA (padding-top: 127 agar hero menimpa bagian pudar foto) ═══
+                // ═══ KONTEN UTAMA ═══
                 Padding(
                   padding: const EdgeInsets.only(top: 127),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // 1. FLOATING HERO WRAP (Profil + Story + Telemetry + 3 Mini Widgets)
+                      // 1. FLOATING HERO WRAP
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                         child: Column(
@@ -800,9 +847,9 @@ class _DashboardPageState extends State<DashboardPage>
                             const SizedBox(height: 24),
                             _buildStorySection(),
                             const SizedBox(height: 28),
-                            _buildTelemetryBoard(),
+                            RepaintBoundary(child: _buildTelemetryBoard()),
                             const SizedBox(height: 22),
-                            _buildVisualWidgetsRow(),
+                            RepaintBoundary(child: _buildVisualWidgetsRow()),
                           ],
                         ),
                       ),
@@ -810,7 +857,7 @@ class _DashboardPageState extends State<DashboardPage>
                       const SizedBox(height: 30),
 
                       // 2. CURVED ROTARY ARC WHEEL (MODUL & TOOLS INTERAKTIF)
-                      _buildRotaryWheelSection(),
+                      RepaintBoundary(child: _buildRotaryWheelSection()),
                     ],
                   ),
                 ),
@@ -826,7 +873,6 @@ class _DashboardPageState extends State<DashboardPage>
   Widget _buildHeroRow() {
     return Row(
       children: [
-        // Avatar sketsa (rotate -3deg, border tinta 3px + shadow offset)
         Transform.rotate(
           angle: -3 * math.pi / 180,
           child: Container(
@@ -839,8 +885,13 @@ class _DashboardPageState extends State<DashboardPage>
               ],
               shape: _WobblyCircleBorder(borderWidth: 3),
             ),
-            child: ClipPath(
-              clipper: _WobblyCircleClipper(),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.elliptical(30, 27),
+                topRight: Radius.elliptical(27, 30),
+                bottomRight: Radius.elliptical(30, 27),
+                bottomLeft: Radius.elliptical(27, 30),
+              ),
               child: _profileImage != null
                   ? Image.file(_profileImage!, fit: BoxFit.cover)
                   : const Icon(Icons.face, size: 31, color: _C.ink),
@@ -854,7 +905,6 @@ class _DashboardPageState extends State<DashboardPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ~ WELCOME BACK ~
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
                 decoration: ShapeDecoration(
@@ -958,8 +1008,13 @@ class _DashboardPageState extends State<DashboardPage>
             shadows: const [BoxShadow(color: _C.ink, offset: Offset(1.5, 1.5))],
             shape: _SketchBarBorder(borderWidth: 2),
           ),
-          child: ClipPath(
-            clipper: _SketchBarClipper(),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(6),
+              topRight: Radius.circular(3),
+              bottomRight: Radius.circular(6),
+              bottomLeft: Radius.circular(3.5),
+            ),
             child: FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: (_batteryLevel / 100).clamp(0.0, 1.0),
@@ -1176,7 +1231,6 @@ class _DashboardPageState extends State<DashboardPage>
                           ],
                         ),
                       ),
-                      // washi tape mini di atas kartu
                       Positioned(
                         top: -11,
                         left: 19,
@@ -1234,7 +1288,6 @@ class _DashboardPageState extends State<DashboardPage>
               Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  // Kotak preview story
                   Container(
                     width: double.infinity,
                     height: 82,
@@ -1266,13 +1319,11 @@ class _DashboardPageState extends State<DashboardPage>
                               isVideo: isVideo,
                               snippet: isVideo ? 'Video Clip' : 'Story!',
                             ),
-                          // polka dots overlay halus
-                          CustomPaint(painter: _PolkaDotsPainter()),
+                          const CustomPaint(painter: _PolkaDotsPainter()),
                         ],
                       ),
                     ),
                   ),
-                  // washi tape mini
                   Positioned(
                     top: -11,
                     left: 19,
@@ -1285,7 +1336,6 @@ class _DashboardPageState extends State<DashboardPage>
                       ),
                     ),
                   ),
-                  // status pill FOTO/VIDEO
                   Positioned(
                     top: 4,
                     right: 4,
@@ -1302,7 +1352,6 @@ class _DashboardPageState extends State<DashboardPage>
                       ),
                     ),
                   ),
-                  // avatar huruf pertama di pojok
                   Positioned(
                     bottom: 4,
                     left: 4,
@@ -1400,8 +1449,13 @@ class _DashboardPageState extends State<DashboardPage>
             shadows: const [BoxShadow(color: _C.ink, offset: Offset(4.5, 5.5))],
             shape: _SketchBoardBorder(borderWidth: 3),
           ),
-          child: ClipPath(
-            clipper: _SketchBoardClipper(),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.elliptical(22, 14),
+              topRight: Radius.elliptical(14, 20),
+              bottomRight: Radius.elliptical(20, 14),
+              bottomLeft: Radius.elliptical(14, 22),
+            ),
             child: CustomPaint(
               painter: _GraphPaperGridPainter(
                 lineColor: const Color(0x2964DFDF),
@@ -1446,7 +1500,7 @@ class _DashboardPageState extends State<DashboardPage>
                     ),
                     const SizedBox(height: 15),
 
-                    // ─── Jam analog + Kalender (IntrinsicHeight agar sejajar) ───
+                    // ─── Jam analog + Kalender ───
                     IntrinsicHeight(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1572,7 +1626,7 @@ class _DashboardPageState extends State<DashboardPage>
     );
   }
 
-  // ─── Jam jarum analog sketsa + waktu digital ───
+  // ─── Jam jarum analog sketsa + waktu digital (hanya widget ini yang tick tiap detik) ───
   Widget _buildSketchClock() {
     return Transform.rotate(
       angle: -0.5 * math.pi / 180,
@@ -1585,40 +1639,48 @@ class _DashboardPageState extends State<DashboardPage>
             shadows: const [BoxShadow(color: _C.ink, offset: Offset(2.5, 3))],
             shape: _ClockBoxBorder(borderWidth: 2.5),
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              SizedBox(
-                width: 84,
-                height: 84,
-                child: CustomPaint(
-                  painter: _AnalogClockPainter(
-                    now: _now,
-                    faceColor: _C.white,
-                    ringColor: _C.blue,
-                    secondHandColor: _C.red,
-                    hubColor: _C.yellow,
+          child: ValueListenableBuilder<DateTime>(
+            valueListenable: _clockNotifier,
+            builder: (context, now, _) {
+              return Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  SizedBox(
+                    width: 84,
+                    height: 84,
+                    child: CustomPaint(
+                      painter: _AnalogClockPainter(
+                        now: now,
+                        faceColor: _C.white,
+                        ringColor: _C.blue,
+                        secondHandColor: _C.red,
+                        hubColor: _C.yellow,
+                      ),
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 7),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-                decoration: ShapeDecoration(
-                  color: _C.yellow,
-                  shadows: const [
-                    BoxShadow(color: _C.ink, offset: Offset(1.5, 2)),
-                  ],
-                  shape: _SketchPillBorder(borderWidth: 2),
-                ),
-                child: Text(
-                  '${_now.hour.toString().padLeft(2, '0')}:'
-                  '${_now.minute.toString().padLeft(2, '0')}:'
-                  '${_now.second.toString().padLeft(2, '0')}',
-                  style: _marker(11.5, spacing: 0.7),
-                ),
-              ),
-            ],
+                  const SizedBox(height: 7),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 1,
+                    ),
+                    decoration: ShapeDecoration(
+                      color: _C.yellow,
+                      shadows: const [
+                        BoxShadow(color: _C.ink, offset: Offset(1.5, 2)),
+                      ],
+                      shape: _SketchPillBorder(borderWidth: 2),
+                    ),
+                    child: Text(
+                      '${now.hour.toString().padLeft(2, '0')}:'
+                      '${now.minute.toString().padLeft(2, '0')}:'
+                      '${now.second.toString().padLeft(2, '0')}',
+                      style: _marker(11.5, spacing: 0.7),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -1652,12 +1714,13 @@ class _DashboardPageState extends State<DashboardPage>
   static const _dayLetters = ['M', 'S', 'S', 'R', 'K', 'J', 'S'];
 
   Widget _buildSketchCalendar() {
-    final dayIndex = _now.weekday % 7;
+    final now = _clockNotifier.value;
+    final dayIndex = now.weekday % 7;
     return Transform.rotate(
       angle: 0.6 * math.pi / 180,
       child: GestureDetector(
         onTap: () => _showToast(
-          '${_dayNames[dayIndex]}, ${_now.day} ${_monthNames[_now.month - 1]} ${_now.year}',
+          '${_dayNames[dayIndex]}, ${now.day} ${_monthNames[now.month - 1]} ${now.year}',
         ),
         child: Container(
           decoration: ShapeDecoration(
@@ -1665,8 +1728,13 @@ class _DashboardPageState extends State<DashboardPage>
             shadows: const [BoxShadow(color: _C.ink, offset: Offset(2.5, 3))],
             shape: _CalendarBoxBorder(borderWidth: 2.5),
           ),
-          child: ClipPath(
-            clipper: _CalendarBoxClipper(),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.elliptical(20, 15),
+              topRight: Radius.elliptical(15, 20),
+              bottomRight: Radius.elliptical(20, 15),
+              bottomLeft: Radius.elliptical(15, 20),
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -1688,7 +1756,7 @@ class _DashboardPageState extends State<DashboardPage>
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          '${_monthNames[_now.month - 1]} ${_now.year}',
+                          '${_monthNames[now.month - 1]} ${now.year}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
@@ -1714,7 +1782,7 @@ class _DashboardPageState extends State<DashboardPage>
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            '${_now.day}',
+                            '${now.day}',
                             style: _marker(
                               32,
                               height: 1,
@@ -1916,8 +1984,8 @@ class _DashboardPageState extends State<DashboardPage>
                       color: _C.paperDark,
                       shape: _VipMeterBorder(borderWidth: 1.5),
                     ),
-                    child: ClipPath(
-                      clipper: _VipMeterClipper(),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
                       child: FractionallySizedBox(
                         alignment: Alignment.centerLeft,
                         widthFactor: (vipDaysLeft / 365).clamp(0.15, 1.0),
@@ -1998,9 +2066,8 @@ class _DashboardPageState extends State<DashboardPage>
 
   // ═════════════════════════════════════════════════════════════════════════
   // CURVED ROTARY ARC WHEEL (MODUL & TOOLS INTERAKTIF)
-  // 100% selaras dengan geometri HTML: kurva di sisi kanan layar tanpa terpotong,
-  // panel judul & petunjuk di kiri atas, catatan bergaris di kiri bawah,
-  // serta tombol CTA besar di bawah.
+  // Ringan: hanya area roda ini yang di-update via ValueListenableBuilder,
+  // dan ticker otomatis berhenti saat tidak disentuh.
   // ═════════════════════════════════════════════════════════════════════════
   Widget _buildRotaryWheelSection() {
     const double centerY = 184;
@@ -2014,10 +2081,79 @@ class _DashboardPageState extends State<DashboardPage>
     return LayoutBuilder(
       builder: (context, cons) {
         final w = cons.maxWidth;
-        // Jarak titik puncak lengkungan dari tepi kanan (proporsional untuk semua layar HP)
         final double apexFromRight = (w * 0.12).clamp(40.0, 53.0);
         final double circleCenterX = (w - apexFromRight) + arcRadius;
         final double leftPanelWidth = (w * 0.38).clamp(134.0, 180.0);
+
+        // Panel kiri atas statis (di-cache agar tidak rebuild saat roda diputar)
+        final leftHeader = Positioned(
+          top: 18,
+          left: 18,
+          width: leftPanelWidth,
+          child: IgnorePointer(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Pilih Modul',
+                  style: _marker(
+                    w < 380 ? 18 : 20,
+                    spacing: 0.4,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                _ScribbleUnderline(
+                  width: (leftPanelWidth * 0.72).clamp(95.0, 125.0),
+                  color: _C.purple,
+                  strokeWidth: 3.8,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Geser roda di kanan atau ketuk ikon untuk pilih tools',
+                  style: _patrick(
+                    13,
+                    color: _C.inkSoft,
+                    weight: FontWeight.w700,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Transform.rotate(
+                  angle: -1.5 * math.pi / 180,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 2,
+                    ),
+                    decoration: ShapeDecoration(
+                      color: _C.yellow,
+                      shadows: const [
+                        BoxShadow(color: _C.ink, offset: Offset(2, 2)),
+                      ],
+                      shape: _SketchPillBorder(borderWidth: 2),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.swipe_vertical,
+                          size: 14,
+                          color: _C.ink,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'GESER / KETUK',
+                          style: _gochi(11.5, weight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
 
         return SizedBox(
           height: 492,
@@ -2042,21 +2178,15 @@ class _DashboardPageState extends State<DashboardPage>
                     stops: [0.0, 0.12, 0.88, 1.0],
                   ),
                 ),
-                child: AnimatedBuilder(
-                  animation: _wheelAnim,
-                  builder: (context, _) {
-                    // Lerp posisi roda (60fps, persis requestAnimationFrame HTML)
-                    _wheelCurrent += (_wheelTarget - _wheelCurrent) * 0.18;
-                    if ((_wheelTarget - _wheelCurrent).abs() < 0.001) {
-                      _wheelCurrent = _wheelTarget;
-                    }
-                    final int activeIdx = _wrappedIndex(_wheelCurrent.round());
+                child: ValueListenableBuilder<double>(
+                  valueListenable: _wheelNotifier,
+                  builder: (context, wheelPos, _) {
+                    final int activeIdx = _wrappedIndex(wheelPos.round());
                     final activeModule = _modules[_safeIdx(activeIdx)];
 
                     return Listener(
                       behavior: HitTestBehavior.translucent,
                       onPointerDown: (event) {
-                        // Jangan tangkap drag jika menekan tombol CTA atau kartu catatan bawah
                         if (event.localPosition.dy > 345) return;
                         _wheelDragStartY = event.localPosition.dy;
                         _wheelDragStartX = event.localPosition.dx;
@@ -2071,24 +2201,21 @@ class _DashboardPageState extends State<DashboardPage>
                         final dx = event.localPosition.dx - _wheelDragStartX;
                         final effectiveDelta =
                             dy.abs() >= dx.abs() ? dy : -dx * 0.9;
-                        setState(() {
-                          _wheelTarget =
-                              _wheelDragStartTarget - (effectiveDelta / 60.0);
-                        });
+                        _wheelTarget =
+                            _wheelDragStartTarget - (effectiveDelta / 60.0);
+                        _kickWheelAnim();
                       },
                       onPointerUp: (_) {
                         if (!_isWheelDragging) return;
-                        setState(() {
-                          _isWheelDragging = false;
-                          _wheelTarget = _wheelTarget.roundToDouble();
-                        });
+                        _wheelTarget = _wheelTarget.roundToDouble();
+                        _kickWheelAnim();
+                        setState(() => _isWheelDragging = false);
                       },
                       onPointerCancel: (_) {
                         if (!_isWheelDragging) return;
-                        setState(() {
-                          _isWheelDragging = false;
-                          _wheelTarget = _wheelTarget.roundToDouble();
-                        });
+                        _wheelTarget = _wheelTarget.roundToDouble();
+                        _kickWheelAnim();
+                        setState(() => _isWheelDragging = false);
                       },
                       child: Stack(
                         clipBehavior: Clip.none,
@@ -2107,86 +2234,11 @@ class _DashboardPageState extends State<DashboardPage>
                             ),
                           ),
 
-                          // ─── Panel Kiri Atas: Judul & Petunjuk Geser ───
-                          Positioned(
-                            top: 18,
-                            left: 18,
-                            width: leftPanelWidth,
-                            child: IgnorePointer(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Pilih Modul',
-                                    style: _marker(
-                                      w < 380 ? 18 : 20,
-                                      spacing: 0.4,
-                                      height: 1.1,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  _ScribbleUnderline(
-                                    width: (leftPanelWidth * 0.72)
-                                        .clamp(95.0, 125.0),
-                                    color: _C.purple,
-                                    strokeWidth: 3.8,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Geser roda di kanan atau ketuk ikon untuk pilih tools',
-                                    style: _patrick(
-                                      13,
-                                      color: _C.inkSoft,
-                                      weight: FontWeight.w700,
-                                      height: 1.25,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Transform.rotate(
-                                    angle: -1.5 * math.pi / 180,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 2,
-                                      ),
-                                      decoration: ShapeDecoration(
-                                        color: _C.yellow,
-                                        shadows: const [
-                                          BoxShadow(
-                                            color: _C.ink,
-                                            offset: Offset(2, 2),
-                                          ),
-                                        ],
-                                        shape: _SketchPillBorder(borderWidth: 2),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(
-                                            Icons.swipe_vertical,
-                                            size: 14,
-                                            color: _C.ink,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            'GESER / KETUK',
-                                            style: _gochi(
-                                              11.5,
-                                              weight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                          leftHeader,
 
-                          // ─── Node Ikon + Label Mengikuti Kurva Kanan (Tanpa Clamp) ───
+                          // ─── Node Ikon + Label Mengikuti Kurva Kanan ───
                           ...List.generate(total, (idx) {
-                            double diff = idx - _wheelCurrent;
+                            double diff = idx - wheelPos;
                             while (diff > total / 2) diff -= total;
                             while (diff < -total / 2) diff += total;
 
@@ -2225,25 +2277,22 @@ class _DashboardPageState extends State<DashboardPage>
                                   child: GestureDetector(
                                     behavior: HitTestBehavior.opaque,
                                     onTap: () {
-                                      final activeNow = _wrappedIndex(
-                                        _wheelCurrent.round(),
-                                      );
+                                      final activeNow =
+                                          _wrappedIndex(wheelPos.round());
                                       if (activeNow == idx) {
                                         _openModuleModal(card);
                                       } else {
-                                        setState(() {
-                                          double delta =
-                                              (idx - activeNow).toDouble();
-                                          while (delta > total / 2) {
-                                            delta -= total;
-                                          }
-                                          while (delta < -total / 2) {
-                                            delta += total;
-                                          }
-                                          _wheelTarget =
-                                              _wheelCurrent.roundToDouble() +
-                                                  delta;
-                                        });
+                                        double delta =
+                                            (idx - activeNow).toDouble();
+                                        while (delta > total / 2) {
+                                          delta -= total;
+                                        }
+                                        while (delta < -total / 2) {
+                                          delta += total;
+                                        }
+                                        _wheelTarget =
+                                            wheelPos.roundToDouble() + delta;
+                                        _kickWheelAnim();
                                       }
                                     },
                                     child: Row(
@@ -2438,8 +2487,13 @@ class _DashboardPageState extends State<DashboardPage>
           shadows: const [BoxShadow(color: _C.ink, offset: Offset(3.5, 4))],
           shape: _SketchRadiusAltBorder(borderWidth: 2.5),
         ),
-        child: ClipPath(
-          clipper: _SketchRadiusAltClipper(),
+        child: ClipRRect(
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.elliptical(15, 20),
+            topRight: Radius.elliptical(22, 14),
+            bottomRight: Radius.elliptical(14, 21),
+            bottomLeft: Radius.elliptical(20, 15),
+          ),
           child: CustomPaint(
             painter: _RuledLinesPainter(
               lineColor: const Color(0x3864DFDF),
@@ -2812,8 +2866,13 @@ class _DashboardPageState extends State<DashboardPage>
                           ],
                           shape: _WobblyCircleBorder(borderWidth: 2.5),
                         ),
-                        child: ClipPath(
-                          clipper: _WobblyCircleClipper(),
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.elliptical(30, 27),
+                            topRight: Radius.elliptical(27, 30),
+                            bottomRight: Radius.elliptical(30, 27),
+                            bottomLeft: Radius.elliptical(27, 30),
+                          ),
                           child: _profileImage != null
                               ? Image.file(_profileImage!, fit: BoxFit.cover)
                               : const Icon(Icons.face, size: 30, color: _C.ink),
@@ -3030,7 +3089,7 @@ class _DashboardPageState extends State<DashboardPage>
                 ],
               ),
             ),
-            // ═══ AI AVATAR MENGAMBANG (fitur backend tetap dipertahankan) ═══
+            // ═══ AI AVATAR MENGAMBANG ═══
             FloatingAiAvatar(sessionKey: sessionKey, username: username),
           ],
         ),
@@ -3044,6 +3103,8 @@ class _DashboardPageState extends State<DashboardPage>
     _storyTimer?.cancel();
     _batteryTimer?.cancel();
     _clockTimer?.cancel();
+    _clockNotifier.dispose();
+    _wheelNotifier.dispose();
     _wheelAnim.dispose();
     try {
       channel.sink.close(status.goingAway);
@@ -3534,10 +3595,13 @@ class _InlineStoryViewer extends StatefulWidget {
 class _InlineStoryViewerState extends State<_InlineStoryViewer> {
   late int i;
   VideoPlayerController? video;
+  VoidCallback? _videoListener;
   Timer? _progressTimer;
   double _progress = 0;
   Duration _duration = const Duration(seconds: 10);
   DateTime? _startedAt;
+  bool _isAdvancing = false;
+  bool _isClosed = false;
 
   @override
   void initState() {
@@ -3546,17 +3610,29 @@ class _InlineStoryViewerState extends State<_InlineStoryViewer> {
     _prepare();
   }
 
+  void _detachVideo() {
+    final ctrl = video;
+    final listener = _videoListener;
+    if (ctrl != null && listener != null) {
+      ctrl.removeListener(listener);
+    }
+    _videoListener = null;
+    ctrl?.dispose();
+    video = null;
+  }
+
   @override
   void dispose() {
+    _isClosed = true;
     _progressTimer?.cancel();
-    video?.dispose();
+    _detachVideo();
     super.dispose();
   }
 
   Future<void> _prepare() async {
     _progressTimer?.cancel();
-    video?.dispose();
-    video = null;
+    _detachVideo();
+    _isAdvancing = false;
     _progress = 0;
     _startedAt = DateTime.now();
     final story = widget.stories[i];
@@ -3566,6 +3642,10 @@ class _InlineStoryViewerState extends State<_InlineStoryViewer> {
       );
       try {
         await controller.initialize();
+        if (_isClosed || !mounted) {
+          controller.dispose();
+          return;
+        }
         await controller.setLooping(false);
         await controller.play();
         _duration =
@@ -3573,10 +3653,14 @@ class _InlineStoryViewerState extends State<_InlineStoryViewer> {
                     controller.value.duration == Duration.zero
                 ? const Duration(seconds: 10)
                 : controller.value.duration;
-        controller.addListener(() {
-          if (!mounted || video != controller) return;
+        void onTick() {
+          if (!mounted || _isClosed || _isAdvancing || video != controller) {
+            return;
+          }
           final pos = controller.value.position;
           if (controller.value.isCompleted) {
+            _isAdvancing = true;
+            controller.removeListener(onTick);
             _next();
           } else {
             setState(
@@ -3588,11 +3672,17 @@ class _InlineStoryViewerState extends State<_InlineStoryViewer> {
                     ),
             );
           }
-        });
+        }
+
+        _videoListener = onTick;
+        controller.addListener(onTick);
         if (mounted) setState(() => video = controller);
       } catch (_) {
-        if (mounted) setState(() => video = null);
-        _startImageTimer();
+        controller.dispose();
+        if (mounted && !_isClosed) {
+          setState(() => video = null);
+          _startImageTimer();
+        }
       }
     } else {
       _duration = const Duration(seconds: 10);
@@ -3603,25 +3693,42 @@ class _InlineStoryViewerState extends State<_InlineStoryViewer> {
   void _startImageTimer() {
     _progressTimer?.cancel();
     _startedAt = DateTime.now();
-    _progressTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
-      if (!mounted) return;
+    _progressTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+      if (!mounted || _isClosed || _isAdvancing) {
+        timer.cancel();
+        return;
+      }
       final elapsed = DateTime.now().difference(_startedAt!).inMilliseconds;
       final value = (elapsed / _duration.inMilliseconds).clamp(0.0, 1.0);
       setState(() => _progress = value);
-      if (value >= 1) _next();
+      if (value >= 1) {
+        _isAdvancing = true;
+        timer.cancel();
+        _next();
+      }
     });
   }
 
+  void _closeSafely() {
+    if (_isClosed) return;
+    _isClosed = true;
+    _progressTimer?.cancel();
+    _detachVideo();
+    widget.onClose();
+  }
+
   void _next() {
+    if (_isClosed) return;
     if (i < widget.stories.length - 1) {
       setState(() => i++);
       _prepare();
     } else {
-      widget.onClose();
+      _closeSafely();
     }
   }
 
   void _prev() {
+    if (_isClosed) return;
     if (i > 0) {
       setState(() => i--);
       _prepare();
@@ -3721,7 +3828,7 @@ class _InlineStoryViewerState extends State<_InlineStoryViewer> {
                       ),
                       const Spacer(),
                       IconButton(
-                        onPressed: widget.onClose,
+                        onPressed: _closeSafely,
                         icon: const Icon(Icons.close, color: Colors.white),
                       ),
                     ],
@@ -3814,10 +3921,10 @@ class _NewsMediaState extends State<NewsMedia> {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// CUSTOM PAINTERS (porting SVG & CSS patterns mockup ke Canvas Flutter)
+// CUSTOM PAINTERS (dioptimalkan dengan batch GPU draw calls)
 // ═══════════════════════════════════════════════════════════════════════════
 
-// ─── Latar kertas sketchbook: polka dots tinta samar ───
+// ─── Latar kertas sketchbook: polka dots tinta dalam 1 batch GPU drawPoints ───
 class _SketchPaperPainter extends CustomPainter {
   final double step;
   const _SketchPaperPainter({this.step = 20.0});
@@ -3826,12 +3933,15 @@ class _SketchPaperPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = const Color(0x241E1E24)
-      ..style = PaintingStyle.fill;
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
+    final points = <Offset>[];
     for (double x = 0; x < size.width; x += step) {
       for (double y = 0; y < size.height; y += step) {
-        canvas.drawCircle(Offset(x, y), 1, paint);
+        points.add(Offset(x, y));
       }
     }
+    canvas.drawPoints(ui.PointMode.points, points, paint);
   }
 
   @override
@@ -4037,23 +4147,20 @@ class _AnalogClockPainter extends CustomPainter {
       ..strokeWidth = 3.2 * scale
       ..strokeCap = StrokeCap.round;
 
-    // Bayangan offset
     canvas.drawCircle(
       Offset(s * 0.52, s * 0.52),
       43 * scale,
       Paint()..color = _C.desk,
     );
-    // Lingkaran utama
     canvas.drawCircle(c, 43 * scale, Paint()..color = faceColor);
     canvas.drawCircle(c, 43 * scale, inkPaint);
-    // Ring dashed dalam
+
     final ring = Paint()
       ..color = ringColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.8 * scale;
     _dashedCircle(canvas, c, 37 * scale, ring, dash: 4 * scale, gap: 3 * scale);
 
-    // Penanda utama 12/3/6/9
     void marker(double angleDeg) {
       final a = angleDeg * math.pi / 180;
       canvas.drawLine(
@@ -4074,7 +4181,6 @@ class _AnalogClockPainter extends CustomPainter {
     marker(180);
     marker(270);
 
-    // Titik jam lainnya
     final dot = Paint()..color = _C.ink;
     for (final angleDeg in [30, 60, 120, 150, 210, 240, 300, 330]) {
       final a = angleDeg * math.pi / 180;
@@ -4088,7 +4194,6 @@ class _AnalogClockPainter extends CustomPainter {
       );
     }
 
-    // Jarum
     final hourDeg = ((now.hour % 12) + now.minute / 60) * 30;
     final minDeg = now.minute * 6 + now.second * 0.1;
     final secDeg = now.second * 6;
@@ -4128,7 +4233,6 @@ class _AnalogClockPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // Poros tengah
     canvas.drawCircle(c, 4 * scale, Paint()..color = hubColor);
     canvas.drawCircle(
       c,
@@ -4337,19 +4441,24 @@ class _HatchFillPainter extends CustomPainter {
   bool shouldRepaint(covariant _HatchFillPainter old) => false;
 }
 
-// ─── Polka dots mini di kotak preview story ───
+// ─── Polka dots mini di kotak preview story (1 batch GPU drawPoints) ───
 class _PolkaDotsPainter extends CustomPainter {
+  const _PolkaDotsPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = const Color(0x291E1E24)
-      ..style = PaintingStyle.fill;
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.round;
     const step = 7.0;
+    final points = <Offset>[];
     for (double x = 0; x < size.width; x += step) {
       for (double y = 0; y < size.height; y += step) {
-        canvas.drawCircle(Offset(x, y), 1, paint);
+        points.add(Offset(x, y));
       }
     }
+    canvas.drawPoints(ui.PointMode.points, points, paint);
   }
 
   @override
@@ -4398,7 +4507,11 @@ class _DashedBottomBorderPainter extends CustomPainter {
     double x = 0;
     final y = size.height - strokeWidth / 2;
     while (x < size.width) {
-      canvas.drawLine(Offset(x, y), Offset((x + dash).clamp(0, size.width), y), paint);
+      canvas.drawLine(
+        Offset(x, y),
+        Offset((x + dash).clamp(0, size.width), y),
+        paint,
+      );
       x += dash + gap;
     }
   }
@@ -4439,10 +4552,9 @@ class _DashedTopBottomBorderPainter extends CustomPainter {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// SHAPE PATHS & CLIPPERS (organik ala gambar tangan tanpa pinching bug)
+// SHAPE PATHS (organik ala gambar tangan tanpa pinching bug)
 // ═══════════════════════════════════════════════════════════════════════════
 
-// ─── Lingkaran organik wobbly yang mulus (52% 48% 54% 46% / 47% 53% 47% 53%) ───
 Path _wobblyCirclePath(Rect rect) {
   final cx = rect.center.dx;
   final cy = rect.center.dy;
@@ -4492,7 +4604,6 @@ Path _wobblyCirclePath(Rect rect) {
     ..close();
 }
 
-// ─── Squircle organik untuk tombol AppBar (48% 52% 45% 55% / 55% 44% 56% 45%) ───
 Path _squircleSketchPath(Rect rect) {
   final rrect = RRect.fromRectAndCorners(
     rect,
@@ -4504,15 +4615,6 @@ Path _squircleSketchPath(Rect rect) {
   return Path()..addRRect(rrect);
 }
 
-class _WobblyCircleClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) => _wobblyCirclePath(Offset.zero & size);
-
-  @override
-  bool shouldReclip(covariant _WobblyCircleClipper old) => false;
-}
-
-// ─── Pill organik (120px 25px 140px 20px / 25px 130px 20px 120px) ───
 Path _sketchPillPath(Rect rect) {
   final r = math.min(rect.height * 0.48, rect.width * 0.45);
   final rrect = RRect.fromRectAndCorners(
@@ -4525,7 +4627,6 @@ Path _sketchPillPath(Rect rect) {
   return Path()..addRRect(rrect);
 }
 
-// ─── Bar baterai (10px 4px 12px 5px) ───
 Path _sketchBarPath(Rect rect) {
   final rrect = RRect.fromRectAndCorners(
     rect,
@@ -4537,15 +4638,6 @@ Path _sketchBarPath(Rect rect) {
   return Path()..addRRect(rrect);
 }
 
-class _SketchBarClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) => _sketchBarPath(Offset.zero & size);
-
-  @override
-  bool shouldReclip(covariant _SketchBarClipper old) => false;
-}
-
-// ─── Papan utama (255px 15px 225px 15px / 15px 225px 15px 255px) ───
 Path _sketchBoardPath(Rect rect) {
   final rrect = RRect.fromRectAndCorners(
     rect,
@@ -4557,15 +4649,6 @@ Path _sketchBoardPath(Rect rect) {
   return Path()..addRRect(rrect);
 }
 
-class _SketchBoardClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) => _sketchBoardPath(Offset.zero & size);
-
-  @override
-  bool shouldReclip(covariant _SketchBoardClipper old) => false;
-}
-
-// ─── Kartu alt (18px 240px 14px 210px / 210px 14px 240px 18px) ───
 Path _sketchRadiusAltPath(Rect rect) {
   final rrect = RRect.fromRectAndCorners(
     rect,
@@ -4577,15 +4660,6 @@ Path _sketchRadiusAltPath(Rect rect) {
   return Path()..addRRect(rrect);
 }
 
-class _SketchRadiusAltClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) => _sketchRadiusAltPath(Offset.zero & size);
-
-  @override
-  bool shouldReclip(covariant _SketchRadiusAltClipper old) => false;
-}
-
-// ─── Kalender box clipper ───
 Path _calendarBoxPath(Rect rect) {
   final rrect = RRect.fromRectAndCorners(
     rect,
@@ -4595,28 +4669,6 @@ Path _calendarBoxPath(Rect rect) {
     bottomLeft: const Radius.elliptical(15, 20),
   );
   return Path()..addRRect(rrect);
-}
-
-class _CalendarBoxClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) => _calendarBoxPath(Offset.zero & size);
-
-  @override
-  bool shouldReclip(covariant _CalendarBoxClipper old) => false;
-}
-
-class _VipMeterClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final rrect = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(size.height / 2),
-    );
-    return Path()..addRRect(rrect);
-  }
-
-  @override
-  bool shouldReclip(covariant _VipMeterClipper old) => false;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

@@ -117,7 +117,7 @@ class _FloatingAiAvatarState extends State<FloatingAiAvatar> {
                         ],
                       ),
                       child: const Text(
-                        'Klik aku buat ngobrol! 👋',
+                        'Tanyakan sesuatu di sini!',
                         style: TextStyle(
                           color: Colors.black,
                           fontSize: 10,

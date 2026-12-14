@@ -86,6 +86,7 @@ flutter:
     - assets/images/bg_apk_rat.jpg
     - assets/images/luffy.png
     - assets/images/avatar_frame.webp
+    - assets/images/anime.webp
 
     - assets/videos/banner.mp4
     - assets/videos/intro_splash.mp4

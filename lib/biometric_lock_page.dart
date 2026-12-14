@@ -407,13 +407,13 @@ class _BiometricLockPageState extends State<BiometricLockPage>
                           style: _patrick(14.5, height: 1.32),
                           children: const [
                             TextSpan(
-                              text: 'Developer kok jual project??',
+                              text: 'Developer kok jual',
                             ),
                             TextSpan(
-                              text: '!ndictiveCore',
+                              text: ' Nama',
                               style: TextStyle(fontWeight: FontWeight.w900),
                             ),
-                            TextSpan(text: '.”'),
+                            TextSpan(text: '??'),
                           ],
                         ),
                       ),

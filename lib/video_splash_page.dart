@@ -6,7 +6,6 @@
 // ✅ Tombol Mute/Unmute organik di kiri atas & tombol SKIP berstabilo pink di kanan atas
 // ✅ Transisi halus ke halaman utama (LandingPage) saat video selesai atau tombol SKIP ditekan
 // ═══════════════════════════════════════════════════════════════════════════
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -19,23 +18,6 @@ import 'landing.dart';
 // KONFIGURASI VIDEO ASET LOKAL
 // ═══════════════════════════════════════════════════════════════════════════
 const String kIntroVideoAsset = 'assets/videos/intro_splash.mp4';
-
-// ✅ Bingkai garis putus-putus sketsa di tepi layar (.sketch-frame-border)
-// ✅ Tombol Mute/Unmute organik di kiri atas & tombol SKIP berstabilo pink di kanan atas
-// ✅ Transisi halus ke halaman utama (LandingPage) saat video selesai atau tombol SKIP ditekan
-// ═══════════════════════════════════════════════════════════════════════════
-import 'dart:async';
-import 'dart:math' as math;
-import 'dart:ui' as ui;
-
-import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
-
-import 'landing.dart';
-
-// ═══════════════════════════════════════════════════════════════════════════
-// KONFIGURASI VIDEO INTRO (Ganti URL atau aset lokal jika diperlukan)
-// ═══════════════════════════════════════════════════════════════════════════
 const String kIntroVideoAssetFallback = 'assets/videos/intro_splash.mp4';
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -269,7 +251,7 @@ class _VideoSplashPageState extends State<VideoSplashPage>
             ),
           ),
 
-          // ─── TOMBOL SKIP POJOK KANAN ATAS (TANPA PANEL LOADING BAWAH) ───
+          // ─── TOMBOL SKIP POJOK KANAN ATAS ───
           Positioned(
             top: topInset + 18,
             right: 18,
@@ -288,10 +270,118 @@ class _VideoSplashPageState extends State<VideoSplashPage>
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// TOMBOL MUTE / UNMUTE SKETSA POJOK KIRI ATAS (.mute-btn)
+// TOMBOL MUTE / UNMUTE & TOMBOL SKIP SKETSA
 // ═══════════════════════════════════════════════════════════════════════════
-// PAINTERS (LATAR KERTAS & BINGKAI PUTUS-PUTUS)
+class _SketchMuteButton extends StatelessWidget {
+  final bool isMuted;
+  final VoidCallback onTap;
+
+  const _SketchMuteButton({
+    required this.isMuted,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: ShapeDecoration(
+          color: isMuted ? _C.white : _C.yellow,
+          shape: const _WobblyMuteBorder(borderWidth: 2.2),
+          shadows: const [
+            BoxShadow(
+              color: _C.ink,
+              offset: Offset(2, 3),
+              blurRadius: 0,
+            ),
+          ],
+        ),
+        child: Icon(
+          isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+          color: _C.ink,
+          size: 20,
+        ),
+      ),
+    );
+  }
+}
+
+class _SketchSkipButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _SketchSkipButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        decoration: const ShapeDecoration(
+          color: _C.pink,
+          shape: _SketchPillBorder(borderWidth: 2.2),
+          shadows: [
+            BoxShadow(
+              color: _C.ink,
+              offset: Offset(2.5, 3),
+              blurRadius: 0,
+            ),
+          ],
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'SKIP',
+              style: TextStyle(
+                fontFamily: 'PermanentMarker',
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: _C.ink,
+                letterSpacing: 1.0,
+              ),
+            ),
+            SizedBox(width: 4),
+            Icon(
+              Icons.arrow_forward_rounded,
+              size: 16,
+              color: _C.ink,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
+// MODEL & PAINTERS (LATAR KERTAS & BINGKAI PUTUS-PUTUS)
+// ═══════════════════════════════════════════════════════════════════════════
+class _SketchDoodle {
+  double x;
+  double y;
+  double vy;
+  double rot;
+  double vrot;
+  double size;
+  int shape;
+  Color color;
+
+  _SketchDoodle({
+    required this.x,
+    required this.y,
+    required this.vy,
+    required this.rot,
+    required this.vrot,
+    required this.size,
+    required this.shape,
+    required this.color,
+  });
+}
+
 class _SketchbookPaperPainter extends CustomPainter {
   const _SketchbookPaperPainter();
 

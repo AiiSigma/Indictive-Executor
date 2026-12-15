@@ -1,24 +1,13 @@
-// rat_download_detail_page.dart — NEO-BRUTALISM COLORFUL (FULL)
+// rat_download_detail_page.dart — HAND-DRAWN SKETCHBOOK EDITION
+// ═══════════════════════════════════════════════════════════════════════════
+// Redesain 1:1 dengan bahasa desain landing.dart (Hand-Drawn Clean Anime):
+// kertas hangat + border tinta organik + bayangan offset + font sketsa.
+// ═══════════════════════════════════════════════════════════════════════════
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'glass_theme.dart';
 import 'rat_phising_page.dart';
-import 'rat_tutorial_page.dart';
-
-class _C {
-  static const bg      = Color(0xFFF4F4F0);
-  static const white   = Color(0xFFFFFFFF);
-  static const black   = Color(0xFF000000);
-  static const black54 = Color(0x8A000000); // ✅ FIX: ditambahkan untuk _C.black54
-  static const yellow  = Color(0xFFFFD600);
-  static const green   = Color(0xFF00E676);
-  static const pink    = Color(0xFFFF4081);
-  static const blue    = Color(0xFF2979FF);
-  static const cyan    = Color(0xFF00E5FF);
-  static const red     = Color(0xFFFF1744);
-  static const orange  = Color(0xFFFF9100);
-}
+import 'sketchbook.dart';
 
 class RatDownloadDetailPage extends StatefulWidget {
   final String username;
@@ -43,16 +32,9 @@ class _RatDownloadDetailPageState extends State<RatDownloadDetailPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       if (!canAccessRat(widget.role, widget.isVip)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'AKSES DITOLAK — Role kamu tidak diizinkan.',
-              style: TextStyle(fontFamily: 'ShareTechMono', fontWeight: FontWeight.bold),
-            ),
-            backgroundColor: _C.red,
-          ),
-        );
+        showSkToast(context, 'AKSES DITOLAK — Role kamu tidak diizinkan.');
         Navigator.of(context).pop();
       }
     });
@@ -62,201 +44,125 @@ class _RatDownloadDetailPageState extends State<RatDownloadDetailPage> {
     final Uri uri = Uri.parse(url);
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Gagal membuka link.',
-              style: TextStyle(fontFamily: 'ShareTechMono', fontWeight: FontWeight.bold)),
-          backgroundColor: _C.red,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.zero,
-            side: BorderSide(color: _C.black, width: 3),
-          ),
-        ),
-      );
+      showSkToast(context, 'Gagal membuka link.');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _C.bg,
-      body: SafeArea(
+    return SketchScaffold(
+      title: 'DETAIL APK RAT',
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: _C.white,
-                border: Border.all(color: _C.black, width: 4),
-                boxShadow: const [
-                  BoxShadow(color: _C.cyan, offset: Offset(4, 4)),
+            // ─── HERO KARTU SKETCH ────────────────────────────────────────
+            SketchCard(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: ShapeDecoration(
+                          color: Sk.blueSoft,
+                          shape: SkBorder.pill(2.6),
+                          shadows: const [
+                            BoxShadow(color: Sk.ink, offset: Offset(2.5, 3)),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.android_rounded,
+                          color: Sk.ink,
+                          size: 28,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      const Expanded(
+                        child: Text(
+                          'APK RAT — REMOTE ACCESS TOOL',
+                          style: TextStyle(
+                            fontFamily: 'PermanentMarker',
+                            fontSize: 13.5,
+                            color: Sk.ink,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'APK RAT adalah aplikasi Android yang memungkinkan kamu '
+                    'mengakses dan mengontrol perangkat target secara remote, '
+                    'lengkap dengan fitur file manager, screen capture, dan '
+                    'live monitoring.',
+                    style: skBody(13.5, color: Sk.inkSoft, height: 1.45),
+                  ),
                 ],
               ),
+            ),
+
+            const SizedBox(height: 20),
+
+            // ─── BARIS INFO VERSI/UKURAN/DLL ─────────────────────────────
+            _infoRow('VERSI', 'v4.2.1 (Latest)', Sk.green),
+            _infoRow('UKURAN', '± 34 MB', Sk.blue),
+            _infoRow('MIN. ANDROID', 'Android 7.0 (Nougat)', Sk.yellow),
+            _infoRow('IZIN', 'Storage, Internet, Accessibility', Sk.coral),
+            _infoRow('SUMBER', 'MediaFire (Official)', Sk.amber),
+
+            const SizedBox(height: 24),
+
+            // ─── PERINGATAN LEGAL ─────────────────────────────────────────
+            SketchCard(
+              padding: const EdgeInsets.all(14),
+              borderWidth: 2.6,
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: _C.yellow,
-                        border: Border.all(color: _C.black, width: 3),
-                      ),
-                      child: const Icon(Icons.arrow_back_rounded, color: _C.black, size: 22),
-                    ),
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    color: Sk.amber,
+                    size: 22,
                   ),
-                  const SizedBox(width: 12),
-                  const Expanded(
+                  const SizedBox(width: 10),
+                  Expanded(
                     child: Text(
-                      'DETAIL APK RAT',
-                      style: TextStyle(
-                        color: _C.black,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                        fontFamily: 'Orbitron',
-                        letterSpacing: 1.2,
+                      'Gunakan APK RAT hanya untuk tujuan legal dan dengan izin '
+                      'pemilik perangkat. Penyalahgunaan adalah tanggung jawab '
+                      'pengguna.',
+                      style: skMono(
+                        11,
+                        color: Sk.inkSoft,
+                        weight: FontWeight.w700,
+                        height: 1.4,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: _C.white,
-                        border: Border.all(color: _C.black, width: 4),
-                        boxShadow: const [
-                          BoxShadow(color: _C.cyan, offset: Offset(6, 6)),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: _C.cyan,
-                                  border: Border.all(color: _C.black, width: 3),
-                                ),
-                                child: const Icon(Icons.android_rounded, color: _C.black, size: 28),
-                              ),
-                              const SizedBox(width: 14),
-                              const Expanded(
-                                child: Text(
-                                  'APK RAT — REMOTE ACCESS TOOL',
-                                  style: TextStyle(
-                                    color: _C.black,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w900,
-                                    fontFamily: 'Orbitron',
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          const Text(
-                            'APK RAT adalah aplikasi Android yang memungkinkan kamu mengakses dan mengontrol perangkat target secara remote, lengkap dengan fitur file manager, screen capture, dan live monitoring.',
-                            style: TextStyle(
-                              color: _C.black54,
-                              fontSize: 12,
-                              height: 1.5,
-                              fontFamily: 'ShareTechMono',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    _infoRow('VERSI', 'v4.2.1 (Latest)', _C.green),
-                    _infoRow('UKURAN', '± 34 MB', _C.blue),
-                    _infoRow('MIN. ANDROID', 'Android 7.0 (Nougat)', _C.yellow),
-                    _infoRow('IZIN', 'Storage, Internet, Accessibility', _C.pink),
-                    _infoRow('SUMBER', 'MediaFire (Official)', _C.orange),
-                    const SizedBox(height: 24),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: _C.white,
-                        border: Border.all(color: _C.black, width: 3),
-                        boxShadow: const [
-                          BoxShadow(color: _C.orange, offset: Offset(4, 4)),
-                        ],
-                      ),
-                      child: const Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.warning_amber_rounded, color: _C.orange, size: 22),
-                          SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Gunakan APK RAT hanya untuk tujuan legal dan dengan izin pemilik perangkat. Penyalahgunaan adalah tanggung jawab pengguna.',
-                              style: TextStyle(
-                                color: _C.black54,
-                                fontSize: 11,
-                                height: 1.4,
-                                fontFamily: 'ShareTechMono',
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 60,
-                      child: GlassButton(
-                        text: 'UNDUH SEKARANG',
-                        icon: Icons.download_rounded,
-                        bgColor: _C.cyan,
-                        textColor: _C.black,
-                        fontSize: 14,
-                        radius: 0,
-                        onTap: () => _openUrl(kRatApkMediafireUrl),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 60,
-                      child: GlassButton(
-                        text: 'TONTON TUTORIAL',
-                        icon: Icons.play_circle_filled_rounded,
-                        bgColor: _C.yellow,
-                        textColor: _C.black,
-                        fontSize: 14,
-                        radius: 0,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => RatTutorialPage(
-                                username: widget.username,
-                                role: widget.role,
-                                sessionKey: widget.sessionKey,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+
+            const SizedBox(height: 28),
+
+            // ─── TOMBOL UNDUH & TUTORIAL ─────────────────────────────────
+            SketchButton(
+              bg: Sk.green,
+              icon: Icons.download_rounded,
+              label: 'UNDUH SEKARANG',
+              onTap: () => _openUrl(kRatApkMediafireUrl),
+            ),
+            const SizedBox(height: 14),
+            SketchButton(
+              bg: Sk.yellow,
+              icon: Icons.play_circle_filled_rounded,
+              label: 'TONTON TUTORIAL',
+              onTap: () => _openUrl(kRatTutorialCatboxUrl),
             ),
           ],
         ),
@@ -266,38 +172,22 @@ class _RatDownloadDetailPageState extends State<RatDownloadDetailPage> {
 
   Widget _infoRow(String label, String value, Color accent) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Container(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SketchCard(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: _C.white,
-          border: Border.all(color: _C.black, width: 3),
-          boxShadow: [BoxShadow(color: accent, offset: const Offset(3, 3))],
-        ),
+        borderWidth: 2.6,
+        shadowColor: accent,
+        dotGrid: false,
         child: Row(
           children: [
             SizedBox(
-              width: 110,
-              child: Text(
-                label,
-                style: const TextStyle(
-                  color: _C.black,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Orbitron',
-                  letterSpacing: 1,
-                ),
-              ),
+              width: 108,
+              child: Text(label, style: skMono(10, weight: FontWeight.w700, spacing: 1)),
             ),
             Expanded(
               child: Text(
                 value,
-                style: const TextStyle(
-                  color: _C.black54,
-                  fontSize: 12,
-                  fontFamily: 'ShareTechMono',
-                  fontWeight: FontWeight.bold,
-                ),
+                style: skMono(12, color: Sk.inkSoft, weight: FontWeight.w700),
               ),
             ),
           ],
